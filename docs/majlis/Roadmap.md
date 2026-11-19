@@ -29,7 +29,9 @@ related:
 
 **Active checkpoint:** Checkpoint 1.1 (Look before you approve), installed as Amir Lap 0.9.1 on 2026-11-19; the owner's try and the sweep of the other 17 frames remain. On 2026-11-19 the owner put image jobs first, because he is about to work on the promo film's pictures again. The rest of the plan follows in the order below; the owner has not yet approved it as a whole (Task 0.4.2.4).
 
-**Planning state:** Draft, 2026-11-19. Written with Fable 5.2 as an advisor that thinks and never builds, reviewed by it once, and reordered with it when the owner put image jobs first.
+**Next:** Checkpoint 1.7 (Every turn on the record), then Checkpoint 1.8 (Faster turns, sharper looks), then Checkpoint 1.2. Both were added on 2026-11-19 after the second real run, as general pieces for every agent and every kind of job (Task 0.4.2.6).
+
+**Planning state:** Draft, 2026-11-19. Written with Fable 5.2 as an advisor that thinks and never builds, reviewed by it once, and reordered with it when the owner put image jobs first. Extended the same day with Checkpoints 1.7 and 1.8 from the second real run (without the advisor).
 
 > [!abstract] Project Map
 > - **Present state:** [[projects/ideas/Amir_Lab/docs/majlis/Status|Status]]
@@ -61,6 +63,7 @@ flowchart LR
 ```
 
 - **Image jobs first** (the owner's call, 2026-11-19). He is going back to the film's pictures, so the notes from that session come first, with whatever else helps an image job.
+- **Inside Version 1, the record comes first** (2026-11-19, after the second real run): 1.1 → **1.7 → 1.8** → 1.2 → 1.3 → 1.4 → 1.5 → 1.6. Checkpoints 1.7 and 1.8 take the next free numbers, because numbers never change once given. They are general from the start (every agent, every kind of job), and 1.2's manifest and 1.4's marks build on them.
 - **Then trust for every job.** The same ideas, made general: requests, questions to the owner, items, verdicts, reviewer and gates for code, documents, research and video too. The new name lands at the start of this version.
 - **Then its own home:** its own tool, costs, and a board worth using.
 - **Then pointing,** for text and files as well as images.
@@ -118,18 +121,21 @@ Today every event in a chat is a message with a kind string, and state hides in 
 
 | Record | What it is | Replaces or extends | Down payment | Built in |
 |---|---|---|---|---|
-| **Event** | Anything that happened, numbered in order per chat: a hand-off, a copy carrying on, an adoption, a question asked or answered, a verdict. Each member keeps a read cursor. | `ChatKind.Note`, `ToldDirector` | Replaying what was missed on adoption (1.2) | 2.3 |
-| **Request** | One piece of work asked for: a number, from, to, the owner's request it refines, what it builds on, the kind of output expected, and its state. | The private `Job` record; the message budget | "Builds on" on the director's message (1.5) | 2.3 |
+| **Event** | Anything that happened, numbered in order per chat: a hand-off, a copy carrying on, an adoption, a question asked or answered, a verdict. Each member keeps a read cursor. | `ChatKind.Note`, `ToldDirector` | The turn record's times, delivery that a cancelled wait can't break, and the rules version (1.7); replaying what was missed on adoption (1.2) | 2.3 |
+| **Request** | One piece of work asked for: a number, from, to, the owner's request it refines, what it builds on, the kind of output expected, its thinking level, its scope, and its state. | The private `Job` record; the message budget | The thinking level and scope of a request (1.8); "builds on" on the director's message (1.5) | 2.3 |
 | **Ask** | A question to the owner with options to click: 1 to 4 questions, 2 to 4 options each, multi-select, "Other" with text, an optional default. | The consent, permission and budget cards | The adoption card (1.2) | 2.4 |
-| **Item** | An output: its kind (image, code, document, data, video, sequence, artifact), its role (normal or foundation), and its versions (path, hash, request, author, method). | `ChatMessage.Images` | The picture manifest (1.2) | 2.6 |
+| **Item** | An output: its kind (image, code, document, data, video, sequence, artifact), its role (normal or foundation), and its versions (path, hash, request, author, method). | `ChatMessage.Images` | Who changed each file in a turn, from evidence (1.7); the picture manifest (1.2) | 2.6 |
 | **Verdict** | Approve, change or reject, by the owner, the director or the reviewer, with its evidence and notes. | `ChatKind.Approval`, `IsApproved` | The reviewer's flagged reply (1.5) | 2.6 |
-| **Note** | Something pointed at, with its place: text in a message, a region of an image, lines of a file, or a part of an artifact. | New | Marks on an image (1.4) | 4.1 |
+| **Note** | Something pointed at, with its place: text in a message, a region of an image, lines of a file, or a part of an artifact. | New | The scope of a change (1.8); marks on an image (1.4) | 4.1 |
 
-Four rules hold the system together:
+The **turn record** (Checkpoint 1.7) is where Events, Requests and Items start: each turn's times, settings, steps and files, written once and read by every view (replies, `wait`, `read`, the window, later the board).
+
+Five rules hold the system together:
 1. **A question to the owner never depends on a long call.** It is created, its author waits, and the answer arrives as an Event. Waiting up to 900 s is only a convenience for the director.
 2. **A gate fires on dependency, not on production.** When a request builds on something without a good enough verdict, the owner (or the reviewer, by the owner's setting) is asked before the guest starts.
 3. **An approval needs evidence of looking.** What counts depends on the kind of output (Checkpoint 2.6).
 4. **The reviewer is always a fresh session**: read only, given only the brief, the item and the checklist.
+5. **Record, don't guess.** What happened in a turn (who changed which file, when, for how long, at what thinking level, what it is doing now) comes from evidence: the agent's own events and logs, checked against the folder. It is recorded once, and every view reads that record. Added 2026-11-19, after the second real run showed five bugs with one cause: Imp Majlis guessed.
 
 ### Words
 
@@ -149,16 +155,19 @@ Four rules hold the system together:
 | 1. Fix what PULSE_REVIEW.md describes; the director missed big problems and ignored them | Version 1 for image jobs; Version 2 for every job |
 | 2. Point at or mask what to change, add text, prompt exactly | Checkpoint 1.4 (images); Checkpoint 4.1 (text and files) |
 | 3. Image preview: zoom, move, step through images | Checkpoint 1.3 |
-| 4. Thinking level for both sides | Phase 2.2.1 |
+| 4. Thinking level for both sides | Phase 1.8.1 (moved forward from Phase 2.2.1 on 2026-11-19) |
 | 5. Highlight text in the page and give notes | Checkpoint 4.1 |
 | 6. Artifacts both agents work on, pointed comments with @, PDF and HTML | Version 5 |
 | 7. Blank window after switching to dark mode | Phase 1.1.1 |
 | 8. A useful side board | Checkpoint 3.3 |
 | 9. Its own feature in Amir Lap, a new name | Checkpoint 2.1 (names) and Checkpoint 3.1 (its own tool) |
-| 10. Improve the MCP, CLI and skill | Version 1 (look, diff, adopt, sheet, the review rules) and Version 2 |
+| 10. Improve the MCP, CLI and skill | Version 1 (look, diff, adopt, sheet, the review rules; look closer, compare, guide, paste in 1.8) and Version 2 |
 | Follow-up: agents can ask the owner with options to click | Checkpoint 2.4 |
 | Follow-up: the owner sets the reviewer | Phase 1.5.1 |
 | Follow-up: image jobs first | Version 1 |
+| Second run (2026-11-19): other sessions' pictures credited to the guest, wrong times, work files left behind, no progress while the guest works | Checkpoint 1.7 |
+| Second run: no thinking-level setting, slow fixes, zoom, compare and guide looks, a second chat at once | Checkpoint 1.8 |
+| Follow-up: fix the overall problem, not the one case; a solution that covers more areas | Checkpoints 1.7 and 1.8, built for every agent and every kind of job; rule 5 in The System's Shape |
 
 Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task that covers them. Idle parking and batch requests wait in Version 6.
 
@@ -232,6 +241,8 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 - [x] **Task 0.4.1.1:** The key-frame job: Claude directed Codex in three chats and got 18 photoreal frames in about two hours. Evidence: chats `296088576b82`, `3bdd62299a86`, `b39bf83da3ee`.
 - [x] **Task 0.4.1.2:** The review, by the director with a Fable audit: 6.5 out of 10. Evidence: `motion_design/PULSE_REVIEW.md`.
 - [x] **Task 0.4.1.3:** The owner's verdict (70%) and 10 notes. The director approved 13 of 13 first versions; the owner found all four big problems. Evidence: progress, 2026-11-19.
+- [x] **Task 0.4.1.4:** The second real job, with 0.9.1: Claude directed Codex in chat `7f98fa1a76cc` for the film's v6 asset sheets and frames. 15 pictures were approved in about 3.5 hours, three of them after 2 or 3 rounds. The director wrote down what worked, five bugs, and its suggestions. Evidence: the chat; progress, 2026-11-19.
+- [x] **Task 0.4.1.5:** The run measured from the chat file and Codex's session log: which files each reply was credited with, the times of every message and turn, and where Codex's time went. Evidence: `docs/majlis/RESEARCH.md` (2026-11-19).
 
 #### Phase 0.4.2: The plan
 
@@ -240,6 +251,7 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 - [x] **Task 0.4.2.3:** Roadmap, Status and Progress written in the version, checkpoint, phase and task structure, and reviewed by Fable. Evidence: `docs/majlis/`.
 - [ ] **Task 0.4.2.4:** The owner approves the roadmap as a whole.
 - [x] **Task 0.4.2.5:** The owner put image jobs first, because he is going back to the film's pictures; the plan was reordered with Fable into Version 1 (Image jobs you can trust). Evidence: the owner's message, 2026-11-19; progress, 2026-11-19.
+- [x] **Task 0.4.2.6:** The owner's answer to the second run's notes: fix the overall problem, not the one case, with a solution that covers more areas. The notes became Checkpoints 1.7 (Every turn on the record) and 1.8 (Faster turns, sharper looks), built for every agent and every kind of job and placed before Checkpoint 1.2, plus rule 5 in The System's Shape. Evidence: the owner's message, 2026-11-19; progress, 2026-11-19.
 
 ### Checkpoint 0.5: Open Questions
 
@@ -254,24 +266,29 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 - [ ] **Task 0.5.1.5:** A trial by hand, run during Checkpoint 1.1 on the real frames: show the four missed key-frame problems to a fresh Codex, a fresh Claude and both, whole image against tiles, with one prompt ("list what the owner would reject; no praise"). The catch rate sets the defaults and the bar in Checkpoint 1.5's exit. Needed before Checkpoint 1.5.
 - [ ] **Task 0.5.1.6:** Does Codex's image tool take a mask? If not, test crop, edit and paste-back with a soft edge for visible seams. Needed before Checkpoint 1.4.
 - [ ] **Task 0.5.1.7:** WebView2: is the runtime on the owner's PC, its size, how it sits with Amir Lap's glass windows (LESSONS, "Glass that grows the window"), and keeping agent-written pages off the network. Needed before Checkpoint 5.1.
-- [/] **Task 0.5.1.8:** Thinking-level flags in the installed copies. `claude --effort low|medium|high|xhigh|max` checked on 2026-11-19. Codex's `model_reasoning_effort` and its levels per model (`~/.codex/models_cache.json`) seen by the advisor, not yet run. Needed before Phase 2.2.1.
+- [/] **Task 0.5.1.8:** Thinking-level flags in the installed copies. `claude --effort low|medium|high|xhigh|max` checked on 2026-11-19. Codex's `model_reasoning_effort` and its levels per model (`~/.codex/models_cache.json`) seen by the advisor; on 2026-11-19 `codex exec resume` was found to take `-c` settings, so the level can go on every resumed turn. Not yet run with a level. Needed before Phase 1.8.1 (was Phase 2.2.1).
 - [ ] **Task 0.5.1.9:** How to learn a Codex session's id reliably (today `McpServer.cs` guesses it from environment variables). Needed before a Codex director can adopt a chat (Phase 1.2.2).
 - [ ] **Task 0.5.1.10:** The whole chat file is rewritten on every save. Decide whether Events need a log that only grows. Needed before Checkpoint 2.3.
 - [x] **Task 0.5.1.11:** Can the installer replace `ftb.exe` while agents' `ftb mcp` processes still hold it open (LESSONS, "A new zip extracted over an old folder")? Needed before Checkpoint 1.1 ships. Answer (2026-11-19): no. Two copies were running from the install folder, with `ftb.dll` and the `Toolbox.*.dll` files loaded, so the installer's copy would have failed. Fixed by Task 1.1.6.3. Evidence: `docs/majlis/RESEARCH.md`.
+- [/] **Task 0.5.1.12:** What each agent reports while a turn runs. Does `codex exec --json` say when a step starts, and does it report picture generation? (In chat `7f98fa1a76cc` Imp Majlis recorded none of the 30 pictures Codex generated.) Can Imp Majlis follow Codex's session log as it grows, cheaply? (That chat's log was 292 MB.) The same for Claude's stream. Also the longest normal silence (generating one picture takes about a minute), which sets the "nothing has happened" limit. Needed before Phase 1.7.4. Added 2026-11-19 at the owner's request. Partly answered: `docs/majlis/RESEARCH.md`.
+- [ ] **Task 0.5.1.13:** A trial by hand: one real small picture fix at Codex's high, xhigh and max levels. Measure the time, the change outside the box, and the faults the director finds. The baseline from the second run is in `docs/majlis/RESEARCH.md`. It sets the default level for fixes and the bar in Checkpoint 1.8's exit. Needed before Task 1.8.1.4. Added 2026-11-19 at the owner's request.
+- [/] **Task 0.5.1.14:** Where each agent's sandbox may write and delete, so the work folder sits where the guest can use it. Codex in `workspace-write` may write in its folder and the temp folder; deleting its own work files was refused twice on 2026-11-19. Claude with `acceptEdits`: not yet checked. Needed before Phase 1.7.6. Added 2026-11-19 at the owner's request. Partly answered: `docs/majlis/RESEARCH.md`.
 
 #### Phase 0.5.2: Owner decisions
 
 - [ ] **Task 0.5.2.1:** How Imp Majlis releases fit with Imp Studio's, since both share Amir Lap's one version number. Proposal: a release number is given when a checkpoint ships, in the order things finish. Needed before Checkpoint 1.1 ships.
 - [ ] **Task 0.5.2.2:** The Arabic name. Proposal: "مجلس إمب", like "استوديو إمب". Needed before Checkpoint 2.1.
-- [ ] **Task 0.5.2.3:** The default thinking level for a new chat. Proposal: each agent's own setting, so nothing changes unless the owner picks a level. Needed before Phase 2.2.1.
+- [ ] **Task 0.5.2.3:** The default thinking level for a new chat. Proposal: each agent's own setting, so nothing changes unless the owner picks a level. Needed before Phase 1.8.1 (was Phase 2.2.1).
 - [ ] **Task 0.5.2.4:** When the owner is away and an agent has asked something: wait (proposal), or let the agent take its default after some minutes when it set one. Needed before Checkpoint 2.4.
 - [ ] **Task 0.5.2.5:** The default reviewer and how much it reviews, after the trial (Task 0.5.1.5). The owner can change both per chat. Needed before Checkpoint 1.5.
 - [ ] **Task 0.5.2.6:** The default gate rule. Proposal: the first item of each kind waits for the owner. Needed before Checkpoint 1.5.
 - [ ] **Task 0.5.2.7:** WebView2 as a new part of Amir Lap, after Task 0.5.1.7. Needed before Checkpoint 5.1.
+- [ ] **Task 0.5.2.8:** May the director choose the thinking level for each request? Proposal: yes, within the levels the owner allows for the chat; the chat's level is the default. Needed before Task 1.8.1.4. Added 2026-11-19 at the owner's request.
+- [ ] **Task 0.5.2.9:** The work folder when a chat closes. Proposal: Imp Majlis empties it; the owner can keep it from the chat's menu first. Needed before Task 1.7.6.1. Added 2026-11-19 at the owner's request.
 
 ## Version 1 — Image Jobs You Can Trust
 
-**Outcome:** The owner can hand an image job (make, fix or check pictures) to Claude and Codex again and trust what comes back. The director looks at every picture properly before approving, edits are measured, the owner can pick up an old chat from a new session, see what happened while he was away, review pictures in the app, mark exactly what to fix, and have a fresh pair of eyes and a gate on the master frame. Built from the notes of the 2026-11-18/19 session.
+**Outcome:** The owner can hand an image job (make, fix or check pictures) to Claude and Codex again and trust what comes back. The director looks at every picture properly before approving, edits are measured, the owner can pick up an old chat from a new session, see what happened while he was away, review pictures in the app, mark exactly what to fix, and have a fresh pair of eyes and a gate on the master frame. Every turn is on the record (who changed which file, when, for how long, at what thinking level, and what it is doing now), and turns are faster because Imp Majlis does the mechanical work. Built from the notes of the 2026-11-18/19 session and of the second real run (2026-11-19). Checkpoints 1.7 and 1.8 are general from the start: they work for every agent and every kind of job, not only pictures.
 
 ### Checkpoint 1.1: Look Before You Approve
 
@@ -319,6 +336,112 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 - [x] **Task 1.1.6.4:** Install 0.9.1 and run setup again, so both agents get the new skill and tools (with the owner's yes). Evidence: commit `c7ba1e3`; installed 2026-11-19 (Amir Lap 0.9.1 running, Pulse answers `ftb chat ping`); `ftb chat setup --mcp` wrote the new skill for both agents; the installed MCP server lists `pulse_look` and `pulse_diff`, and both answered on the real frames.
 - [ ] **Task 1.1.6.5:** The owner's try: theme switch with a chat open, and one small image job with the new skill.
 
+### Checkpoint 1.7: Every Turn on the Record
+
+> [!note] Added 2026-11-19 at the owner's request
+> From the second real run (chat `7f98fa1a76cc`, Task 0.4.1.4). The owner's rule for these notes: fix the overall problem, not the one case, with a solution that covers more areas. The director's five bugs have one cause: Imp Majlis **guesses** what happened in a turn instead of recording it. So this checkpoint builds the record, for every agent and every kind of job, and the bugs go away as cases of it. It runs before Checkpoint 1.2, because 1.2's picture manifest and "what happened while you were away" need a true author and true times for every file. It is numbered 1.7 because numbers never change once given.
+
+**Exit:** In a test with two chats working in one folder while another program saves files there, run once as an image job and once as a code job: every reply lists only its own agent's files and lists the others apart; every turn shows when it started, when it finished and how long it took; a turn that is running says what it is doing; a cancelled wait loses nothing; a rule changed mid-chat reaches the guest on its next turn; and the guest leaves no work files among the outputs.
+
+**Ships in:** its own release (proposal 0.9.2). Saved chats still open; their older replies have no record.
+
+What the second run showed, each one case of the general problem:
+- **Wrong author.** Pictures that other sessions made were credited to Codex: five replies listed nine files outside the chat's outputs folder, and the "saved over" warning blamed Codex for another session's file. Imp Majlis lists every picture in the folder, six levels deep, before and after a turn, and credits whatever changed.
+- **Wrong times.** Every reply shows the same second as its request: a reply is stamped when the turn starts and never gets a finish time.
+- **Work files.** Codex's hidden work files were shown as pictures and stayed in the outputs folder. Deleting them was refused twice, by Codex's own rule and then by the Windows sandbox.
+- **No progress.** "Nothing new yet" for 30 minutes looked like being stuck. Imp Majlis saw none of the 30 pictures Codex generated.
+- **Found while checking.** A cancelled wait can still mark a reply as given to the director, and the guest's rules reach Codex only on a chat's first turn.
+
+#### Phase 1.7.1: One record per turn
+
+- [ ] **Task 1.7.1.1:** A turn record on every agent's reply, whoever directs and whatever the job: the messages it answered; when it was queued, started and finished; the model and thinking level it ran with; how it ended (done, stopped, failed, refused); its steps, each with its time; the files it changed; the files that changed around it; its work files; and its tokens, when the agent reports them. Named the way Version 2's Requests, Events and Items will be, so they grow from it instead of replacing it.
+- [ ] **Task 1.7.1.2:** `ChatMessage.Images` and the "Changed N files" line become views of the record (pictures are files of the image kind), so every place that shows files reads one list. Saved chats load unchanged.
+
+#### Phase 1.7.2: Who changed what, for every kind of file
+
+- [ ] **Task 1.7.2.1:** The record of files comes from evidence, not from the folder alone:
+  - the agent's own tool events (edits, writes, file changes);
+  - the paths its reply names (the delivery footer gets a `Saved:` line);
+  - the agent's own session log (Codex keeps the pictures it generates in a folder per session);
+  - the folder before and after the turn, but only the chat's outputs and the paths named.
+
+  A file is the agent's when the evidence names it and it really changed.
+- [ ] **Task 1.7.2.2:** A file that changed during the turn but that no evidence names is listed apart, folded: "changed in the folder during this turn, not by Codex". When another chat's turn made it, the line says which chat.
+- [ ] **Task 1.7.2.3:** Claims are checked: a file the reply says it saved that didn't change is flagged ("named, but not changed this turn").
+- [ ] **Task 1.7.2.4:** "Saved over an earlier version" is said only of the agent's own files. Work files (names starting with a dot, and the work folder of Phase 1.7.6) are counted, not shown as outputs.
+- [ ] **Task 1.7.2.5:** The folder check moves off the window's thread and covers only the outputs and the named paths. Today it walks the whole folder, six levels deep, twice per turn, on the thread that draws the window.
+
+#### Phase 1.7.3: Times
+
+- [ ] **Task 1.7.3.1:** Every reply says when the agent started and finished and how long it took ("10:21 → 10:45 · 23 min"), and how long it waited in line if it did. This shows in `wait`, `read`, the MCP results (`started`, `finished`, `took_seconds`) and the window, in English and Arabic.
+- [ ] **Task 1.7.3.2:** A request sent while the guest is busy says so ("queued behind the current turn"), and keeps the time it was sent as its own time.
+
+#### Phase 1.7.4: What a running turn is doing
+
+- [ ] **Task 1.7.4.1:** An activity reader for each agent: its output stream, including when each step starts, and its own session log where the stream says nothing (Codex's picture generation). Each moment is one kind: thinking, reading, editing, running, generating, searching or checking. The method comes from Task 0.5.1.12.
+- [ ] **Task 1.7.4.2:** A wait that times out says what is going on, for example "Codex: working 14 min · 23 steps · generating a picture for 40 s · 2 pictures so far". The window shows the same line under the working reply. Later the board (Checkpoint 3.3) and the tray count (Task 2.4.3.1) read it too.
+- [ ] **Task 1.7.4.3:** Stuck or gone: when the agent's program has ended without an answer, or nothing has happened for longer than the limit from Task 0.5.1.12, the director and the window are told, with what to do.
+
+#### Phase 1.7.5: Delivery you can trust
+
+- [ ] **Task 1.7.5.1:** A message counts as given to the director only once the answer has reached it. A wait that was cancelled or abandoned gives nothing away, so the next wait still returns the reply. A down payment for each member's read cursor (Task 2.3.1.2).
+- [ ] **Task 1.7.5.2:** The room's rules have a version. A member that last saw an older version gets the changed lines in its next turn, so a new rule reaches a chat that is already running. Today the guest's rules go only into a chat's first turn.
+- [ ] **Task 1.7.5.3:** Every request gets an answer: an MCP or CLI call that fails in an unexpected way returns an error instead of nothing. Moved here from Status' known gaps, where it waited for Checkpoint 1.2.
+
+#### Phase 1.7.6: The guest's workspace
+
+- [ ] **Task 1.7.6.1:** Each chat has a work folder for anything that isn't a deliverable (scripts, test renders, crops, downloads, build output). It sits outside the outputs, inside what the agent's sandbox may write (Task 0.5.1.14), and the room's rules name it. Imp Majlis empties it when the chat closes (Task 0.5.2.9).
+- [ ] **Task 1.7.6.2:** When the sandbox refuses something safe that touches only the guest's own work from this turn (removing a work file it made), Imp Majlis does it after the turn and records it. Anything else stays a card for the owner, as today.
+
+#### Phase 1.7.7: Checks, skill and the owner's try
+
+- [ ] **Task 1.7.7.1:** Tests for each phase: a stand-in program saving files in the folder during a turn; two chats in one folder; times; a cancelled wait; a rule changed mid-chat; a code job's files as well as pictures. The opt-in live test with real Codex.
+- [ ] **Task 1.7.7.2:** The skill: picture turns took 4 to 37 minutes in the second run, so wait up to 900 s; read the "not by" list before trusting a file; read the activity line before deciding a turn is stuck.
+- [ ] **Task 1.7.7.3:** Install and run setup again (with the owner's yes).
+- [ ] **Task 1.7.7.4:** The owner's try: a real job while another session works in the same folder.
+
+### Checkpoint 1.8: Faster Turns, Sharper Looks
+
+> [!note] Added 2026-11-19 at the owner's request
+> From the same run. Codex's session log shows that Codex was working for 189 of the 207 minutes. About 68% of that was the model (thinking at max, and writing its own scripts to paste and check pictures), about 20% running those scripts, and only about 12% generating pictures. The director sent its next request a median of 0.8 minutes after each reply. So speed has to come from the agent's side: the thinking level, and Imp Majlis doing the mechanical work. Built for every agent and every kind of job, per the owner's rule. It runs third in Version 1, after 1.7.
+
+**Exit:** The same small picture fix, run at a lower thinking level with Imp Majlis pasting the patch back, takes at least a third less time than at max and changes no more outside its box (the bar can change after Task 0.5.1.13). A director runs two chats at once and waits on both in one call. A director zooms into a region, sees an edit in one picture, and lays a guide over a frame.
+
+**Ships in:** its own release (proposal 0.9.3).
+
+#### Phase 1.8.1: Thinking level per chat and per request (note 4, moved forward)
+
+- [ ] **Task 1.8.1.1:** (was Task 2.2.1.1) A thinking level per agent in each chat, passed on every turn Imp Majlis runs: the guest, a copy carrying on, both agents in a chat the owner runs, and later the reviewer. Claude gets `--effort`; Codex gets `-c model_reasoning_effort=…`, which resumed turns take too (Task 0.5.1.8). The levels come from each model's own list. With no level set, nothing changes: today Codex runs at max, from the owner's own Codex settings.
+- [ ] **Task 1.8.1.2:** (was Task 2.2.1.2) A chip next to the model picker in New chat, on the consent card and in the board; `effort` on `pulse_open`; `pulse_models` lists each model's levels.
+- [ ] **Task 1.8.1.3:** (was Task 2.2.1.3) The director's own level. Imp Majlis can't change another session's setting. It shows the level when the director reports it, and a change by the owner reaches the director as a request.
+- [ ] **Task 1.8.1.4:** A level per request: `effort` on `pulse_say` and `say --effort`, within the levels the owner allows for the chat (Task 0.5.2.8). The turn record shows the level each turn ran at.
+
+#### Phase 1.8.2: Imp Majlis does the mechanical work
+
+- [ ] **Task 1.8.2.1:** The scope of a change, for every kind of job. A request may say what it may change: a box or mask in a picture, lines or sections of a document or code file, or a list of files. The scope is saved with the request (a down payment for Requests in Checkpoint 2.3 and Notes in Checkpoint 4.1), and the marks of Checkpoint 1.4 become scopes.
+- [ ] **Task 1.8.2.2:** After the turn, Imp Majlis measures what changed outside the scope, for every kind (pixels outside the box, lines outside the range, files outside the list), and says it in the reply. The director no longer has to remember to run `diff` to find a leak.
+- [ ] **Task 1.8.2.3:** (was Task 1.4.3.1) For pictures, the scope can be enforced. The agent makes only the patch; Imp Majlis pastes it back onto the original inside the box or mask, with a soft edge, and reports the `diff`. If the whole picture moved or changed size, it says so instead. Any member can call it (`pulse_paste`, `ftb chat paste`).
+- [ ] **Task 1.8.2.4:** Every member uses the same tools: the guest checks its own work with look, compare and paste before it delivers. The room's rules say so, and Codex already has the MCP server. In the second run Codex wrote its own scripts to crop and check almost every picture.
+
+#### Phase 1.8.3: Looks for every kind (pictures now, the others with Phase 2.6.2)
+
+- [ ] **Task 1.8.3.1:** Look closer: zoom into a region (`box`, `scale`) with a pixel ruler, or open only the parts asked for, so a second look costs one picture instead of seven. For files, the same idea is the lines asked for (Phase 2.6.2).
+- [ ] **Task 1.8.3.2:** Compare in one picture: the old version, the new one and the heat map side by side, cropped to the change or to the scope. For documents and code, a diff of the scope (Phase 2.6.2).
+- [ ] **Task 1.8.3.3:** Check against a reference: lay a guide over a picture (such as the film's blockout wireframes in `keyframes/refs-v6/`), with the guide's background taken out and its opacity chosen. For documents, the brief's checklist (Task 2.6.2.2).
+
+#### Phase 1.8.4: Several chats at once
+
+- [ ] **Task 1.8.4.1:** A director waits on several of its chats in one call, and hears from whichever has news first.
+- [ ] **Task 1.8.4.2:** Chats in one folder know each other: each chat claims the files it is making, and an agent about to write to another chat's files is told. The turn record (Task 1.7.2.2) already says which chat made what.
+- [ ] **Task 1.8.4.3:** The skill: when a second chat is worth it (independent work that builds only on approved foundations), and the risk to sameness between them.
+
+#### Phase 1.8.5: Checks and the owner's try
+
+- [ ] **Task 1.8.5.1:** Tests for the paste; the scope measure for pictures, text and file lists; the looks; and the wait on several chats.
+- [ ] **Task 1.8.5.2:** The trial of Task 0.5.1.13, run again inside Imp Majlis with the paste tool, to check the exit.
+- [ ] **Task 1.8.5.3:** Install and run setup again (with the owner's yes).
+- [ ] **Task 1.8.5.4:** The owner's try: a real picture job with two chats, a chosen thinking level and the paste tool.
+
 ### Checkpoint 1.2: Pick Up Where You Left Off (Review P0-1, P0-2)
 
 **Exit:** A new Claude session in the film's folder lists the folder's chats, takes over chat `3bdd62299a86` with the owner's click, reads what happened while it was away, and Codex keeps its own thread.
@@ -340,7 +463,7 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 
 #### Phase 1.2.4: The picture manifest
 
-- [ ] **Task 1.2.4.1:** One line per picture made in a chat: path, hash, size, maker, session, chat, message, time, and what it was made from. Named the way Version 2's items will be.
+- [ ] **Task 1.2.4.1:** One line per picture made in a chat: path, hash, size, maker, session, chat, message, time, and what it was made from. Named the way Version 2's items will be. The maker and the time come from the turn record (Checkpoint 1.7), not from the folder.
 - [ ] **Task 1.2.4.2:** The latest version of each picture, and which ones the owner approved, read from the manifest.
 - [ ] **Task 1.2.4.3:** `ftb chat sheet <chat>`: a contact sheet of the latest and the approved version of each picture, labelled. (The approved set was copied by hand to `assets/keyframes/`.)
 
@@ -376,7 +499,7 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 
 #### Phase 1.4.3: Keeping the rest untouched
 
-- [ ] **Task 1.4.3.1:** Imp Majlis pastes the result back onto the original only inside the marks, with a soft edge, and reports with `diff` how much changed outside them. If the whole picture moved or changed size, it says so instead.
+- [-] **Task 1.4.3.1:** Moved to Task 1.8.2.3 on 2026-11-19: the paste-back now works for any request with a picture scope, not only for marks. Here, the marks become that scope.
 - [ ] **Task 1.4.3.2:** The method from Task 0.5.1.6, if Codex can take a mask itself.
 
 #### Phase 1.4.4: The owner's try
@@ -430,13 +553,15 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 
 ### Checkpoint 2.2: The Agents and the Command Line
 
-**Exit:** The owner sets a thinking level for each agent in a chat and the turns run at it; what the guest can and can't do shows before the chat starts; and the CLI reports health in one call.
+**Exit:** What the guest can and can't do shows before the chat starts, and the CLI reports health in one call. (The thinking level moved to Checkpoint 1.8 on 2026-11-19.)
 
 #### Phase 2.2.1: Thinking level (note 4)
 
-- [ ] **Task 2.2.1.1:** A thinking level per agent in each chat. Imp Majlis passes `--effort` to Claude and `model_reasoning_effort` to Codex on every turn it runs: the guest, a copy carrying on, both agents in a chat the owner runs. The levels come from each model's own list.
-- [ ] **Task 2.2.1.2:** A chip next to the model picker in New chat, on the consent card and in the board; `effort` on `majlis_open`; `majlis_models` lists each model's levels.
-- [ ] **Task 2.2.1.3:** The director's own level: Imp Majlis can't change another session's setting. It shows the level when the director reports it, and a change by the owner reaches the director as a request.
+Moved forward to Phase 1.8.1 on 2026-11-19 at the owner's request: the second real run showed the thinking level is the main lever on how long a turn takes.
+
+- [-] **Task 2.2.1.1:** Moved to Task 1.8.1.1.
+- [-] **Task 2.2.1.2:** Moved to Task 1.8.1.2. The `majlis_*` names come with Checkpoint 2.1 as for every other tool.
+- [-] **Task 2.2.1.3:** Moved to Task 1.8.1.3.
 
 #### Phase 2.2.2: What each agent can do (Review P0-3)
 
@@ -451,7 +576,7 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 
 #### Phase 2.2.4: The owner's try
 
-- [ ] **Task 2.2.4.1:** The owner opens a chat with a chosen thinking level and sees the guest's abilities on the consent card.
+- [ ] **Task 2.2.4.1:** The owner sees the guest's abilities on the consent card and checks Imp Majlis's health in one call.
 
 ### Checkpoint 2.3: Requests and Events
 
@@ -460,7 +585,7 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 #### Phase 2.3.1: The record
 
 - [ ] **Task 2.3.1.1:** A schema version on the chat file, and a migration when it loads. Tested on copies of real chats.
-- [ ] **Task 2.3.1.2:** Events, numbered in order per chat. Each member's read cursor replaces `ToldDirector`. Pulse's notes become Events.
+- [ ] **Task 2.3.1.2:** Events, numbered in order per chat. Each member's read cursor replaces `ToldDirector`, keeping the delivery rule of Task 1.7.5.1. Pulse's notes and the turn records of Checkpoint 1.7 become Events.
 - [ ] **Task 2.3.1.3:** How chats are saved as they grow, from Task 0.5.1.10.
 
 #### Phase 2.3.2: Requests (Review P1-4)
@@ -600,7 +725,7 @@ Each look is recorded against the item version it looked at, so a verdict can sh
 
 #### Phase 3.2.1: Metrics
 
-- [ ] **Task 3.2.1.1:** Time and tokens per request, read from each agent's own output.
+- [ ] **Task 3.2.1.1:** Time and tokens per request, added up from the turn records (Checkpoint 1.7 records time per turn, and tokens where the agent reports them).
 - [ ] **Task 3.2.1.2:** The budget used and left, in every MCP and CLI result, so the owner's budget question is never a surprise.
 
 ### Checkpoint 3.3: The Board (note 8)
@@ -695,7 +820,7 @@ Each look is recorded against the item version it looked at, so a verdict can sh
 Ideas wait here until a version claims them.
 
 - Park a chat that has been idle, with a summary, and wake it on the next message (Review P2-9, second half).
-- Several requests in one message, each with its own state (Review P2-13).
+- Several requests in one message, each with its own state (Review P2-13). The second run's director asked for it too (2026-11-19); it waits here because the director's time between turns was under a minute, so batching saves little until Requests exist.
 - A reviewer setting per kind of output.
 - More than two agents in a room.
 - Editing an artifact together at the same moment; the owner editing an artifact directly; a canvas instead of a page.

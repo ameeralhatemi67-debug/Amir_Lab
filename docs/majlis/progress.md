@@ -29,6 +29,27 @@ Imp Majlis was called **Pulse chat** until 2026-11-19. Entries before that date 
 
 ## Version 1
 
+### 2026-11-19 — The second real run reviewed; Checkpoints 1.7 and 1.8 added (Tasks 0.4.1.4, 0.4.1.5, 0.4.2.6)
+
+- **Task reference:** Tasks 0.4.1.4, 0.4.1.5 and 0.4.2.6. The owner shared the director's notes from chat `7f98fa1a76cc` and asked for a plan, with no code changed. Then: add it to the Imp Majlis roadmap, and fix the overall problem rather than this one case, with a solution that covers more areas.
+- **The run:** Claude directed Codex (gpt-6.2-sol) in the film's folder for the v6 asset sheets and frames. 15 pictures were approved in about 3.5 hours, three after 2 or 3 rounds. The director found the MCP tools, `look`, `diff`, the saved-over warning and the review rules useful, and listed five bugs: pictures from other sessions credited to Codex, wrong message times, work files Codex couldn't remove, no thinking-level setting, and no progress while Codex works.
+- **Checked (read only, from the chat file and Codex's session log):**
+  - **Credits:** five replies listed nine files outside the outputs folder `keyframes/v6` (in `qa/clips`, `qa/plan6`, `assets/graphics-v6`, `assets/photos` and `assets/clips/_inputs`), and the saved-over warning named `qa/clips/v09_flow_t01-strip.jpg`. Two hidden work files were listed as pictures too. Cause: `ChatHub.NewPictures` compares every picture in the folder, six levels deep, before and after a turn.
+  - **Times:** all 16 replies carry the same second as their request. The director's messages are stamped correctly; a reply is stamped when its turn starts and gets no finish time.
+  - **Work files:** Codex's own rule refused a script with `Remove-Item` ("Rejected", since approvals are off), and the Windows sandbox then refused the plain command ("Access … is denied").
+  - **Thinking level:** every Codex turn ran at max, from the owner's Codex settings. The installed `codex exec resume` takes `-c` settings.
+  - **Progress:** Imp Majlis recorded 177 steps and none of the 30 pictures Codex generated.
+  - **Time** (details in [[projects/ideas/Amir_Lab/docs/majlis/RESEARCH|Research]]): Codex worked 189 of the 207 minutes. The director's next request came a median of 0.8 minutes after each reply, so the review was not what made the run slow. The director's timing table counted its own review as Codex's time, because replies had no finish time.
+  - **Also found:** a cancelled wait can still mark a reply as given to the director; the guest's rules reach Codex only on a chat's first turn; the skill's "2–4 minutes" is out of date.
+- **Outcome:** following the owner's rule, each bug became a general piece instead of a fix for this case:
+  - **Checkpoint 1.7, Every turn on the record:** one record per turn (times, settings, steps, files from evidence, files changed around it, work files), what a running turn is doing, delivery that a cancelled wait can't break, a rules version, and a work folder for the guest. It runs before Checkpoint 1.2, whose manifest needs it.
+  - **Checkpoint 1.8, Faster turns, sharper looks:** the thinking level per chat and per request (Phase 2.2.1 moved forward as Phase 1.8.1); the scope of a change for every kind of job, with Imp Majlis measuring outside it and pasting picture patches back (Task 1.4.3.1 moved forward as Task 1.8.2.3); looks to zoom, compare and lay a guide over a picture; several chats at once.
+  - A fifth rule in The System's Shape: record, don't guess.
+  - New research Tasks 0.5.1.12 to 0.5.1.14, and owner decisions 0.5.2.8 and 0.5.2.9.
+  - The director's other suggestions: Codex putting timings in its footer was not taken, because Imp Majlis can measure them. Batching requests and preparing the next one early save about a minute each, so batching stays in Version 6. A fresh-eyes reviewer for master frames is already Checkpoint 1.5; the director's own Fable review found 11 faults it had missed on the interior master, which supports it.
+- **Advisor:** none; Fable wasn't asked.
+- **Not done:** nothing is built. The owner's approval of the roadmap as a whole (Task 0.4.2.4) now includes 1.7 and 1.8.
+
 ### 2026-11-19 — 0.9.1 committed and installed; setup run again (Tasks 1.1.6.3, 1.1.6.4)
 
 - **Task reference:** Tasks 1.1.6.3 and 1.1.6.4, with the owner's yes ("Commit and install").
@@ -41,7 +62,8 @@ Imp Majlis was called **Pulse chat** until 2026-11-19. Entries before that date 
   - Both installed skills have the Reviewing section, with the real `ftb.exe` path filled in.
   - The installed MCP server, called directly: the tool list has `pulse_look` and `pulse_diff`; `pulse_look` on `kf08.png` returned the whole and six parts; `pulse_diff` on kf08 v2 → v3 with the arm's box returned its report and structured result. It showed that the "fix the arm only" edit changed 11% of the picture outside the arm.
   - The publish script's start-up test was skipped (Amir Lap was running); the installed app started instead.
-- **Not done:** the owner's try (Task 1.1.6.5); the sweep of the other 17 frames; pushing.
+- **Pushed** to GitHub the same day at the owner's request (`ed7eff2..1981ec2`).
+- **Not done:** the owner's try (Task 1.1.6.5); the sweep of the other 17 frames.
 
 ### 2026-11-19 — Look before you approve, built as 0.9.1 (Checkpoint 1.1, not committed, not installed)
 
