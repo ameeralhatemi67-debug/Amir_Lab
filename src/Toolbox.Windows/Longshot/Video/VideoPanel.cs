@@ -119,7 +119,7 @@ internal sealed class VideoPanel : Window
     {
         _area = area;
         var settings = _settings();
-        var (width, height) = CaptureQuality.Size(area.Width & ~1, area.Height & ~1, settings.VideoWidthPercent, settings.VideoHeightPercent, video: true);
+        var (width, height) = CaptureQuality.Plan(area.Width & ~1, area.Height & ~1, settings.VideoWidthPercent, settings.VideoHeightPercent, CaptureQuality.VideoLimitWidth, video: true);
         _info.Text = $"{width:N0} × {height:N0} px · {settings.VideoFps} fps";
     }
 
@@ -195,7 +195,8 @@ internal sealed class VideoPanel : Window
 
         // How.
         var s = _settings();
-        stack.Children.Add(Option(Lang.T("Output", "الإخراج"), CaptureQuality.Picker(_settings, edit => { _save(edit); RefreshInfo(); }, video: true)));
+        stack.Children.Add(Option(Lang.T("Output", "الإخراج"), CaptureQuality.Picker(_settings, edit => { _save(edit); RefreshInfo(); }, video: true,
+            () => _area is { } now ? new ResolutionSource(now.Width & ~1, now.Height & ~1, Fps: _settings().VideoFps) : null)));
         stack.Children.Add(Option(Lang.T("Frames a second", "إطارات في الثانية"), SettingsPage.Choice(["30", "60"], s.VideoFps == 60 ? "60" : "30", v => { _save(x => x.VideoFps = v == "60" ? 60 : 30); RefreshInfo(); })));
         stack.Children.Add(Option(Lang.T("Show the pointer", "إظهار المؤشر"), SettingsPage.Switch(s.VideoCursor, on => _save(x => x.VideoCursor = on))));
         stack.Children.Add(Option(Lang.T("Show clicks", "إظهار النقرات"), SettingsPage.Switch(s.VideoClicks, on => _save(x => x.VideoClicks = on))));

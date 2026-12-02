@@ -95,6 +95,7 @@ public partial class HomeWindowTests
 
                 RenderLongshotWindows(snapshots, theme, lang);
                 RenderVideoWindows(snapshots, theme, lang);
+                RenderLongshotResolution(snapshots, theme, lang);
                 RenderWelcome(snapshots, theme, lang);
                 if (lang == "en") RenderWheel(snapshots, theme);
                 RenderPulse(snapshots, theme, lang, host);
