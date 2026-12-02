@@ -5,6 +5,11 @@ namespace Toolbox.Windows.Shell;
 /// <summary>One tray-menu entry: a command, a separator ("-"), or a sub-menu (<see cref="Children"/>).</summary>
 internal sealed record TrayItem(string Text, Action? Action = null, IReadOnlyList<TrayItem>? Children = null, string? Shortcut = null, bool Bold = false)
 {
+    /// <summary>Run instead of <see cref="Action"/> on a Shift-click or a right-click (for example "show in folder").</summary>
+    public Action? AltAction { get; init; }
+
+    public string? ToolTip { get; init; }
+
     public static readonly TrayItem Separator = new("-");
 }
 
@@ -27,7 +32,12 @@ internal sealed class TrayIcon : IDisposable
         {
             if (e.Button == MouseButtons.Left) PrimaryAction?.Invoke();
         };
+        _menu.ShowItemToolTips = true;
+        _menu.Opening += (_, _) => BeforeOpen?.Invoke();
     }
+
+    /// <summary>Called just before the menu is shown, so it can refresh what changes without an event (recent files).</summary>
+    public Action? BeforeOpen { get; set; }
 
     /// <summary>Invoked on a left click.</summary>
     public Action? PrimaryAction { get; set; }
@@ -38,7 +48,7 @@ internal sealed class TrayIcon : IDisposable
         Fill(_menu.Items, items);
     }
 
-    private static void Fill(ToolStripItemCollection target, IEnumerable<TrayItem> items)
+    internal static void Fill(ToolStripItemCollection target, IEnumerable<TrayItem> items)
     {
         foreach (var entry in items)
         {
@@ -54,8 +64,21 @@ internal sealed class TrayIcon : IDisposable
             else
             {
                 item.Enabled = entry.Action is not null;
-                if (entry.Action is { } action) item.Click += (_, _) => action();
+                if (entry.Action is { } action)
+                {
+                    var alt = entry.AltAction;
+                    item.Click += (_, _) => (alt is not null && Control.ModifierKeys.HasFlag(Keys.Shift) ? alt : action)();
+                    if (alt is not null)
+                        item.MouseUp += (_, e) =>
+                        {
+                            if (e.Button != MouseButtons.Right) return;
+                            for (ToolStrip? strip = item.Owner; strip is ToolStripDropDown drop; strip = (drop.OwnerItem as ToolStripItem)?.Owner)
+                                drop.Close(ToolStripDropDownCloseReason.ItemClicked);
+                            alt();
+                        };
+                }
             }
+            if (entry.ToolTip is { } tip) item.ToolTipText = tip;
             target.Add(item);
         }
     }
@@ -76,6 +99,9 @@ internal sealed class TrayIcon : IDisposable
         _icon.Text = tooltip;
         _menu.RightToLeft = rightToLeft ? RightToLeft.Yes : RightToLeft.No;
     }
+
+    /// <summary>The hover text (Windows allows 63 characters).</summary>
+    public void SetTooltip(string tooltip) => _icon.Text = tooltip.Length <= 63 ? tooltip : tooltip[..62] + "…";
 
     public void Dispose()
     {

@@ -8,6 +8,39 @@ using Toolbox.Windows.Tools;
 
 namespace Toolbox.Windows.Home;
 
+/// <summary>What a <see cref="ShortcutBox"/> edits: one shortcut, and how to read, check and save it.</summary>
+internal sealed record ShortcutTarget(
+    string Name,
+    string? DefaultShortcut,
+    Func<KeyChord?> Chord,
+    Func<HotkeyState> State,
+    Action<string?> Set,
+    Func<KeyChord, string?> UsedBy,
+    Func<KeyChord, bool> IsAvailable,
+    Func<IDisposable> Pause,
+    Action<Action> Attach,
+    Action<Action> Detach)
+{
+    /// <summary>A free shortcut to offer when this one is taken by another program (null: none to offer).</summary>
+    public Func<KeyChord?>? SuggestFree { get; init; }
+
+    /// <summary>A tool's command, through the registry.</summary>
+    public static ShortcutTarget For(ToolRegistry registry, ToolModule tool, ToolCommand command) => new(
+        tool.Name,
+        command.DefaultShortcut,
+        () => registry.ChordOf(tool, command),
+        () => registry.StateOf(tool, command),
+        text => registry.SetShortcut(tool, command, text),
+        chord => registry.UsedByAnotherCommand(chord, tool, command),
+        registry.IsAvailable,
+        registry.PauseShortcuts,
+        h => registry.Changed += h,
+        h => registry.Changed -= h)
+    {
+        SuggestFree = () => registry.SuggestFree(tool, command),
+    };
+}
+
 /// <summary>
 /// Shows a command's shortcut as key caps. Click it (or press Enter) and type a new one: it is
 /// checked against the app's other shortcuts and against other programs before it is saved.
@@ -16,9 +49,7 @@ namespace Toolbox.Windows.Home;
 /// </summary>
 internal sealed class ShortcutBox : StackPanel
 {
-    private readonly ToolRegistry _registry;
-    private readonly ToolModule _tool;
-    private readonly ToolCommand _command;
+    private readonly ShortcutTarget _target;
     private readonly Button _box = new() { Style = SettingsPage.Res("Lap.Button"), MinWidth = 150, Padding = new Thickness(8, 0, 8, 0) };
     private readonly Button _fix = new() { Style = SettingsPage.Res("Lap.Button.Accent"), Margin = new Thickness(8, 0, 0, 0) };
     private readonly Button _reset = new() { Style = SettingsPage.Res("Lap.Button.Ghost"), Margin = new Thickness(8, 0, 0, 0) };
@@ -33,10 +64,13 @@ internal sealed class ShortcutBox : StackPanel
     public void CancelRecording() => EndRecording(null);
 
     public ShortcutBox(ToolRegistry registry, ToolModule tool, ToolCommand command)
+        : this(ShortcutTarget.For(registry, tool, command), command.Label)
     {
-        _registry = registry;
-        _tool = tool;
-        _command = command;
+    }
+
+    public ShortcutBox(ShortcutTarget target, string label)
+    {
+        _target = target;
         HorizontalAlignment = HorizontalAlignment.Right;
         _reset.Content = Lang.T("Reset", "استعادة");
         _reset.ToolTip = Lang.T("Go back to the default shortcut", "العودة إلى الاختصار الافتراضي");
@@ -47,23 +81,23 @@ internal sealed class ShortcutBox : StackPanel
         line.Children.Add(_reset);
         Children.Add(line);
         Children.Add(_status);
-        System.Windows.Automation.AutomationProperties.SetName(_box, Lang.T($"Shortcut for {command.Label}. Press Enter to change.", $"اختصار {command.Label}. اضغط Enter للتغيير."));
+        System.Windows.Automation.AutomationProperties.SetName(_box, Lang.T($"Shortcut for {label}. Press Enter to change.", $"اختصار {label}. اضغط Enter للتغيير."));
 
         _box.Click += (_, _) => { if (_pause is null) BeginRecording(); };
         _box.PreviewKeyDown += OnKeyDown;
         _box.LostKeyboardFocus += (_, _) => EndRecording(null);
-        _reset.Click += (_, _) => { _message = null; _registry.SetShortcut(_tool, _command, null); };
-        _fix.Click += (_, _) => { if (_suggestion is { } s) { _message = null; _registry.SetShortcut(_tool, _command, s.ToString()); } };
+        _reset.Click += (_, _) => { _message = null; _target.Set(null); };
+        _fix.Click += (_, _) => { if (_suggestion is { } s) { _message = null; _target.Set(s.ToString()); } };
 
-        _registry.Changed += Refresh;
-        Unloaded += (_, _) => { _registry.Changed -= Refresh; EndRecording(null); };
-        Loaded += (_, _) => { _registry.Changed -= Refresh; _registry.Changed += Refresh; Refresh(); };
+        _target.Attach(Refresh);
+        Unloaded += (_, _) => { _target.Detach(Refresh); EndRecording(null); };
+        Loaded += (_, _) => { _target.Detach(Refresh); _target.Attach(Refresh); Refresh(); };
         Refresh();
     }
 
     private void BeginRecording()
     {
-        _pause = _registry.PauseShortcuts();
+        _pause = _target.Pause();
         Recording = this;
         _message = null;
         _box.Content = new TextBlock { Text = Lang.T("Press the new shortcut…", "اضغط الاختصار الجديد…"), FontStyle = FontStyles.Italic };
@@ -101,7 +135,7 @@ internal sealed class ShortcutBox : StackPanel
         if (key == Key.Escape && mods == ModifierKeys.None) { EndRecording(null); return; }
         if (key is Key.Back or Key.Delete && mods == ModifierKeys.None)
         {
-            _registry.SetShortcut(_tool, _command, "");
+            _target.Set("");
             EndRecording(Lang.T("Shortcut switched off.", "تم إيقاف الاختصار."));
             return;
         }
@@ -114,23 +148,23 @@ internal sealed class ShortcutBox : StackPanel
             name);
 
         if (!chord.IsUsableGlobally) { _status.Text = Lang.T($"{chord} would get in the way of typing. Add Ctrl, Alt or Win.", $"{chord} سيعيق الكتابة. أضف Ctrl أو Alt أو Win."); return; }
-        if (_registry.UsedByAnotherCommand(chord, _tool, _command) is { } other) { _status.Text = Lang.T($"{chord} is already used by \"{other}\".", $"{chord} مستخدم بالفعل في «{other}»."); return; }
-        if (!_registry.IsAvailable(chord)) { _status.Text = Lang.T($"Another program already uses {chord}. Try another.", $"برنامج آخر يستخدم {chord}. جرّب غيره."); return; }
+        if (_target.UsedBy(chord) is { } other) { _status.Text = Lang.T($"{chord} is already used by \"{other}\".", $"{chord} مستخدم بالفعل في «{other}»."); return; }
+        if (!_target.IsAvailable(chord)) { _status.Text = Lang.T($"Another program already uses {chord}. Try another.", $"برنامج آخر يستخدم {chord}. جرّب غيره."); return; }
 
-        _registry.SetShortcut(_tool, _command, chord.ToString());
+        _target.Set(chord.ToString());
         EndRecording(null);
     }
 
     private void Refresh()
     {
         if (_pause is not null) return;
-        var chord = _registry.ChordOf(_tool, _command);
-        var state = _registry.StateOf(_tool, _command);
+        var chord = _target.Chord();
+        var state = _target.State();
         _box.Content = chord is { } c ? SettingsPage.Keys(c.Parts()) : new TextBlock { Text = Lang.T("Not set", "غير معيّن") };
-        bool isDefault = (chord?.ToString() ?? "") == (_command.DefaultShortcut ?? "");
+        bool isDefault = (chord?.ToString() ?? "") == (_target.DefaultShortcut ?? "");
         _reset.Visibility = isDefault ? Visibility.Collapsed : Visibility.Visible;
 
-        _suggestion = state == HotkeyState.Taken ? _registry.SuggestFree(_tool, _command) : null;
+        _suggestion = state == HotkeyState.Taken ? _target.SuggestFree?.Invoke() : null;
         _fix.Visibility = _suggestion is null ? Visibility.Collapsed : Visibility.Visible;
         if (_suggestion is { } s) _fix.Content = Lang.T("Use ", "استخدم ") + s;
 
@@ -139,7 +173,7 @@ internal sealed class ShortcutBox : StackPanel
             (HotkeyState.Taken, { } k) => Lang.T($"Not working: another program is using {k}.", $"لا يعمل: برنامج آخر يستخدم {k}."),
             (HotkeyState.Invalid, { } k) => Lang.T($"{k} can't be used as a shortcut. Choose another.", $"لا يمكن استخدام {k} كاختصار. اختر غيره."),
             (_, null) => Lang.T("No shortcut. Click to set one.", "لا يوجد اختصار. انقر لتعيين واحد."),
-            (HotkeyState.Off, _) => Lang.T($"Works when {_tool.Name} is on.", $"يعمل عندما تكون {_tool.Name} قيد التشغيل."),
+            (HotkeyState.Off, _) => Lang.T($"Works when {_target.Name} is on.", $"يعمل عندما تكون {_target.Name} قيد التشغيل."),
             _ => "",
         };
         _status.Visibility = string.IsNullOrEmpty(_status.Text) ? Visibility.Collapsed : Visibility.Visible;
