@@ -102,6 +102,7 @@ public partial class HomeWindowTests
                 RenderSound(snapshots, theme, lang);
                 RenderColour(snapshots, theme, lang);
                 RenderQuickResize(snapshots, theme, lang);
+                RenderHolder(snapshots, theme, lang);
                 RenderViewer(snapshots, theme, lang, dispatcher);
                 if (lang == "en") RenderBlur(snapshots, theme);
             }
@@ -110,6 +111,7 @@ public partial class HomeWindowTests
             ThemeResources.Apply(app, "light");
             CheckRealFrame(host, registry);
             CheckRealDock();
+            CheckHolderFlow();
             CheckLongshotFlow(host, longshot);
             CheckLongshotTargets(host, longshot);
             CheckLongshotNested(host, longshot);

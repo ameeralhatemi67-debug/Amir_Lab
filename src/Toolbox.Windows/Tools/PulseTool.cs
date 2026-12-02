@@ -111,6 +111,7 @@ internal sealed partial class PulseTool : ToolModule
         _dock?.Close();
         _dock = null;
         _note?.Close();
+        CloseHolder();
         _colours?.Close();
     }
 
