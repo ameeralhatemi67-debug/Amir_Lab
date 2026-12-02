@@ -129,6 +129,7 @@ internal static class Icons
         ["lap-speaker"] = RoundRect(6, 3, 12, 18, 3) + Circle(12, 14, 3.2) + " M12,7 V7.1",
         ["lap-monitor"] = RoundRect(3, 4.5, 18, 12, 2) + " M9,20 H15 M12,16.5 V20",
         ["lap-holder"] = "M4,7 H10 L12,9 H20 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 Z M8,4 H16 M9,13.5 H15",
+        ["lap-keyboard"] = RoundRect(2.5, 6, 19, 12, 2.5) + " M6.5,10 H6.6 M10,10 H10.1 M13.5,10 H13.6 M17,10 H17.1 M7.5,14.5 H16.5",
     };
 
     private static string F(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);

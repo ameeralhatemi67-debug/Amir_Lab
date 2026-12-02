@@ -34,6 +34,8 @@ public partial class App : Application
     private InstanceChannel? _channel;
     private PaletteWindow? _palette;
     private AmirLapWindow? _home;
+    private ShortcutSheetHotkey? _sheetHotkey;
+    private ShortcutSheetWindow? _sheet;
     private HistoryWindow? _historyWindow;
     private Recipes.RecipesWindow? _recipesWindow;
     private readonly List<string> _pendingPaths = [];
@@ -116,8 +118,13 @@ public partial class App : Application
         _tray.SetLanguage(Lang.T("Imp Lab", "إمب لاب"), Lang.IsArabic);
         _tray.PrimaryAction = OnTrayClick;
         _tools.Changed += RefreshTrayMenu;
+        _tray.BeforeOpen = RefreshTrayMenu; // the recent files may have changed since (a Longshot capture is not a job)
         _host.Runner.JobFinished += _ => Dispatcher.BeginInvoke(RefreshTrayMenu);
         _tools.Apply(force: true); // starts the tools that are on and registers their shortcuts
+
+        _sheetHotkey = new ShortcutSheetHotkey();
+        _sheetHotkey.Apply(_host.Settings.Current, ShowShortcuts);
+        _host.Settings.Changed += s => ToolboxHost.OnUi(() => _sheetHotkey.Apply(s, ShowShortcuts));
 
         diagnostics.WriteReady(Environment.ProcessId);
         HandleArguments(e.Args, fromAnotherInstance: false);
@@ -126,6 +133,7 @@ public partial class App : Application
     protected override void OnExit(ExitEventArgs e)
     {
         _tools?.Dispose();
+        _sheetHotkey?.Dispose();
         _tray?.Dispose();
         _channel?.Dispose();
         // A second launch that only forwarded its arguments never started, so it does not log an exit.
@@ -270,6 +278,23 @@ public partial class App : Application
         Foreground.Activate(app._home);
     }
 
+    /// <summary>The cheat sheet's own shortcut (null when the app is not running, as in tests).</summary>
+    internal static ShortcutSheetHotkey? SheetHotkey => (Current as App)?._sheetHotkey;
+
+    /// <summary>Every tool's shortcuts in one window; a click on a line opens that tool's page.</summary>
+    internal static void ShowShortcuts()
+    {
+        if (Current is not App { _tools: { } tools } app) return;
+        if (app._sheet is null)
+        {
+            app._sheet = new ShortcutSheetWindow(tools, app._host.Settings, page => ShowHome(page));
+            app._sheet.Closed += (_, _) => app._sheet = null;
+            app._sheet.Show();
+        }
+        if (app._sheet.WindowState == WindowState.Minimized) app._sheet.WindowState = WindowState.Normal;
+        Foreground.Activate(app._sheet);
+    }
+
     /// <summary>Minimizes the Imp Lab window (before a screen capture started from it).</summary>
     internal static void MinimizeHome()
     {
@@ -377,8 +402,43 @@ public partial class App : Application
             }
         }
         items.Add(TrayItem.Separator);
+        items.Add(RecentMenu.Build(RecentOutputs(), ShellActions.Open, path => ShellActions.Reveal([path]), _host.History.Clear));
+        string sheetKey = _host.Settings.Current.ShortcutSheetShortcut ?? "";
+        items.Add(new TrayItem(Lang.T("Shortcuts…", "الاختصارات…"), ShowShortcuts, Shortcut: sheetKey.Length > 0 && _sheetHotkey?.State == HotkeyState.Active ? sheetKey : null));
+        items.Add(TrayItem.Separator);
         items.Add(new TrayItem(Lang.T("Quit Imp Lab", "إنهاء إمب لاب"), Quit));
         _tray.SetMenu(items);
+        _tray.SetTooltip(TrayTooltip());
+    }
+
+    /// <summary>The last results: finished jobs from the history, and Longshot's screenshots (which are not jobs).</summary>
+    private List<RecentOutput> RecentOutputs()
+    {
+        IReadOnlyList<Toolbox.Core.History.HistoryEntry> history = [];
+        try { history = _host.History.ReadRecent(40); }
+        catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException) { }
+        var extra = new List<RecentOutput>();
+        if (_tools?.Find(LongshotTool.ToolId) is LongshotTool { } longshot && _tools.IsEnabled(longshot))
+        {
+            try
+            {
+                var dir = new System.IO.DirectoryInfo(longshot.Folder);
+                if (dir.Exists)
+                    foreach (var f in dir.EnumerateFiles("Longshot *.*").Where(f => f.Extension is ".png" or ".jpg").OrderByDescending(f => f.LastWriteTimeUtc).Take(RecentMenu.Max))
+                        extra.Add(new RecentOutput(f.FullName, Lang.T("Long screenshot", "لقطة طويلة"), f.LastWriteTime));
+            }
+            catch (Exception ex) when (ex is System.IO.IOException or UnauthorizedAccessException or System.Security.SecurityException) { }
+        }
+        return RecentMenu.Gather(history, extra);
+    }
+
+    /// <summary>"Imp Lab · File Toolbox, Longshot": the tray icon's hover text names the tools that are on (the limit is 63 characters).</summary>
+    private string TrayTooltip()
+    {
+        var on = _tools?.Tools.Where(_tools.IsEnabled).Select(t => t.Name).ToList() ?? [];
+        string name = Lang.T("Imp Lab", "إمب لاب");
+        var text = on.Count == 0 ? name + " · " + Lang.T("all tools off", "كل الأدوات متوقفة") : name + " · " + string.Join(Lang.T(", ", "، "), on);
+        return text.Length <= 63 ? text : text[..62] + "…";
     }
 
     private void Quit()

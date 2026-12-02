@@ -27,6 +27,12 @@ public sealed class AppSettings
     /// <summary>Set once the "still running in the notification area" notice has been shown.</summary>
     public bool TrayHintShown { get; set; }
 
+    /// <summary>Global shortcut that opens the shortcut cheat sheet ("Ctrl+Alt+K"); empty means none.</summary>
+    public string ShortcutSheetShortcut { get; set; } = "";
+
+    /// <summary>Where the main window was last, and its last page (this computer only; not exported).</summary>
+    public HomeWindowSettings HomeWindow { get; set; } = new();
+
     /// <summary>Per-tool switch and shortcuts, keyed by tool id (for example "fileToolbox").</summary>
     public Dictionary<string, ToolSettings> Tools { get; set; } = new(StringComparer.OrdinalIgnoreCase);
 
@@ -101,6 +107,19 @@ public sealed class AppSettings
     };
 
     public AppSettings Clone() => JsonSerializer.Deserialize<AppSettings>(JsonSerializer.Serialize(this, SettingsStore.JsonOptions), SettingsStore.JsonOptions)!;
+}
+
+/// <summary>The main window's remembered size, position, state and page.</summary>
+public sealed class HomeWindowSettings
+{
+    public double? Left { get; set; }
+    public double? Top { get; set; }
+    public double? Width { get; set; }
+    public double? Height { get; set; }
+    public bool Maximized { get; set; }
+
+    /// <summary>"dashboard", "general", "about" or a tool id; null opens the Dashboard.</summary>
+    public string? Page { get; set; }
 }
 
 /// <summary>Longshot's preferences.</summary>
@@ -205,6 +224,9 @@ public sealed class SettingsStore
     }
 
     public AppSettings Current { get; private set; }
+
+    /// <summary>The settings file this store reads and writes.</summary>
+    public string Path => _path;
 
     public event Action<AppSettings>? Changed;
 

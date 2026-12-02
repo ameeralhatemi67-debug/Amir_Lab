@@ -64,6 +64,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
         MinWidth = 760;
         MinHeight = 520;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
+        RestoreLastPlace(host.Settings.Current.HomeWindow);
         Content = _root;
         Rebuild();
 
@@ -71,6 +72,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
         Activated += (_, _) => UpdateMotion();
         Deactivated += (_, _) => UpdateMotion();
         StateChanged += (_, _) => OnStateChanged();
+        Closing += (_, _) => RememberPlace();
         Closed += (_, _) =>
         {
             _tools.Changed -= OnToolsChanged;
@@ -80,6 +82,55 @@ internal sealed partial class AmirLapWindow : GlassWindow
     }
 
     public string CurrentPage => _page;
+
+    /// <summary>The title bar's keyboard button (opens the shortcut sheet).</summary>
+    internal Button? ShortcutsChip { get; private set; }
+
+    /// <summary>Size, position, state and page from last time, when they still fit the screens now.</summary>
+    private void RestoreLastPlace(Core.Settings.HomeWindowSettings saved)
+    {
+        if (saved.Page is { Length: > 0 } page && (page is DashboardPage or GeneralPage or AboutPage || _tools.Find(page) is not null)) _page = page;
+        if (saved.Width is > 0 && saved.Height is > 0)
+        {
+            var work = SystemParameters.WorkArea;
+            Width = Math.Clamp(saved.Width.Value, MinWidth, Math.Max(MinWidth, work.Width));
+            Height = Math.Clamp(saved.Height.Value, MinHeight, Math.Max(MinHeight, work.Height));
+        }
+        if (saved.Left is { } left && saved.Top is { } top && double.IsFinite(left) && double.IsFinite(top))
+        {
+            // Only where the title bar can still be grabbed on a screen that exists now.
+            var bar = new Rect(left, top, Width, TitleHeight);
+            var screens = new Rect(SystemParameters.VirtualScreenLeft, SystemParameters.VirtualScreenTop, SystemParameters.VirtualScreenWidth, SystemParameters.VirtualScreenHeight);
+            var shown = Rect.Intersect(bar, screens);
+            if (!shown.IsEmpty && shown.Width >= 160 && shown.Height >= TitleHeight / 2)
+            {
+                WindowStartupLocation = WindowStartupLocation.Manual;
+                Left = left;
+                Top = top;
+            }
+        }
+        if (saved.Maximized) WindowState = WindowState.Maximized;
+    }
+
+    /// <summary>Saves where the window is, once it has been shown (a window that never opened has no place to remember).</summary>
+    private void RememberPlace()
+    {
+        if (!IsLoaded) return;
+        var state = WindowState == WindowState.Minimized ? _restoreState : WindowState;
+        var bounds = WindowState == WindowState.Normal ? new Rect(Left, Top, Width, Height) : RestoreBounds;
+        if (bounds.IsEmpty || !double.IsFinite(bounds.Left) || !double.IsFinite(bounds.Width)) return;
+        var place = new Core.Settings.HomeWindowSettings { Left = bounds.Left, Top = bounds.Top, Width = bounds.Width, Height = bounds.Height, Maximized = state == WindowState.Maximized, Page = _page };
+        var saved = _host.Settings.Current.HomeWindow;
+        if (saved.Left == place.Left && saved.Top == place.Top && saved.Width == place.Width && saved.Height == place.Height && saved.Maximized == place.Maximized && saved.Page == place.Page) return;
+        try
+        {
+            var next = _host.Settings.Current.Clone();
+            next.HomeWindow = place;
+            _host.Settings.Save(next);
+        }
+        catch (IOException) { }
+        catch (UnauthorizedAccessException) { }
+    }
 
     /// <summary>Brings the window back from the taskbar, as it was (normal or maximized).</summary>
     public void RestoreFromMinimized()
@@ -174,6 +225,11 @@ internal sealed partial class AmirLapWindow : GlassWindow
         var lang = Chip(langText, Lang.IsArabic ? "English" : "العربية");
         lang.Margin = new Thickness(6, 0, 0, 0);
         lang.Click += (_, _) => Change(s => s.Language = Lang.IsArabic ? "en" : "ar");
+        var shortcuts = Chip(SettingsPage.Glyph("lap-keyboard", 18, stroke: 1.7), Lang.T("Shortcuts", "الاختصارات"));
+        shortcuts.Margin = new Thickness(0, 0, 6, 0);
+        shortcuts.Click += (_, _) => App.ShowShortcuts();
+        ShortcutsChip = shortcuts;
+        chips.Children.Add(shortcuts);
         chips.Children.Add(theme);
         chips.Children.Add(lang);
         DockPanel.SetDock(chips, Dock.Right);
@@ -667,6 +723,20 @@ internal sealed partial class AmirLapWindow : GlassWindow
         page.Row(Lang.T("Clicking the tray icon opens", "النقر على أيقونة الإشعارات يفتح"), SettingsPage.Choice(["home", "palette"], s.TrayClick, v => page.Change(x => x.TrayClick = v),
                 v => v == "home" ? Lang.T("This window", "هذه النافذة") : Lang.T("File Toolbox", "أدوات الملفات")),
             Lang.T("Right-click the tray icon for every tool's menu.", "انقر بزر الماوس الأيمن على الأيقونة لقائمة كل أداة."));
+
+        page.Section(Lang.T("Shortcuts", "الاختصارات"));
+        page.Card();
+        page.Row(Lang.T("Shortcut sheet", "قائمة الاختصارات"),
+            new ShortcutBox(ShortcutSheetHotkey.Target(_tools, _host.Settings, App.SheetHotkey), Lang.T("the shortcut sheet", "قائمة الاختصارات")),
+            Lang.T("Opens a list of every tool's shortcuts. It is also in the tray menu and the title bar.", "تفتح قائمة باختصارات كل الأدوات. وهي أيضًا في قائمة الإشعارات وشريط العنوان."));
+
+        page.Section(Lang.T("Back up and move", "النسخ الاحتياطي والنقل"));
+        page.Card();
+        var transfer = new StackPanel { Orientation = Orientation.Horizontal };
+        transfer.Children.Add(SettingsPage.Button(Lang.T("Export…", "تصدير…"), ExportSettings));
+        transfer.Children.Add(SettingsPage.Button(Lang.T("Import…", "استيراد…"), ImportSettings).With(b => b.Margin = new Thickness(8, 0, 0, 0)));
+        page.Row(Lang.T("Settings file", "ملف الإعدادات"), transfer,
+            Lang.T("Settings, recipes and brand styles in one file. History, chats and Holder data are not included.", "الإعدادات والوصفات وأنماط العلامة في ملف واحد. السجل والمحادثات وبيانات Holder غير مشمولة."));
 
         page.Section(Lang.T("Privacy", "الخصوصية"));
         page.Card();
