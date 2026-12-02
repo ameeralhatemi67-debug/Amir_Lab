@@ -1,0 +1,1139 @@
+<!doctype html>
+<html lang="en" data-theme="light">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pulse Notes · design reference</title>
+<style>
+/* ===== Page shell ===== */
+:root{--pg:#F3F4F7;--pgtext:#0B0C10;--pgtext2:#474C58;--pgline:rgba(12,14,20,.14);--pgcard:#FFFFFF;--pglink:#1D4ED8;--pgbar:rgba(243,244,247,.92);--pgsel:#E3E8F5;color-scheme:light}
+:root[data-theme="dark"]{--pg:#0E0F13;--pgtext:#F4F5F7;--pgtext2:#C2C6CF;--pgline:rgba(255,255,255,.16);--pgcard:#17181E;--pglink:#8DB0F7;--pgbar:rgba(14,15,19,.92);--pgsel:#23263A;color-scheme:dark}
+*,*::before,*::after{box-sizing:border-box}
+html{scroll-behavior:smooth}
+@media (prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+body{margin:0;background:var(--pg);color:var(--pgtext);font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;font-size:15px;line-height:1.55}
+code,.mono{font-family:"Cascadia Code",Consolas,monospace;font-size:.92em}
+.bar{position:sticky;top:0;z-index:50;display:flex;align-items:center;gap:16px;padding:10px 16px;background:var(--pgbar);-webkit-backdrop-filter:blur(14px);backdrop-filter:blur(14px);border-bottom:1px solid var(--pgline)}
+.bar strong{font-size:14px;white-space:nowrap}
+.bar nav{display:flex;gap:4px;flex-wrap:wrap;flex:1;min-width:0}
+.bar nav a{color:var(--pgtext2);text-decoration:none;font-size:13px;font-weight:600;padding:5px 10px;border-radius:8px}
+.bar nav a:hover{background:var(--pgsel);color:var(--pgtext)}
+.bar a:focus-visible,.tgl button:focus-visible{outline:2px solid var(--pglink);outline-offset:2px}
+.tgl{display:inline-flex;padding:2px;gap:2px;border-radius:10px;background:var(--pgsel);flex:none}
+.tgl button{appearance:none;border:0;font:inherit;font-size:12.5px;font-weight:600;height:28px;padding:0 14px;border-radius:8px;background:transparent;color:var(--pgtext2);cursor:pointer}
+.tgl button[aria-pressed="true"]{background:var(--pgcard);color:var(--pgtext);box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.wrap{max-width:1640px;margin:0 auto;padding:0 16px 64px}
+.intro{padding:34px 0 8px;max-width:860px}
+.intro h1{margin:0 0 8px;font-size:30px;font-weight:650;line-height:1.2}
+.intro p{margin:0;color:var(--pgtext2)}
+.sec{padding-top:44px;scroll-margin-top:56px}
+.sec h2{margin:0 0 4px;font-size:22px;font-weight:650}
+.sec .lede{margin:0 0 14px;max-width:860px;color:var(--pgtext2)}
+.frame{position:relative;overflow:hidden;border-radius:14px;box-shadow:0 0 0 1px var(--pgline),0 12px 36px rgba(0,0,0,.16);background:var(--pgcard)}
+.scaler{transform-origin:top left;position:absolute;left:0;top:0}
+.notes{margin-top:16px;max-width:920px}
+.notes h3{margin:0 0 6px;font-size:15px;font-weight:650}
+.notes ul{margin:0;padding-left:20px;color:var(--pgtext2)}
+.notes li{margin:3px 0}
+.notes li b{color:var(--pgtext)}
+.tablewrap{overflow-x:auto;border-radius:12px;box-shadow:0 0 0 1px var(--pgline);background:var(--pgcard)}
+table.motion{border-collapse:collapse;width:100%;min-width:980px;font-size:13.5px}
+.motion th,.motion td{text-align:left;vertical-align:top;padding:10px 12px;border-top:1px solid var(--pgline)}
+.motion thead th{border-top:0;font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--pgtext2)}
+.motion td:first-child{font-weight:650;width:17%}
+.motion td:nth-child(2){width:17%}
+.motion td:nth-child(3),.motion td:nth-child(4){width:9%;white-space:nowrap}
+.foot{margin-top:40px;color:var(--pgtext2);font-size:13px}
+
+/* ===== Keyboard focus inside boards ===== */
+[data-bd] button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-bd] input:focus-visible{outline:none}
+
+/* ===== Motion: registered property so the ring sweep can transition ===== */
+@property --p{syntax:"<number>";inherits:true;initial-value:0}
+
+/* Board CSS, each scoped to its root class */
+/* --- board nt (NotesToday) --- */
+.nt{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;position:relative;width:1440px;height:900px;overflow:hidden;color:var(--text);-webkit-font-smoothing:antialiased;font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) 470px}
+.nt *,.nt *::before,.nt *::after{box-sizing:border-box}
+.nt.t-light{--text:#0B0C10;--text2:#474C58;--text3:#5A5F6B;--glass:rgba(255,255,255,.50);--glass2:rgba(255,255,255,.34);--rim:rgba(255,255,255,.92);--line:rgba(12,14,20,.07);--line2:rgba(12,14,20,.14);--paper:rgba(255,255,255,.96);--field:#FFFFFF;--pane:#FBFBFC;--accent:#2563EB;--accentHi:#4D86F0;--amber:#92400E;--amberSoft:#FEF3DA;--amberDot:#F59E0B;--green:#166534;--greenSoft:#DCFCE7;--track:rgba(12,14,20,.10);--shadow:0 24px 60px rgba(16,20,40,.22);--wall:radial-gradient(circle at 18% 30%,#A9C1FA 0,transparent 34%),radial-gradient(circle at 62% 74%,#F7B7D2 0,transparent 36%),radial-gradient(circle at 80% 18%,#B9EBDC 0,transparent 30%),linear-gradient(135deg,#C3D2F6,#F2D3E2 55%,#C8EADF)}
+.nt.t-dark{--text:#F4F5F7;--text2:#C2C6CF;--text3:#A3A8B3;--glass:rgba(30,31,38,.50);--glass2:rgba(14,15,19,.40);--rim:rgba(255,255,255,.22);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--paper:rgba(24,25,31,.95);--field:rgba(255,255,255,.07);--pane:#15161B;--accent:#4D86F0;--accentHi:#6E9DF5;--amber:#FCD34D;--amberSoft:#3A2C10;--amberDot:#F59E0B;--green:#86EFAC;--greenSoft:#12301F;--track:rgba(255,255,255,.14);--shadow:0 24px 60px rgba(0,0,0,.6);--wall:radial-gradient(circle at 18% 30%,#2B3F8F 0,transparent 34%),radial-gradient(circle at 62% 74%,#7A2457 0,transparent 36%),radial-gradient(circle at 80% 18%,#145247 0,transparent 30%),linear-gradient(135deg,#141B3C,#3C1532 55%,#0D302B)}
+.nt .scene{position:relative;overflow:hidden;background:var(--wall);padding:30px 34px}
+.nt .cap h2{margin:0;font-size:20px;font-weight:650}
+.nt .cap p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--text2);max-width:640px}
+.nt .ghost{position:absolute;left:300px;top:250px;width:560px;height:420px;border-radius:14px;background:var(--paper);opacity:.55;box-shadow:var(--shadow);padding:18px 20px;display:flex;flex-direction:column;gap:9px}
+.nt .ghost i{display:block;height:9px;border-radius:5px;background:var(--line2)}
+.nt .win{position:absolute;left:64px;top:150px;width:470px;border-radius:20px;padding:14px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 var(--rim),var(--shadow)}
+.nt .wh{display:flex;align-items:center;gap:10px;padding:2px 4px 12px}
+.nt .wh .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff;flex:none}
+.nt .wh .ic svg{width:16px;height:16px}
+.nt .wh .w{flex:1;min-width:0}
+.nt .wh b{display:block;font-size:14.5px;font-weight:650}
+.nt .wh span{display:block;font-size:12px;color:var(--text2);margin-top:1px}
+.nt .x{appearance:none;border:0;background:transparent;color:var(--text2);width:32px;height:32px;border-radius:9px;display:grid;place-items:center;cursor:pointer}
+.nt .x:hover{background:var(--line2)}
+.nt .x svg{width:12px;height:12px}
+.nt .paper{border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);padding:6px}
+.nt .lbl{display:flex;align-items:center;gap:8px;font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--text3);padding:10px 10px 6px}
+.nt .lbl em{font-style:normal;text-transform:none;letter-spacing:0;font-weight:600;color:var(--text3)}
+.nt .row{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 10px;border-radius:10px}
+.nt .row:hover{background:var(--line)}
+.nt .cb{appearance:none;border:0;padding:0;width:20px;height:20px;border-radius:6px;flex:none;display:grid;place-items:center;cursor:pointer;background:var(--field);box-shadow:inset 0 0 0 1.5px var(--text3);color:#fff}
+.nt .cb svg{width:12px;height:12px;opacity:0}
+.nt .cb.on{background:var(--accent);box-shadow:none}
+.nt .cb.on svg{opacity:1}
+.nt .row .tx{flex:1;min-width:0;font-size:13.5px;line-height:1.35}
+.nt .row.done .tx{color:var(--text3);text-decoration:line-through;text-decoration-color:var(--text3)}
+.nt .tag{font-size:11px;font-weight:650;height:22px;line-height:22px;padding:0 8px;border-radius:11px;background:var(--amberSoft);color:var(--amber);flex:none}
+.nt .stamp{appearance:none;border:0;font:inherit;display:inline-flex;align-items:center;gap:5px;height:28px;padding:0 8px;border-radius:8px;background:transparent;font-size:12px;font-weight:650;color:var(--green);font-variant-numeric:tabular-nums;flex:none;cursor:pointer}
+.nt .stamp svg{width:11px;height:11px;opacity:.55}
+.nt .stamp:hover{background:var(--greenSoft)}
+.nt .stamp:hover svg{opacity:1}
+.nt .stamp.on{background:var(--greenSoft);box-shadow:inset 0 0 0 1.5px var(--green)}
+.nt .tedit{margin:0 6px 8px 40px;padding:10px 12px;border-radius:12px;background:var(--line);box-shadow:inset 0 0 0 1px var(--line2);display:flex;flex-direction:column;gap:8px}
+.nt .te1{display:flex;align-items:baseline;gap:10px}
+.nt .te1 span{font-size:12px;color:var(--text2)}
+.nt .te1 b{font-size:20px;font-weight:700;font-variant-numeric:tabular-nums}
+.nt .te2{display:flex;gap:6px;flex-wrap:wrap}
+.nt .nudge{appearance:none;border:0;font:inherit;height:30px;padding:0 11px;border-radius:15px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;font-weight:650;cursor:pointer;font-variant-numeric:tabular-nums}
+.nt .nudge:hover{box-shadow:inset 0 0 0 1px var(--text3)}
+.nt .te3{display:flex;gap:6px;align-items:center}
+.nt .te3 label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nt .te3 input{flex:1;min-width:0;height:32px;border:0;border-radius:9px;padding:0 10px;font:inherit;font-size:13px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);outline:none}
+.nt .te3 input:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.nt .te3 .btn{height:32px}
+.nt .fold{appearance:none;border:0;font:inherit;width:100%;display:flex;align-items:center;gap:8px;min-height:40px;padding:6px 10px;border-radius:10px;background:transparent;color:var(--text2);font-size:12.5px;font-weight:600;cursor:pointer;text-align:left}
+.nt .fold:hover{background:var(--line)}
+.nt .fold svg{width:12px;height:12px;flex:none}
+.nt .fold .n{margin-left:auto;font-size:11.5px;color:var(--text3);font-weight:600}
+.nt .day{font-size:11px;color:var(--text3);flex:none;font-variant-numeric:tabular-nums}
+.nt .ft{display:flex;align-items:center;gap:10px;padding:12px 4px 2px}
+.nt .ft p{flex:1;margin:0;font-size:11.5px;line-height:1.45;color:var(--text2)}
+.nt .btn{appearance:none;border:0;font:inherit;height:34px;padding:0 14px;border-radius:10px;font-size:12.5px;font-weight:650;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.nt .btn:hover{box-shadow:inset 0 0 0 1px var(--text3)}
+.nt .btn.pri{color:#fff;background:linear-gradient(180deg,var(--accentHi),var(--accent));box-shadow:none}
+.nt .btn svg{width:14px;height:14px}
+.nt .add{display:flex;align-items:center;gap:8px;padding:8px 6px 4px;border-top:1px solid var(--line);margin-top:4px}
+.nt .add label{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+.nt .add input{flex:1;min-width:0;height:38px;border:0;border-radius:10px;padding:0 12px;font:inherit;font-size:13.5px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);outline:none}
+.nt .add input:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.nt .prog{display:flex;align-items:center;gap:8px;flex:none}
+.nt .ring{position:relative;width:30px;height:30px;border-radius:50%}
+.nt .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--accent) calc(var(--p) * 1%),var(--track) 0);-webkit-mask:radial-gradient(circle,transparent 10.5px,#000 11px);mask:radial-gradient(circle,transparent 10.5px,#000 11px)}
+.nt .prog b{font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.nt .empty{padding:16px 12px 12px;font-size:13px;color:var(--text2);line-height:1.5}
+.nt .file{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text2);min-width:0}
+.nt .file svg{width:13px;height:13px;flex:none;color:var(--text3)}
+.nt .file span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nt .opened{margin:8px 4px 0;font-size:11.5px;color:var(--text2)}
+.nt .dock{position:absolute;right:0;top:230px;width:76px;padding:12px 9px;border-radius:24px 0 0 24px;display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--line2),var(--shadow)}
+.nt .tile{position:relative;width:58px;height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.nt .tile.on{background:var(--line2)}
+.nt .sq{position:relative;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--line)}
+.nt .sq svg{width:19px;height:19px}
+.nt .rg{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.nt .rg::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rc,#22C55E) calc(var(--p) * 1%),var(--track) 0);-webkit-mask:radial-gradient(circle,transparent 17.5px,#000 18px);mask:radial-gradient(circle,transparent 17.5px,#000 18px)}
+.nt .rg svg{position:relative;width:19px;height:19px}
+.nt .dot{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:var(--amberDot);box-shadow:0 0 0 2px var(--paper)}
+.nt .tl{font-size:11px;font-weight:650;color:var(--text2);font-variant-numeric:tabular-nums}
+.nt .pane{position:relative;background:var(--pane);border-left:1px solid var(--line2);padding:28px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.nt .ph{display:flex;align-items:flex-start;gap:10px}
+.nt .ph .w{flex:1;min-width:0}
+.nt .ph b{display:block;font-size:14px;font-weight:650}
+.nt .ph span{display:block;font-size:12px;color:var(--text2);margin-top:3px;line-height:1.45}
+.nt .live{font-size:11px;font-weight:650;height:22px;line-height:22px;padding:0 9px;border-radius:11px;background:var(--greenSoft);color:var(--green);flex:none}
+.nt .md{flex:1;min-height:0;overflow:hidden;border-radius:12px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line2);padding:12px 8px;font-family:"Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.55}
+.nt .ln{padding:0 8px;border-radius:5px;white-space:pre-wrap;word-break:break-word;color:var(--text2);min-height:18px}
+.nt .ln.new{background:var(--greenSoft);color:var(--text)}
+.nt .ln.chg{background:var(--amberSoft);color:var(--text)}
+.nt .ln.hd{color:var(--text);font-weight:600}
+.nt .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11.5px;color:var(--text2);line-height:1.45}
+.nt .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+.nt .replay{align-self:flex-start}
+
+
+/* --- board nl (NotesLog) --- */
+.nl{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;position:relative;width:1440px;height:900px;overflow:hidden;color:var(--text);-webkit-font-smoothing:antialiased;font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) 450px}
+.nl *,.nl *::before,.nl *::after{box-sizing:border-box}
+.nl.t-light{--text:#0B0C10;--text2:#474C58;--text3:#5A5F6B;--glass:rgba(255,255,255,.50);--glass2:rgba(255,255,255,.34);--rim:rgba(255,255,255,.92);--line:rgba(12,14,20,.07);--line2:rgba(12,14,20,.14);--paper:rgba(255,255,255,.96);--field:#FFFFFF;--pane:#FBFBFC;--accent:#2563EB;--accentHi:#4D86F0;--wash:#EAF1FE;--amber:#92400E;--amberSoft:#FEF3DA;--green:#166534;--greenSoft:#DCFCE7;--track:rgba(12,14,20,.10);--shadow:0 24px 60px rgba(16,20,40,.22);--wall:radial-gradient(circle at 18% 30%,#A9C1FA 0,transparent 34%),radial-gradient(circle at 62% 74%,#F7B7D2 0,transparent 36%),radial-gradient(circle at 80% 18%,#B9EBDC 0,transparent 30%),linear-gradient(135deg,#C3D2F6,#F2D3E2 55%,#C8EADF)}
+.nl.t-dark{--text:#F4F5F7;--text2:#C2C6CF;--text3:#A3A8B3;--glass:rgba(30,31,38,.50);--glass2:rgba(14,15,19,.40);--rim:rgba(255,255,255,.22);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--paper:rgba(24,25,31,.95);--field:rgba(255,255,255,.07);--pane:#15161B;--accent:#4D86F0;--accentHi:#6E9DF5;--wash:#16244A;--amber:#FCD34D;--amberSoft:#3A2C10;--green:#86EFAC;--greenSoft:#12301F;--track:rgba(255,255,255,.14);--shadow:0 24px 60px rgba(0,0,0,.6);--wall:radial-gradient(circle at 18% 30%,#2B3F8F 0,transparent 34%),radial-gradient(circle at 62% 74%,#7A2457 0,transparent 36%),radial-gradient(circle at 80% 18%,#145247 0,transparent 30%),linear-gradient(135deg,#141B3C,#3C1532 55%,#0D302B)}
+.nl .scene{position:relative;overflow:hidden;background:var(--wall);padding:30px 34px}
+.nl .cap h2{margin:0;font-size:20px;font-weight:650}
+.nl .cap p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--text2);max-width:660px}
+.nl .win{position:absolute;left:44px;top:132px;width:500px;border-radius:20px;padding:14px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 var(--rim),var(--shadow)}
+.nl .wh{display:flex;align-items:center;gap:10px;padding:2px 4px 12px}
+.nl .wh .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#0F9F6E;color:#fff;flex:none}
+.nl .wh .ic svg{width:16px;height:16px}
+.nl .wh .w{flex:1;min-width:0}
+.nl .wh b{display:block;font-size:14.5px;font-weight:650}
+.nl .wh span{display:block;font-size:12px;color:var(--text2);margin-top:1px}
+.nl .prog{display:flex;align-items:center;gap:8px;flex:none}
+.nl .ring{position:relative;width:30px;height:30px;border-radius:50%}
+.nl .ring::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(#0F9F6E calc(var(--p) * 1%),var(--track) 0);-webkit-mask:radial-gradient(circle,transparent 10.5px,#000 11px);mask:radial-gradient(circle,transparent 10.5px,#000 11px)}
+.nl .prog b{font-size:12.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.nl .paper{border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);padding:4px 12px 8px}
+.nl .gh{display:flex;align-items:center;gap:8px;padding:10px 0 4px}
+.nl .gh b{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.nl .when{font-size:11px;font-weight:650;height:20px;line-height:20px;padding:0 8px;border-radius:10px;background:var(--wash);color:var(--accent)}
+.nl .when.later{background:var(--line);color:var(--text2)}
+.nl .f{display:grid;grid-template-columns:150px minmax(0,1fr);gap:10px;align-items:center;min-height:46px;padding:5px 0;border-top:1px solid var(--line)}
+.nl .f:first-of-type{border-top:0}
+.nl .f > span,.nl .f > label{font-size:13px;font-weight:600;line-height:1.3}
+.nl .f > span.v{font-weight:400}
+.nl .f > span em,.nl .f > label em{display:block;font-style:normal;font-size:11.5px;font-weight:500;color:var(--text3);margin-top:1px}
+.nl .v{display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0}
+.nl .tb{appearance:none;border:0;font:inherit;height:34px;padding:0 11px;border-radius:10px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;font-weight:650;cursor:pointer;display:inline-flex;align-items:center;gap:7px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.nl .tb:hover{box-shadow:inset 0 0 0 1px var(--text3)}
+.nl .tb.sel{box-shadow:inset 0 0 0 2px var(--accent);background:var(--wash)}
+.nl .tb.empty{color:var(--text3);font-weight:550}
+.nl .tb svg{width:13px;height:13px;color:var(--text3)}
+.nl .arrow{color:var(--text3);font-size:12px}
+.nl .dur{font-size:12.5px;font-weight:650;color:#0F9F6E;font-variant-numeric:tabular-nums}
+.nl .link{appearance:none;border:0;background:transparent;font:inherit;font-size:12px;font-weight:600;color:var(--accent);cursor:pointer;padding:4px 2px}
+.nl .in{height:34px;border:0;border-radius:10px;padding:0 10px;font:inherit;font-size:13px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);outline:none;min-width:0}
+.nl .in:focus{box-shadow:inset 0 0 0 2px var(--accent)}
+.nl .in.num{width:92px;font-variant-numeric:tabular-nums}
+.nl .in.sm{width:52px;text-align:center;font-variant-numeric:tabular-nums}
+.nl .in.food{flex:1;min-width:120px}
+.nl .unit{font-size:12px;color:var(--text2)}
+.nl .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nl .seg{display:inline-flex;padding:2px;gap:2px;border-radius:10px;background:var(--line);box-shadow:inset 0 0 0 1px var(--line)}
+.nl .seg button{appearance:none;border:0;font:inherit;height:30px;padding:0 16px;border-radius:8px;background:transparent;color:var(--text2);font-size:12.5px;font-weight:600;cursor:pointer}
+.nl .seg button.sel{background:var(--field);color:var(--text);font-weight:650;box-shadow:0 1px 2px rgba(0,0,0,.18)}
+.nl .meal{display:flex;align-items:center;gap:8px;width:100%}
+.nl .meal b{width:62px;font-size:12px;font-weight:600;color:var(--text2);flex:none}
+.nl .ft{display:flex;align-items:center;gap:10px;padding:12px 4px 2px}
+.nl .ft p{flex:1;margin:0;font-size:11.5px;line-height:1.45;color:var(--text2)}
+.nl .btn{appearance:none;border:0;font:inherit;height:34px;padding:0 14px;border-radius:10px;font-size:12.5px;font-weight:650;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);cursor:pointer;display:inline-flex;align-items:center;gap:7px;white-space:nowrap}
+.nl .btn.pri{color:#fff;background:linear-gradient(180deg,var(--accentHi),var(--accent));box-shadow:none}
+.nl .btn svg{width:14px;height:14px}
+.nl .wheel{position:absolute;left:566px;top:200px;width:300px;border-radius:20px;padding:14px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 var(--rim),var(--shadow)}
+.nl .wt{display:flex;align-items:center;justify-content:space-between;padding:0 4px 10px}
+.nl .wt b{font-size:13.5px;font-weight:650}
+.nl .wt span{font-size:12px;color:var(--text2)}
+.nl .cols{position:relative;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;padding:6px;border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line)}
+.nl .band{position:absolute;left:6px;right:6px;top:50%;height:44px;margin-top:-22px;border-radius:10px;background:var(--wash);box-shadow:inset 0 0 0 1.5px var(--accent);pointer-events:none}
+.nl .col{position:relative;display:flex;flex-direction:column;align-items:center}
+.nl .col button.st{appearance:none;border:0;background:transparent;width:100%;height:28px;border-radius:8px;color:var(--text3);cursor:pointer;display:grid;place-items:center}
+.nl .col button.st:hover{background:var(--line)}
+.nl .col button.st svg{width:12px;height:12px}
+.nl .col .ghost{height:30px;line-height:30px;font-size:15px;color:var(--text3);font-variant-numeric:tabular-nums}
+.nl .col .cur{height:44px;line-height:44px;font-size:24px;font-weight:700;font-variant-numeric:tabular-nums;position:relative}
+.nl .chips{display:flex;gap:6px;flex-wrap:wrap;padding:10px 0 2px}
+.nl .chip{appearance:none;border:0;font:inherit;height:30px;padding:0 11px;border-radius:15px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);font-size:12px;font-weight:600;cursor:pointer}
+.nl .chip:hover{box-shadow:inset 0 0 0 1px var(--text3)}
+.nl .typed{display:flex;gap:6px;padding-top:8px}
+.nl .typed .in{flex:1}
+.nl .hint{font-size:11.5px;color:var(--text3);padding:8px 4px 0;line-height:1.45}
+.nl .pane{position:relative;background:var(--pane);border-left:1px solid var(--line2);padding:28px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.nl .ph{display:flex;align-items:flex-start;gap:10px}
+.nl .ph .w{flex:1;min-width:0}
+.nl .ph b{display:block;font-size:14px;font-weight:650}
+.nl .ph span{display:block;font-size:12px;color:var(--text2);margin-top:3px;line-height:1.45}
+.nl .live{font-size:11px;font-weight:650;height:22px;line-height:22px;padding:0 9px;border-radius:11px;background:var(--greenSoft);color:var(--green);flex:none}
+.nl .md{flex:1;min-height:0;overflow:hidden;border-radius:12px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line2);padding:12px 8px;font-family:"Cascadia Code",Consolas,monospace;font-size:12px;line-height:1.55}
+.nl .ln{padding:0 8px;border-radius:5px;white-space:pre-wrap;word-break:break-word;color:var(--text2);min-height:18px}
+.nl .ln.new{background:var(--greenSoft);color:var(--text)}
+.nl .ln.blank{background:var(--greenSoft);color:var(--text3)}
+.nl .ln.hd{color:var(--text);font-weight:600}
+.nl .ln.q{color:var(--text3)}
+.nl .legend{display:flex;flex-wrap:wrap;gap:8px 16px;font-size:11.5px;color:var(--text2);line-height:1.45}
+.nl .legend i{display:inline-block;width:12px;height:12px;border-radius:4px;margin-right:6px;vertical-align:-2px}
+
+
+/* --- board nn (NotesNudges) --- */
+.nn{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;position:relative;width:1600px;height:1200px;overflow:hidden;color:var(--text);-webkit-font-smoothing:antialiased;font-size:13px;padding:36px 40px;display:flex;flex-direction:column;gap:20px}
+.nn *,.nn *::before,.nn *::after{box-sizing:border-box}
+.nn.t-light{background:linear-gradient(135deg,#C3D2F6,#F2D3E2 55%,#C8EADF);--text:#0B0C10;--text2:#474C58;--text3:#5A5F6B;--glassA:rgba(255,255,255,.80);--glassB:rgba(255,255,255,.62);--rim:rgba(255,255,255,.98);--line:rgba(12,14,20,.07);--line2:rgba(12,14,20,.14);--card:#FFFFFF;--field:#FFFFFF;--toast:#F3F3F3;--toastBtn:#FBFBFB;--accent:#2563EB;--accentHi:#4D86F0;--wash:#EAF1FE;--amber:#92400E;--amberSoft:#FEF3DA;--amberDot:#F59E0B;--green:#166534;--greenSoft:#DCFCE7;--track:rgba(12,14,20,.10);--shadow:0 14px 40px rgba(16,20,40,.16)}
+.nn.t-dark{background:linear-gradient(135deg,#141B3C,#3C1532 55%,#0D302B);--text:#F4F5F7;--text2:#C2C6CF;--text3:#A3A8B3;--glassA:rgba(42,43,50,.80);--glassB:rgba(14,15,19,.72);--rim:rgba(255,255,255,.24);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--card:#1D1E25;--field:rgba(255,255,255,.07);--toast:#2B2B2B;--toastBtn:#373737;--accent:#4D86F0;--accentHi:#6E9DF5;--wash:#16244A;--amber:#FCD34D;--amberSoft:#3A2C10;--amberDot:#F59E0B;--green:#86EFAC;--greenSoft:#12301F;--track:rgba(255,255,255,.14);--shadow:0 14px 40px rgba(0,0,0,.55)}
+.nn .top h1{margin:0;font-size:24px;font-weight:650}
+.nn .top p{margin:6px 0 0;font-size:13.5px;color:var(--text2);max-width:1120px;line-height:1.5}
+.nn .cols{flex:1;min-height:0;display:grid;grid-template-columns:880px minmax(0,1fr);gap:24px}
+.nn .pn{border-radius:20px;padding:18px 20px;background:linear-gradient(180deg,var(--glassA),var(--glassB));-webkit-backdrop-filter:blur(24px);backdrop-filter:blur(24px);box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 var(--rim),var(--shadow);min-height:0}
+.nn .pn h2{margin:0 0 4px;font-size:15px;font-weight:650}
+.nn .pn > p{margin:0 0 10px;font-size:12px;color:var(--text2);line-height:1.5}
+.nn .tlw{display:flex;flex-direction:column}
+.nn .it{position:relative;display:grid;grid-template-columns:86px minmax(0,1fr);gap:14px;padding:0 0 14px}
+.nn .it::before{content:"";position:absolute;left:99px;top:18px;bottom:-2px;width:2px;background:var(--line2)}
+.nn .it:last-child::before{display:none}
+.nn .tm{font-size:12.5px;font-weight:700;font-variant-numeric:tabular-nums;text-align:right;padding-top:1px;color:var(--text)}
+.nn .tm span{display:block;font-size:11px;font-weight:550;color:var(--text3)}
+.nn .bd{position:relative;padding-left:22px}
+.nn .bd::before{content:"";position:absolute;left:-1px;top:4px;width:12px;height:12px;border-radius:50%;background:var(--card);box-shadow:inset 0 0 0 2.5px var(--text3)}
+.nn .bd.hot::before{box-shadow:inset 0 0 0 6px var(--accent)}
+.nn .bd.warn::before{box-shadow:inset 0 0 0 6px var(--amberDot)}
+.nn .bd.ok::before{box-shadow:inset 0 0 0 6px #16A34A}
+.nn .bd b{display:block;font-size:13.5px;font-weight:650}
+.nn .bd > span{display:block;font-size:12.5px;color:var(--text2);line-height:1.5;margin-top:2px}
+.nn .toast{margin-top:10px;width:380px;border-radius:9px;background:var(--toast);box-shadow:0 0 0 1px var(--line2),0 10px 28px rgba(0,0,0,.22);padding:12px 14px 12px;font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif}
+.nn .th{display:flex;align-items:center;gap:8px;font-size:11.5px;color:var(--text2)}
+.nn .th i{width:16px;height:16px;border-radius:4px;background:linear-gradient(180deg,var(--accentHi),var(--accent));display:inline-block}
+.nn .th em{font-style:normal;margin-left:auto;color:var(--text3)}
+.nn .tb2{display:flex;gap:12px;margin-top:10px}
+.nn .tb2 .im{width:40px;height:40px;border-radius:10px;background:var(--wash);color:var(--accent);display:grid;place-items:center;flex:none}
+.nn .tb2 .im svg{width:20px;height:20px}
+.nn .tb2 b{display:block;font-size:13.5px;font-weight:650}
+.nn .tb2 span{display:block;font-size:12.5px;color:var(--text2);margin-top:2px;line-height:1.4}
+.nn .ta{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-top:12px}
+.nn .ta.two{grid-template-columns:repeat(2,minmax(0,1fr))}
+.nn .ta button{appearance:none;border:0;font:inherit;height:32px;border-radius:5px;background:var(--toastBtn);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);font-size:12.5px}
+.nn .ta button.pri{background:var(--accent);color:#fff;box-shadow:none}
+.nn .glow{margin-top:10px;display:flex;align-items:center;gap:14px}
+.nn .edge{position:relative;width:64px;height:120px;border-radius:18px 0 0 18px;background:linear-gradient(180deg,var(--glassA),var(--glassB));box-shadow:inset 0 0 0 1px var(--line2);flex:none;display:grid;place-items:center}
+.nn .edge::after{content:"";position:absolute;right:-1px;top:10px;bottom:10px;width:4px;border-radius:2px;background:var(--amberDot);box-shadow:0 0 14px 4px rgba(245,158,11,.55);animation:nn-breathe 2.4s ease-in-out infinite}
+@keyframes nn-breathe{0%,100%{opacity:.45;box-shadow:0 0 6px 2px rgba(245,158,11,.35)}50%{opacity:1;box-shadow:0 0 18px 6px rgba(245,158,11,.65)}}
+@media (prefers-reduced-motion: reduce){.nn .edge::after{animation:none}
+}
+.nn .edge .sq{position:relative;width:42px;height:42px;border-radius:13px;background:var(--line);display:grid;place-items:center}
+.nn .edge .sq svg{width:19px;height:19px}
+.nn .dot{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:var(--amberDot);box-shadow:0 0 0 2px var(--card)}
+.nn .pcard{width:330px;border-radius:16px;padding:12px 14px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line2),var(--shadow);display:flex;align-items:center;gap:12px}
+.nn .pcard .mk{width:30px;height:30px;border-radius:10px;background:var(--amberDot);display:grid;place-items:center;color:#fff;flex:none}
+.nn .pcard .mk svg{width:16px;height:16px}
+.nn .pcard .w{flex:1;min-width:0}
+.nn .pcard b{display:block;font-size:13px;font-weight:650}
+.nn .pcard span{display:block;font-size:12px;color:var(--text2);margin-top:1px}
+.nn .btn{appearance:none;border:0;font:inherit;height:30px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:650;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2)}
+.nn .btn.pri{color:#fff;background:linear-gradient(180deg,var(--accentHi),var(--accent));box-shadow:none}
+.nn .right{display:flex;flex-direction:column;gap:16px;min-height:0}
+.nn .tiles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}
+.nn .tile{border-radius:14px;padding:10px 6px 8px;background:var(--card);box-shadow:inset 0 0 0 1px var(--line);display:flex;flex-direction:column;align-items:center;gap:5px;text-align:center}
+.nn .tile .sq{position:relative;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--line)}
+.nn .tile .sq svg{width:19px;height:19px}
+.nn .rg{position:relative;width:44px;height:44px;border-radius:50%;display:grid;place-items:center}
+.nn .rg::before{content:"";position:absolute;inset:0;border-radius:50%;background:conic-gradient(var(--rc,var(--accent)) calc(var(--p) * 1%),var(--track) 0);-webkit-mask:radial-gradient(circle,transparent 17.5px,#000 18px);mask:radial-gradient(circle,transparent 17.5px,#000 18px)}
+.nn .rg svg{position:relative;width:18px;height:18px}
+.nn .tile b{font-size:11.5px;font-weight:650;font-variant-numeric:tabular-nums}
+.nn .tile span{font-size:11px;color:var(--text3);line-height:1.3}
+.nn .rules{display:flex;flex-direction:column;gap:8px}
+.nn .ru{display:flex;gap:10px;align-items:flex-start;font-size:12.5px;color:var(--text2);line-height:1.45}
+.nn .ru i{width:22px;height:22px;border-radius:7px;background:var(--line2);display:grid;place-items:center;flex:none;color:var(--text)}
+.nn .ru i svg{width:12px;height:12px}
+.nn .ru b{color:var(--text);font-weight:650}
+.nn .set{display:flex;flex-direction:column;gap:2px}
+.nn .sr2{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:38px;border-top:1px solid var(--line);font-size:12.5px;color:var(--text2)}
+.nn .sr2:first-child{border-top:0}
+.nn .sr2 b{color:var(--text);font-weight:600}
+.nn .pick{height:30px;padding:0 10px;border-radius:9px;display:inline-flex;align-items:center;gap:6px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line2);font-weight:650;color:var(--text);font-variant-numeric:tabular-nums}
+.nn .days{display:inline-flex;gap:4px}
+.nn .days span{width:28px;height:28px;border-radius:8px;display:grid;place-items:center;font-size:11.5px;font-weight:650;background:var(--line);color:var(--text3)}
+.nn .days span.on{background:var(--accent);color:#fff}
+.nn .sw{width:34px;height:20px;border-radius:10px;background:var(--accent);position:relative;flex:none}
+.nn .sw::after{content:"";position:absolute;left:16px;top:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 2px rgba(0,0,0,.2)}
+.nn .note{font-size:12px;color:var(--text2);line-height:1.5}
+.nn .note b{color:var(--text)}
+
+
+/* --- board nb (NotesLibrary) --- */
+.nb{font-family:"Segoe UI Variable Text","Segoe UI",system-ui,sans-serif;position:relative;width:1440px;height:900px;overflow:hidden;color:var(--text);-webkit-font-smoothing:antialiased;font-size:13px;display:grid;grid-template-columns:minmax(0,1fr) 500px}
+.nb *,.nb *::before,.nb *::after{box-sizing:border-box}
+.nb.t-light{--text:#0B0C10;--text2:#474C58;--text3:#5A5F6B;--glass:rgba(255,255,255,.50);--glass2:rgba(255,255,255,.34);--rim:rgba(255,255,255,.92);--line:rgba(12,14,20,.07);--line2:rgba(12,14,20,.14);--paper:rgba(255,255,255,.96);--field:#FFFFFF;--pane:#FBFBFC;--accent:#2563EB;--accentHi:#4D86F0;--wash:#EAF1FE;--amber:#92400E;--amberSoft:#FEF3DA;--amberDot:#F59E0B;--green:#166534;--greenSoft:#DCFCE7;--track:rgba(12,14,20,.10);--shadow:0 24px 60px rgba(16,20,40,.22);--wall:radial-gradient(circle at 18% 30%,#A9C1FA 0,transparent 34%),radial-gradient(circle at 62% 74%,#F7B7D2 0,transparent 36%),radial-gradient(circle at 80% 18%,#B9EBDC 0,transparent 30%),linear-gradient(135deg,#C3D2F6,#F2D3E2 55%,#C8EADF)}
+.nb.t-dark{--text:#F4F5F7;--text2:#C2C6CF;--text3:#A3A8B3;--glass:rgba(30,31,38,.50);--glass2:rgba(14,15,19,.40);--rim:rgba(255,255,255,.22);--line:rgba(255,255,255,.08);--line2:rgba(255,255,255,.16);--paper:rgba(24,25,31,.95);--field:rgba(255,255,255,.07);--pane:#15161B;--accent:#4D86F0;--accentHi:#6E9DF5;--wash:#16244A;--amber:#FCD34D;--amberSoft:#3A2C10;--amberDot:#F59E0B;--green:#86EFAC;--greenSoft:#12301F;--track:rgba(255,255,255,.14);--shadow:0 24px 60px rgba(0,0,0,.6);--wall:radial-gradient(circle at 18% 30%,#2B3F8F 0,transparent 34%),radial-gradient(circle at 62% 74%,#7A2457 0,transparent 36%),radial-gradient(circle at 80% 18%,#145247 0,transparent 30%),linear-gradient(135deg,#141B3C,#3C1532 55%,#0D302B)}
+.nb .scene{position:relative;overflow:hidden;background:var(--wall);padding:30px 34px}
+.nb .cap h2{margin:0;font-size:20px;font-weight:650}
+.nb .cap p{margin:6px 0 0;font-size:13px;line-height:1.5;color:var(--text2);max-width:520px}
+.nb .win{position:absolute;left:34px;top:142px;width:526px;border-radius:20px;padding:14px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px) saturate(1.5);backdrop-filter:blur(26px) saturate(1.5);box-shadow:inset 0 0 0 1px var(--line2),inset 0 1px 0 var(--rim),var(--shadow)}
+.nb .wh{display:flex;align-items:center;gap:10px;padding:2px 4px 10px}
+.nb .wh .ic{width:30px;height:30px;border-radius:10px;display:grid;place-items:center;background:var(--accent);color:#fff;flex:none}
+.nb .wh .ic svg{width:16px;height:16px}
+.nb .wh b{flex:1;font-size:14.5px;font-weight:650}
+.nb .wh span{font-size:12px;color:var(--text2)}
+.nb .paper{border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);padding:4px 12px 10px;margin-top:8px}
+.nb .sh{display:flex;align-items:center;gap:8px;padding:10px 0 6px}
+.nb .sh b{font-size:11px;font-weight:650;text-transform:uppercase;letter-spacing:.05em;color:var(--text3)}
+.nb .sh span{font-size:11.5px;color:var(--text3)}
+.nb .tn{display:flex;align-items:center;gap:12px;padding:9px 0;border-top:1px solid var(--line)}
+.nb .tn:first-of-type{border-top:0}
+.nb .tn .ti{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;flex:none;color:#fff}
+.nb .tn .ti svg{width:17px;height:17px}
+.nb .tn .w{flex:1;min-width:0}
+.nb .tn .w b{display:block;font-size:13.5px;font-weight:650}
+.nb .tn .w span{display:block;font-size:11.5px;color:var(--text3);margin-top:1px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb .st{font-size:11px;font-weight:650;height:22px;line-height:22px;padding:0 8px;border-radius:11px;flex:none}
+.nb .st.due{background:var(--amberSoft);color:var(--amber)}
+.nb .st.ok{background:var(--greenSoft);color:var(--green)}
+.nb .btn{appearance:none;border:0;font:inherit;height:32px;padding:0 12px;border-radius:9px;font-size:12.5px;font-weight:650;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);display:inline-flex;align-items:center;gap:6px;white-space:nowrap;flex:none}
+.nb .btn.pri{color:#fff;background:linear-gradient(180deg,var(--accentHi),var(--accent));box-shadow:none}
+.nb .btn.ghost{background:transparent;box-shadow:inset 0 0 0 1.5px var(--line2);color:var(--text2)}
+.nb .btn svg{width:13px;height:13px}
+.nb .addl{display:flex;gap:8px;padding:4px 0 2px}
+.nb .in{height:34px;border:0;border-radius:10px;padding:0 10px;font:inherit;font-size:13px;background:var(--field);color:var(--text);box-shadow:inset 0 0 0 1px var(--line2);outline:none;min-width:0;flex:1}
+.nb .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.nb .free{border-radius:12px;padding:10px 12px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line2);font-size:13px;line-height:1.5;min-height:66px;color:var(--text)}
+.nb .send{margin-top:8px;border-radius:12px;padding:10px 12px;background:var(--wash);box-shadow:inset 0 0 0 1px var(--line2)}
+.nb .send > b{display:block;font-size:12px;font-weight:650;margin-bottom:8px}
+.nb .opt{display:flex;align-items:flex-start;gap:10px;padding:8px 10px;border-radius:10px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line);margin-top:6px}
+.nb .opt.sel{box-shadow:inset 0 0 0 2px var(--accent)}
+.nb .rd{width:16px;height:16px;border-radius:50%;box-shadow:inset 0 0 0 1.5px var(--text3);flex:none;margin-top:2px}
+.nb .opt.sel .rd{box-shadow:inset 0 0 0 5px var(--accent)}
+.nb .opt .w{flex:1;min-width:0}
+.nb .opt .w b{display:block;font-size:12.5px;font-weight:650}
+.nb .opt .w span{display:block;font-size:11.5px;color:var(--text2);margin-top:2px;line-height:1.4}
+.nb .chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:6px}
+.nb .chip{height:26px;line-height:26px;padding:0 10px;border-radius:13px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line2);font-size:11.5px;font-weight:600;color:var(--text)}
+.nb .chip.on{background:var(--accent);color:#fff;box-shadow:none}
+.nb .mono{font-family:"Cascadia Code",Consolas,monospace;font-size:11.5px}
+.nb .sendrow{display:flex;align-items:center;gap:8px;margin-top:10px}
+.nb .sendrow span{flex:1;font-size:11.5px;color:var(--text2)}
+.nb .dock{position:absolute;right:0;top:210px;width:76px;padding:12px 9px;border-radius:24px 0 0 24px;display:flex;flex-direction:column;align-items:center;gap:4px;background:linear-gradient(180deg,var(--glass),var(--glass2));-webkit-backdrop-filter:blur(26px);backdrop-filter:blur(26px);box-shadow:inset 0 1px 0 var(--rim),inset 0 0 0 1px var(--line2),var(--shadow)}
+.nb .tile{position:relative;width:58px;height:64px;border-radius:16px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px}
+.nb .tile.on{background:var(--line2)}
+.nb .sq{position:relative;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--line)}
+.nb .sq svg{width:19px;height:19px}
+.nb .dot{position:absolute;right:-2px;top:-2px;width:12px;height:12px;border-radius:50%;background:var(--amberDot);box-shadow:0 0 0 2px var(--paper)}
+.nb .tl{font-size:11px;font-weight:650;color:var(--text2)}
+.nb .card{position:absolute;right:92px;top:196px;width:262px;border-radius:18px;padding:12px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line2),var(--shadow)}
+.nb .card > b{display:block;font-size:13.5px;font-weight:650;padding:2px 4px 8px}
+.nb .ci{display:flex;align-items:center;gap:10px;min-height:40px;padding:6px 6px;border-radius:10px}
+.nb .ci.hl{background:var(--wash)}
+.nb .ci i{width:26px;height:26px;border-radius:8px;display:grid;place-items:center;color:#fff;flex:none}
+.nb .ci i svg{width:14px;height:14px}
+.nb .ci span{flex:1;font-size:12.5px;font-weight:600}
+.nb .ci em{font-style:normal;font-size:11px;color:var(--text3);font-weight:600}
+.nb .cf{border-top:1px solid var(--line);margin-top:6px;padding:8px 6px 2px;font-size:11.5px;color:var(--text3)}
+.nb .pane{background:var(--pane);border-left:1px solid var(--line2);padding:28px 26px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.nb .pane h3{margin:0;font-size:16px;font-weight:650}
+.nb .pane > p{margin:-6px 0 0;font-size:12.5px;color:var(--text2);line-height:1.5}
+.nb .steps{display:flex;gap:6px}
+.nb .steps span{flex:1;display:flex;align-items:center;gap:6px;height:32px;padding:0 10px;border-radius:10px;background:var(--line);font-size:12px;font-weight:600;color:var(--text3)}
+.nb .steps span i{width:18px;height:18px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:10.5px;font-weight:700;background:var(--line2);color:var(--text2)}
+.nb .steps span.done i{background:#16A34A;color:#fff}
+.nb .steps span.now{background:var(--wash);color:var(--accent);box-shadow:inset 0 0 0 1.5px var(--accent)}
+.nb .steps span.now i{background:var(--accent);color:#fff}
+.nb .src{display:flex;align-items:center;gap:8px;font-size:12px;color:var(--text2)}
+.nb .src b{color:var(--text)}
+.nb .lines{border-radius:14px;background:var(--paper);box-shadow:inset 0 0 0 1px var(--line2);padding:6px}
+.nb .lr{display:grid;grid-template-columns:minmax(0,1fr) 150px;gap:10px;align-items:center;padding:7px 8px;border-radius:9px}
+.nb .lr + .lr{border-top:1px solid var(--line)}
+.nb .lr code{font-family:"Cascadia Code",Consolas,monospace;font-size:11.5px;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.nb .kind{height:30px;padding:0 9px;border-radius:9px;display:flex;align-items:center;justify-content:space-between;gap:6px;background:var(--field);box-shadow:inset 0 0 0 1px var(--line2);font-size:11.5px;font-weight:650;white-space:nowrap}
+.nb .kind em{font-style:normal;font-weight:550;color:var(--text3)}
+.nb .kind svg{width:11px;height:11px;opacity:.6;flex:none}
+.nb .kinds{font-size:11.5px;color:var(--text2);line-height:1.55}
+.nb .kinds b{color:var(--text)}
+.nb .pf{margin-top:auto;display:flex;gap:8px;justify-content:flex-end}
+
+
+
+
+
+
+/* ===== Motion additions (all off under reduced motion) ===== */
+.nt .ring,.nl .ring{transition:--p 200ms ease-out}
+.nt .cb.pop{animation:nt-pop 160ms ease-out}
+.nt .cb.pop svg path{stroke-dasharray:12;stroke-dashoffset:12;animation:nt-draw 180ms ease-out forwards}
+@keyframes nt-pop{from{transform:scale(.85)}to{transform:scale(1)}}
+@keyframes nt-draw{to{stroke-dashoffset:0}}
+.nt .stamp.sin{animation:nt-stamp 160ms ease-out}
+@keyframes nt-stamp{from{opacity:0;transform:translateX(4px)}to{opacity:1;transform:none}}
+.nt .row.newrow{animation:nt-rowin 180ms ease-out}
+@keyframes nt-rowin{from{opacity:0;transform:translateY(-8px)}to{opacity:1;transform:none}}
+.nt .win.swapin{animation:nt-swapin 200ms ease-out both}
+.nt .win.swapout{animation:nt-swapout 200ms ease-out both;pointer-events:none}
+@keyframes nt-swapin{from{opacity:0;transform:scale(.98)}to{opacity:1;transform:none}}
+@keyframes nt-swapout{from{opacity:1;transform:none}to{opacity:0;transform:scale(.98)}}
+.nt .tedit.pop{transform-origin:top right;animation:nt-panel 160ms ease-out}
+@keyframes nt-panel{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.nl .wheel.pop{transform-origin:left center;animation:nl-panel 160ms ease-out}
+@keyframes nl-panel{from{opacity:0;transform:scale(.96)}to{opacity:1;transform:none}}
+.nl .su{animation:nl-su 120ms ease-out}
+.nl .sd{animation:nl-sd 120ms ease-out}
+@keyframes nl-su{from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@keyframes nl-sd{from{opacity:0;transform:translateY(-6px)}to{opacity:1;transform:none}}
+.nn .rise{transition:opacity 260ms ease-out,transform 260ms ease-out}
+.nn .rise.pre{opacity:0;transform:translateY(12px)}
+@media (prefers-reduced-motion:reduce){
+  [data-bd],[data-bd] *,[data-bd] *::before,[data-bd] *::after{animation:none!important;transition:none!important}
+  .nn .rise.pre{opacity:1!important;transform:none!important}
+}
+</style>
+</head>
+<body>
+<header class="bar">
+<strong>Pulse Notes</strong>
+<nav aria-label="Sections">
+<a href="#today">Today's tasks</a><a href="#log">Daily log</a><a href="#nudges">Nudges</a><a href="#library">Library</a><a href="#motion">Motion spec</a>
+</nav>
+<div class="tgl" role="group" aria-label="Board theme"><button type="button" id="th-light" aria-pressed="true">Light</button><button type="button" id="th-dark" aria-pressed="false">Dark</button></div>
+</header>
+
+<main class="wrap">
+<div class="intro">
+<h1>Pulse Notes · design reference</h1>
+<p>This is the target look and behaviour for the Pulse Notes feature in Amir Lap. Four boards are shown at their true size (scaled down to fit this page), and the first two are live so you can click through them. All sample data is made up, and the logic behind it (file parsing, patching, due times, nudge timing) lives in <code>logic.md</code>.</p>
+</div>
+
+<section class="sec" id="today" aria-labelledby="h-today">
+<h2 id="h-today">1 · Today's tasks</h2>
+<p class="lede">First the "Before today" picker, where nothing is preselected, then the Today window with ticks that stamp a time. The right pane is the file as Pulse writes it, line by line. Interactive: pick, tick, edit a time, add a task, replay.</p>
+<div class="frame" data-w="1440" data-h="900"><div class="scaler"><div class="nt t-light" data-bd="nt" id="nt-root"></div></div></div>
+<div class="notes"><h3>Build notes</h3><ul>
+<li><b>Nothing is picked for you.</b> The picker lists Thursday's undone tasks, plus an "Earlier this week" fold (2 not done). The button reads "Bring N to today", or "Start today fresh" when N is 0.</li>
+<li><b>The file records the answer.</b> What you don't pick is marked dropped <code>[-]</code>; what you pick is marked moved <code>[&gt;] ... | moved 22/11</code> and starts today. Every other line stays exactly as written.</li>
+<li><b>Ticking stamps the time</b> from the clock (here a simulated list), stored as minutes and shown as h:mm AM/PM. The time button opens the edit panel: −1 h, −15 min, −5, +5, +15 min, or type a time (<code>945</code>, <code>2:10p</code>); Save changes the file line, unticking clears it.</li>
+<li><b>Dock tile:</b> "Start" with an amber dot until today has tasks, then done/total (for example 2/5). Only today shows in Pulse; earlier days stay in the file, newest entry on top.</li>
+<li><b>Preview colours:</b> green is today's entry added at the top, amber is an old line marked moved or dropped. "Open in Obsidian" falls back to "Open file" without Obsidian.</li>
+</ul></div>
+</section>
+
+<section class="sec" id="log" aria-labelledby="h-log">
+<h2 id="h-log">2 · Daily log</h2>
+<p class="lede">One small form in the template's order, with a time wheel for every time field. Interactive: open any time button, turn the wheel, use the chips or type a time, then Done.</p>
+<div class="frame" data-w="1440" data-h="900"><div class="scaler"><div class="nl t-light" data-bd="nl" id="nl-root"></div></div></div>
+<div class="notes"><h3>Build notes</h3><ul>
+<li><b>Which day each field is about:</b> steps and screen time are yesterday's (from the phone), sleep is last night's, fasting and food are today's. That evening part waits for the end of the work day (asked at 4:15 PM, with Close the day).</li>
+<li><b>Time wheel:</b> hour, minutes in steps of 5, and AM/PM, each with arrows; in the app the mouse wheel turns each column and the arrow keys work too. Typing sets any minute (<code>1140p</code>). Chips: Now, −15 min, and "Like last night" or "Like yesterday". Done commits.</li>
+<li><b>Second sleep</b> is optional ("+ Add a second sleep"); the file line adds it after a <code>|</code>, and the total includes both.</li>
+<li><b>The file is patched line by line.</b> A field you skip stays a blank key, the way the owner writes it now; grey keys are not filled yet. Today's entry goes under the template, above the previous day.</li>
+<li><b>Progress ring</b> counts "n of 5": sleep, steps, screen time, fasting (always counted) and food.</li>
+</ul></div>
+</section>
+
+<section class="sec" id="nudges" aria-labelledby="h-nudges">
+<h2 id="h-nudges">3 · Nudges</h2>
+<p class="lede">How Pulse keeps asking until the note is done, by notification and by its own glow, and the quiet always-on signal on the tile. Static, apart from the breathing amber edge and the slide-in of the toasts and card.</p>
+<div class="frame" data-w="1600" data-h="1200"><div class="scaler"><div class="nn t-light" data-bd="nn"><div class="top">
+<h1>Nudges that keep trying until it's done</h1>
+<p>A note has a due time, not a ring time. Pulse starts asking when you're actually at the laptop, waits for a pause instead of cutting into your work, and keeps coming back about every hour, by notification and by its own glow, until the list is written. When both notes are due, one nudge asks for both.</p>
+</div>
+<div class="cols">
+
+<section class="pn" aria-label="A late Sunday">
+<h2>A late Sunday, start to finish</h2>
+<p>Due after 8:00 AM, work Sunday to Thursday, work ends at 5:00 PM.</p>
+<div class="tlw">
+<div class="it"><div class="tm">8:00 AM</div><div class="bd warn"><b>Tasks and the morning log are due</b><span>You're not here yet, so nothing pops up. The Note tile turns amber and stays amber until they're done.</span></div></div>
+<div class="it"><div class="tm">9:04 AM</div><div class="bd"><b>You unlock the laptop</b><span>Being late doesn't skip the nudge. Pulse starts counting from when you arrive, not from 8:00.</span></div></div>
+<div class="it"><div class="tm">9:07 AM<span>3 min in</span></div><div class="bd hot"><b>First nudge: a Windows notification</b>
+<div class="toast rise" role="img" aria-label="A Windows notification from Amir Lap">
+<div class="th"><i></i>Amir Lap<em>now</em></div>
+<div class="tb2"><span class="im" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12.2l2.4 2.4 4.6-5"></path></svg></span><span><b>Start your day: tasks and log</b><span>2 tasks left from Thursday, and last night's sleep. About a minute.</span></span></div>
+<div class="ta"><button class="pri">Open</button><button>Snooze 30 min</button><button>Not today</button></div>
+</div></div></div>
+<div class="it"><div class="tm">9:07–9:52</div><div class="bd"><b>You're deep in work</b><span>No nudge while you're typing. Pulse waits for a natural break: an unlock, or coming back after a few idle minutes.</span></div></div>
+<div class="it"><div class="tm">9:52 AM<span>back from a break</span></div><div class="bd hot"><b>Second nudge: Pulse itself pulses</b><span>The dock's edge breathes amber and its own card asks. It sits on top without taking focus.</span>
+<div class="glow"><span class="edge" aria-hidden="true"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5A.5.5 0 0 1 5.5 20V4a.5.5 0 0 1 .5-.5z"></path><path d="M9 11h6M9 15h4"></path></svg><span class="dot"></span></span></span>
+<div class="pcard rise"><span class="mk" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 7v6M12 16.5v.5"></path></svg></span><span class="w"><b>Still no list for today</b><span>Two from Thursday are waiting.</span></span><button class="btn pri">Open</button></div></div></div></div>
+<div class="it"><div class="tm">10:52 AM</div><div class="bd hot"><b>Third nudge: a notification with new words</b><span>"It's almost 11 and today has no list yet. Pick, add, go." It replaces the first one, so the notification centre never piles up.</span></div></div>
+<div class="it"><div class="tm">then</div><div class="bd"><b>About every hour of real work, no limit</b><span>Glow and notification take turns until it's done, snoozed, or set to Not today. Time away from the laptop doesn't count, so you never come back to a stack.</span></div></div>
+<div class="it"><div class="tm">12:10 PM</div><div class="bd ok"><b>You open it: bring 2, add 3, fill the sleep</b><span>Done, so the morning nudges stop. The tile now shows 0/5.</span></div></div>
+<div class="it"><div class="tm">4:15 PM<span>45 min before the end</span></div><div class="bd hot"><b>Close the day</b><span>Tick what you did, and fill today's fasting and food. Asked the same persistent way until 5:00 PM.</span></div></div>
+</div>
+</section>
+
+<div class="right">
+<section class="pn" aria-label="The tile">
+<h2>The tile always knows</h2>
+<p>The quiet, always-on signal. Notifications are the extra.</p>
+<div class="tiles">
+<div class="tile"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5A.5.5 0 0 1 5.5 20V4a.5.5 0 0 1 .5-.5z"></path><path d="M9 11h6M9 15h4"></path></svg><span class="dot" aria-hidden="true"></span></span><b>Start</b><span>Due, not started</span></div>
+<div class="tile"><span class="rg" style="--p: 40"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8.5 12.2l2.4 2.4 4.6-5"></path></svg></span><b>2/5</b><span>Tasks ticked</span></div>
+<div class="tile"><span class="rg" style="--p: 60; --rc: #0F9F6E"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span><b>Log 3/5</b><span>Shown while the log is open</span></div>
+<div class="tile"><span class="rg" style="--p: 100; --rc: #16A34A"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"></path></svg></span><b>5/5</b><span>Day closed</span></div>
+</div>
+</section>
+
+<section class="pn" aria-label="Close the day">
+<h2>Close the day</h2>
+<div class="toast rise" role="img" aria-label="The end of day notification" style="width: 100%; margin-top: 6px">
+<div class="th"><i></i>Amir Lap<em>4:15 PM</em></div>
+<div class="tb2"><span class="im" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg></span><span><b>Close the day: 3 tasks not ticked</b><span>Tick what you did, and add today's fasting and food.</span></span></div>
+<div class="ta two"><button class="pri">Close the day</button><button>In 20 min</button></div>
+</div>
+</section>
+
+<section class="pn" aria-label="When it stays quiet">
+<h2>When it holds back, and when it stops</h2>
+<div class="rules">
+<div class="ru"><i aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 3v3.2l2 1.3"></path><circle cx="6" cy="6" r="4.3"></circle></svg></i><span><b>Away from the laptop:</b> no input for 2 minutes, nothing fires and nothing builds up.</span></div>
+<div class="ru"><i aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="1.5" y="2.5" width="9" height="6" rx="1"></rect><path d="M4 10.5h4"></path></svg></i><span><b>Full screen, presenting or a game:</b> it holds, and tries again after.</span></div>
+<div class="ru"><i aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 6.5l2.5 2.5L10 3.5"></path></svg></i><span><b>Done:</b> tasks have today's entry with a task and the carry-over is answered; the morning log has sleep, steps and screen time. Written in Obsidian counts too, because Pulse reads the file.</span></div>
+<div class="ru"><i aria-hidden="true"><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M3 3l6 6M9 3L3 9"></path></svg></i><span><b>Not today, Friday, Saturday, quiet hours:</b> no pop-ups. The tile still shows the state, and Today still works.</span></div>
+</div>
+</section>
+
+<section class="pn" aria-label="Settings for one note">
+<h2>Set once per note</h2>
+<div class="set">
+<div class="sr2"><b>Due after</b><span class="pick">8:00 AM</span></div>
+<div class="sr2"><b>Work days</b><span class="days"><span class="on">S</span><span class="on">M</span><span class="on">T</span><span class="on">W</span><span class="on">T</span><span>F</span><span>S</span></span></div>
+<div class="sr2"><b>Work ends</b><span class="pick">5:00 PM</span></div>
+<div class="sr2"><b>Ask again about every</b><span class="pick">1 hour</span></div>
+<div class="sr2"><b>Close the day, 45 min before the end</b><span class="sw" aria-hidden="true"></span></div>
+</div>
+<p class="note" style="margin: 10px 0 0"><b>Focus and Do Not Disturb</b> hide Windows notifications, and that's right. The tile and Pulse's own glow still show, so nothing is lost.</p>
+</section>
+</div>
+
+</div></div></div></div>
+<div class="notes"><h3>Build notes</h3><ul>
+<li><b>A due time, not a ring time.</b> Nothing pops up while you're away; the Note tile turns amber and stays amber. Pulse counts from when you arrive, and waits for a natural pause (an unlock, or back after a few idle minutes) instead of cutting into your work.</li>
+<li><b>Nudges alternate:</b> a Windows notification, then Pulse's own card with the dock edge breathing amber (on top, without taking focus), then a notification with new words that replaces the first. About every hour of real work, no limit, until done, snoozed or "Not today".</li>
+<li><b>It holds back:</b> no input for 2 minutes, full screen, presenting or a game; and on Not today, Friday, Saturday and quiet hours. The tile still shows the state and Today still works.</li>
+<li><b>Done means</b> the tasks note has today's entry with a task and the carry-over answered, and the morning log has sleep, steps and screen time. Written in Obsidian counts too, because Pulse reads the file. Close the day is asked at 4:15 PM the same persistent way until work ends.</li>
+<li><b>Per-note settings:</b> due after, work days, work ends, ask again about every, and Close the day 45 min before the end. Focus and Do Not Disturb hide Windows notifications, and that's right.</li>
+</ul></div>
+</section>
+
+<section class="sec" id="library" aria-labelledby="h-library">
+<h2 id="h-library">4 · Notes library</h2>
+<p class="lede">The Notes window with its three kinds of notes, the Note tile's hover card, and the "New template from a file" flow. Static.</p>
+<div class="frame" data-w="1440" data-h="900"><div class="scaler"><div class="nb t-light" data-bd="nb"><div class="scene">
+<div class="cap"><h2>Your notes, three kinds</h2><p>Template notes open as a small form for one day. Normal notes open as themselves. Free notes are a place to dump a thought and send it where it belongs.</p></div>
+
+<section class="win" aria-label="Notes">
+<div class="wh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5A.5.5 0 0 1 5.5 20V4a.5.5 0 0 1 .5-.5z"></path><path d="M9 11h6M9 15h4"></path></svg></span><b>Notes</b><span>Vault: chosen in settings</span></div>
+
+<div class="paper">
+<div class="sh"><b>Template notes</b><span>· the same form every day</span></div>
+<div class="tn"><span class="ti" style="background: #2563EB" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12.2l2.4 2.4 4.6-5"></path></svg></span><span class="w"><b>Daily tasks</b><span>personal_logs/daily_loged_tasks.md · starts with what's left · 8:00 AM, Sun–Thu</span></span><span class="st due">Not started</span><button class="btn pri">Open</button></div>
+<div class="tn"><span class="ti" style="background: #0F9F6E" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span><span class="w"><b>Daily log</b><span>personal_logs/daily_logs_lifestyle.md · 5 fields · morning and end of day</span></span><span class="st due">0 of 5</span><button class="btn pri">Open</button></div>
+<div class="tn"><span class="w" style="padding-left: 46px"><span>Each one: Open, Edit template, Open in Obsidian.</span></span><button class="btn ghost"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"></path></svg>New template from a file</button></div>
+</div>
+
+<div class="paper">
+<div class="sh"><b>Normal notes</b><span>· open as they are</span></div>
+<div class="tn"><span class="ti" style="background: #7C3AED" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2"></path></svg></span><span class="w"><b>To research</b><span>personal_logs/to_research.md · 18 open</span></span><button class="btn">Open</button></div>
+<div class="addl"><label class="sr" for="nb-r">Add a line to To research</label><input id="nb-r" class="in" type="text" value="Compare local speech-to-text models" readonly><button class="btn">Add to top</button></div>
+</div>
+
+<div class="paper">
+<div class="sh"><b>Free note</b><span>· 2 not sent yet</span></div>
+<div class="free">Idea: a weekly look-back. Every Sunday, count last week's finished tasks and the average sleep, and show it in one small card.</div>
+<div class="send">
+<b>Send to…</b>
+<div class="opt sel"><span class="rd" aria-hidden="true"></span><span class="w"><b>New file in a folder</b><span class="mono">2026-11-22 Idea a weekly look-back.md</span><span class="chips"><span class="chip on">Notebook/projects</span><span class="chip">personal_logs</span><span class="chip">plans</span><span class="chip">Other folder…</span></span></span></div>
+<div class="opt"><span class="rd" aria-hidden="true"></span><span class="w"><b>Add to a note</b><span>At the top of To research, under today's date</span></span></div>
+<div class="sendrow"><span>The last three places you used stay one click away.</span><button class="btn">Keep for later</button><button class="btn pri">Send</button></div>
+</div>
+</div>
+</section>
+
+<div class="card" aria-label="The Note tile's card">
+<b>Notes</b>
+<div class="ci hl"><i style="background: #2563EB" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M7 12.2l3.4 3.4 6.6-7"></path></svg></i><span>Today's tasks</span><em>Start</em></div>
+<div class="ci"><i style="background: #0F9F6E" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></i><span>Daily log</span><em>0 of 5</em></div>
+<div class="ci"><i style="background: #7C3AED" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><circle cx="11" cy="11" r="6"></circle><path d="M20 20l-4.2-4.2"></path></svg></i><span>To research</span><em>18</em></div>
+<div class="ci"><i style="background: #64748B" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg></i><span>Free note</span><em>2 waiting</em></div>
+<div class="cf">Click the tile: the due note opens. Hover: this card. All notes in the Notes window.</div>
+</div>
+
+<div class="dock" aria-label="Pulse">
+<div class="tile"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"></path></svg></span><span class="tl">64%</span></div>
+<div class="tile on"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5A.5.5 0 0 1 5.5 20V4a.5.5 0 0 1 .5-.5z"></path><path d="M9 11h6M9 15h4"></path></svg><span class="dot" aria-hidden="true"></span></span><span class="tl">Start</span></div>
+<div class="tile"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="11" rx="2.5"></rect><path d="M12 17v4.5M9 18.8l3 2.7 3-2.7"></path></svg></span><span class="tl">Longshot</span></div>
+</div>
+</div>
+
+<aside class="pane" aria-label="New template from a file">
+<h3>New template from a file</h3>
+<p>No blank form builder. Pick a note you already keep, and Pulse reads its newest entry. You say what each line is, once.</p>
+<div class="steps"><span class="done"><i>1</i>Pick a file</span><span class="now"><i>2</i>Name the lines</span><span><i>3</i>When to ask</span></div>
+<div class="src">From <b>personal_logs/daily_logs_lifestyle.md</b> · newest entry, 4/10/2026</div>
+<div class="lines">
+<div class="lr"><code>4/10/2026</code><span class="kind">Date of the entry<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+<div class="lr"><code>- fasting: false</code><span class="kind">Yes / No <em>· today</em><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+<div class="lr"><code>- sleep: 6h 30m | 12:00am - 6:30am</code><span class="kind">Time range <em>· last night</em><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+<div class="lr"><code>- walk: 2,450</code><span class="kind">Number <em>· yesterday</em><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+<div class="lr"><code>- food: Breakfast = … ~8:15am</code><span class="kind">Text + time <em>· today</em><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+<div class="lr"><code>- screen Time: 6h 53m</code><span class="kind">Duration <em>· yesterday</em><svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg></span></div>
+</div>
+<div class="kinds"><b>Kinds:</b> checklist (ticks stamp the time), time, time range, duration, number, yes / no, text. <b>Which day:</b> today, yesterday or last night, shown as the field's label. One field per line, written back the same way.</div>
+<div class="kinds"><b>Step 3</b> sets the due time, work days, the opening step (for a checklist: bring what's left) and whether new entries go on top.</div>
+<div class="pf"><button class="btn">Back</button><button class="btn pri">Next: when to ask</button></div>
+</aside></div></div></div>
+<div class="notes"><h3>Build notes</h3><ul>
+<li><b>Three kinds:</b> template notes open as a small form for one day (Open, Edit template, Open in Obsidian); normal notes open as themselves; free notes are a place to dump a thought and send it where it belongs (new file in a folder, or added to a note under today's date).</li>
+<li><b>Tile card:</b> hover shows the list with each note's state; click opens the due note; all notes live in the Notes window.</li>
+<li><b>New template from a file</b> is three steps: pick a file, name the lines, when to ask. No blank form builder: Pulse reads the file's newest entry and you say what each line is, once.</li>
+<li><b>Line kinds:</b> checklist (ticks stamp the time), time, time range, duration, number, yes / no, text. The day (today, yesterday, last night) is shown as the field's label. One field per line, written back the same way.</li>
+<li><b>Step 3</b> sets the due time, work days, the opening step (for a checklist: bring what's left) and whether new entries go on top.</li>
+</ul></div>
+</section>
+
+<section class="sec" id="motion" aria-labelledby="h-motion">
+<h2 id="h-motion">Motion spec</h2>
+<p class="lede">Every animation on this page, with how to build it in WPF. All of them are subtle and short, and all are switched off when the user turns animations off in Windows.</p>
+<div class="tablewrap"><table class="motion">
+<thead><tr><th scope="col">Element</th><th scope="col">Trigger</th><th scope="col">Duration</th><th scope="col">Easing</th><th scope="col">How to do it in WPF</th></tr></thead>
+<tbody>
+<tr><td>Checkbox box pop</td><td>A task is ticked (Today picker and task list)</td><td>160 ms</td><td>ease-out</td><td><code>ScaleTransform</code> on the box (RenderTransformOrigin 0.5,0.5), <code>DoubleAnimation</code> 0.85 to 1 on ScaleX and ScaleY with a <code>CubicEase</code> EaseOut; the app's <code>Motion.FromTo</code> helper in <code>src/Toolbox.Windows/Theme/Motion.cs</code>.</td></tr>
+<tr><td>Check mark draws in</td><td>Same tick, at the same time as the pop</td><td>180 ms</td><td>ease-out</td><td>Draw the check as a <code>Path</code> and animate <code>StrokeDashOffset</code> from the path length to 0 (<code>StrokeDashArray</code> is measured in stroke widths, so divide the length by <code>StrokeThickness</code>); <code>Motion.FromTo</code>.</td></tr>
+<tr><td>Finish-time stamp</td><td>The stamp appears after a tick</td><td>160 ms</td><td>ease-out</td><td><code>DoubleAnimation</code> on <code>Opacity</code> 0 to 1 plus <code>TranslateTransform.X</code> 4 to 0, started in the stamp's <code>Loaded</code> event or from the tick command.</td></tr>
+<tr><td>New task row</td><td>A task is added (Enter or Add)</td><td>180 ms</td><td>ease-out</td><td>On the new row's container: <code>Opacity</code> 0 to 1 and <code>TranslateTransform.Y</code> -8 to 0. Start it from <code>ItemContainerGenerator</code> status or the row's <code>Loaded</code>; never replay it for rows that already existed.</td></tr>
+<tr><td>Picker to Today window</td><td>"Bring N to today" / "Start today fresh"; also Start again</td><td>200 ms</td><td>ease-out</td><td>Cross-fade two layers: the old window goes <code>Opacity</code> 1 to 0 and scale 1 to 0.98, the new one 0 to 1 and 0.98 to 1 (<code>ScaleTransform</code>, origin at the centre). Collapse the old layer when its animation completes. <code>Motion.FromTo</code>.</td></tr>
+<tr><td>Time panel (edit finish time)</td><td>Click the time button on a ticked task</td><td>160 ms</td><td>ease-out</td><td><code>Opacity</code> 0 to 1 and <code>ScaleTransform</code> 0.96 to 1 with <code>RenderTransformOrigin</code> at the top right, where the button is. Closing needs no animation.</td></tr>
+<tr><td>Time-wheel popover</td><td>Click a time button in the daily log, or switch to another time field</td><td>160 ms</td><td>ease-out</td><td>Same as the time panel, with <code>RenderTransformOrigin</code> at the left edge (the side next to the form). Host it in a <code>Popup</code> with <code>AllowsTransparency</code> or in an adorner layer.</td></tr>
+<tr><td>Time-wheel numbers</td><td>An hour, minute or AM/PM value changes (arrows, chips, typing)</td><td>120 ms</td><td>ease-out</td><td>On the text blocks of the column that changed: <code>TranslateTransform.Y</code> 6 to 0 when the value went up, -6 to 0 when it went down, with <code>Opacity</code> 0 to 1. Do not animate columns that did not change.</td></tr>
+<tr><td>Progress rings</td><td>The done count or "n of 5" changes</td><td>200 ms</td><td>ease-out</td><td>Make the ring a custom control with a <code>Value</code> dependency property that draws an arc (<code>ArcSegment</code> or a geometry); animate <code>Value</code> from the old to the new number with a <code>DoubleAnimation</code>. Do not animate on first show.</td></tr>
+<tr><td>Amber edge glow (Nudges)</td><td>While a nudge is pending, until the note is done</td><td>2.4 s loop</td><td>ease-in-out</td><td>On the dock's edge strip: <code>DropShadowEffect</code> with <code>BlurRadius</code> about 6 to 18 and <code>Opacity</code> about 0.45 to 1, <code>AutoReverse="True"</code> and <code>RepeatBehavior="Forever"</code> over 1.2 s each way, <code>SineEase</code> EaseInOut. Stop it when the note is done or the tile is hidden.</td></tr>
+<tr><td>Toast notifications (illustration)</td><td>First time the Nudges section scrolls into view on this page</td><td>260 ms</td><td>ease-out</td><td>The real Windows toast is drawn by Windows and cannot be animated by the app; this is only how the page introduces it. Nothing to build.</td></tr>
+<tr><td>Pulse card (Nudges)</td><td>Same moment, 300 ms after the toasts</td><td>260 ms</td><td>ease-out</td><td>When Pulse shows its own card: <code>TranslateTransform.Y</code> 12 to 0 and <code>Opacity</code> 0 to 1 over 260 ms, so it should be shown without taking focus (<code>ShowActivated="False"</code>). <code>Motion.FromTo</code>.</td></tr>
+<tr><td>Reduced motion</td><td>Windows animation effects are off, or prefers-reduced-motion on this page</td><td>0 ms</td><td>none</td><td>The app already has a reduced-motion switch: <code>Motion.IsReduced</code> (set at start-up in <code>App.xaml.cs</code>). <code>Motion.To</code> / <code>Motion.FromTo</code> set the final values at once when it is on. Use them for everything, and check <code>Motion.IsReduced</code> yourself for the glow loop (make it a steady glow).</td></tr>
+</tbody></table></div>
+<p class="foot">Colours, sizes, copy and logic are exactly as designed on the boards. The only difference is the sample data, which is made up for this reference. The Light and Dark switch in the top bar flips every board between its own <code>t-light</code> and <code>t-dark</code> tokens.</p>
+</section>
+</main>
+
+<script>
+(function () {
+'use strict';
+
+/* ========== Shared helpers ========== */
+function esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+function wrap(x) { return ((x % 1440) + 1440) % 1440; }
+function fmt(min) { var h = Math.floor(min / 60) % 24; var m = min % 60; var ap = h < 12 ? 'AM' : 'PM'; var h12 = h % 12 === 0 ? 12 : h % 12; return h12 + ':' + (m < 10 ? '0' : '') + m + ' ' + ap; }
+function reduced() { return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; }
+
+/* Rebuild a board's markup, then put focus and caret back on the element with the same id (or data-f). */
+function paint(root, html) {
+  var a = document.activeElement, key = null, ss = null, se = null;
+  if (a && a !== document.body && root.contains(a)) {
+    key = a.id || a.getAttribute('data-f');
+    if (key && typeof a.selectionStart === 'number') { ss = a.selectionStart; se = a.selectionEnd; }
+  }
+  root.innerHTML = html;
+  if (key) {
+    var el = root.querySelector('[id="' + key + '"]') || root.querySelector('[data-f="' + key + '"]');
+    if (el) {
+      el.focus({ preventScroll: true });
+      if (ss !== null) { try { el.setSelectionRange(ss, se); } catch (e) {} }
+    }
+  }
+}
+
+/* Progress rings: a rebuilt ring starts at its last value, then moves to the new one so the CSS transition sweeps. */
+var ringMem = {};
+function ringHTML(key, pct) {
+  var prev = (key in ringMem) ? ringMem[key] : pct;
+  return '<span class="ring" data-ring="' + key + '" data-p="' + pct + '" style="--p: ' + prev + '" aria-hidden="true"></span>';
+}
+function ringSettle(root) {
+  var rings = root.querySelectorAll('[data-ring]');
+  for (var i = 0; i < rings.length; i++) {
+    var el = rings[i], k = el.getAttribute('data-ring'), p = +el.getAttribute('data-p');
+    ringMem[k] = p;
+    if (el.style.getPropertyValue('--p').trim() !== String(p)) { void el.offsetWidth; el.style.setProperty('--p', p); }
+  }
+}
+
+var CHECK = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 6.2l2.3 2.3 4.7-5"></path></svg>';
+var XICON = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M2.5 2.5l7 7M9.5 2.5l-7 7"></path></svg>';
+var OBS = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M14 4h6v6M20 4l-9 9M18 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V7a1 1 0 0 1 1-1h5"></path></svg>';
+
+/* ========== Board 1: Today's tasks (.nt) ========== */
+(function () {
+  var root = document.getElementById('nt-root');
+  var stamps = [570, 605, 640, 680, 735, 820, 905, 970, 1005]; /* the simulated clock: 9:30, 10:05, 10:40, 11:20, 12:15, 1:40, 3:05, 4:10, 4:45 */
+  var Y = [
+    { id: 'y1', text: 'Fix the login form validation', from: 'Thu' },
+    { id: 'y2', text: 'Remove the placeholder texts on the settings page', from: 'Thu' },
+    { id: 'y3', text: 'Finish the onboarding mockup', from: 'Thu' }
+  ];
+  var W = [
+    { id: 'w1', text: 'Plan the phone layout of the dashboard', day: 'Tue 17/11', from: 'Tue' },
+    { id: 'w2', text: 'Compare two screen recorders and their prices', day: 'Mon 16/11', from: 'Mon' }
+  ];
+  var S = { step: 'pick', carry: {}, weekOpen: false, tasks: [], draft: '', editId: null, editVal: undefined, editTyped: '', ticks: 0, opened: false };
+  var A = {}; /* one-shot animation flags, cleared after each render */
+
+  /* Typed time: "945", "2:10p", "9a". Bare hours 1-12 follow the PM-ness of the base time. */
+  function parseTyped(txt, base) {
+    var low = (txt || '').toLowerCase();
+    var digits = low.replace(/[^0-9]/g, '');
+    if (digits.length < 1 || digits.length > 4) return null;
+    var h, m;
+    if (digits.length <= 2) { h = parseInt(digits, 10); m = 0; } else { h = parseInt(digits.slice(0, digits.length - 2), 10); m = parseInt(digits.slice(-2), 10); }
+    if (m > 59 || h > 23) return null;
+    var pm = low.indexOf('p') >= 0, am = low.indexOf('a') >= 0;
+    if (h <= 12 && (pm || am)) { h = h % 12 + (pm ? 12 : 0); } else if (h <= 12) { h = h % 12 + (base >= 720 ? 12 : 0); }
+    return h * 60 + m;
+  }
+  function find(id) { return S.tasks.filter(function (t) { return t.id === id; })[0]; }
+  function picked() { return Y.concat(W).filter(function (x) { return S.carry[x.id]; }); }
+  function resetEdit() { S.editId = null; S.editVal = undefined; S.editTyped = ''; }
+
+  function pickRow(x, withDay) {
+    var on = !!S.carry[x.id];
+    return '<div class="row"><button class="cb' + (on ? ' on' : '') + (A.pop === x.id ? ' pop' : '') + '" id="nt-pk-' + x.id + '" aria-pressed="' + on + '" aria-label="Bring to today: ' + esc(x.text) + '" data-a="carry" data-id="' + x.id + '">' + CHECK + '</button><span class="tx">' + esc(x.text) + '</span>' + (withDay ? '<span class="day">' + esc(x.day) + '</span>' : '') + '</div>';
+  }
+  function pickWin() {
+    var n = picked().length;
+    var chev = S.weekOpen ? '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 4.5l3 3 3-3"></path></svg>' : '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4.5 3l3 3-3 3"></path></svg>';
+    return '<section class="win' + (A.swap ? ' swapin' : '') + '" aria-label="Before today">' +
+      '<div class="wh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4v4h4"></path></svg></span><span class="w"><b>Before today</b><span>Sunday 22/11 · 8:42 AM · nothing is picked for you</span></span><button class="x" type="button" aria-label="Close" data-f="nt-x">' + XICON + '</button></div>' +
+      '<div class="paper"><div class="lbl">Thursday 19/11 <em>· last work day, not done</em></div>' +
+      Y.map(function (x) { return pickRow(x, false); }).join('') +
+      '<button class="fold" id="nt-fold" aria-expanded="' + S.weekOpen + '" data-a="week">' + chev + 'Earlier this week<span class="n">2 not done</span></button>' +
+      (S.weekOpen ? W.map(function (x) { return pickRow(x, true); }).join('') : '') +
+      '</div>' +
+      '<div class="ft"><p>What you don\'t pick is marked dropped in the file. What you pick is marked moved, and starts today.</p><button class="btn pri" id="nt-start" data-a="start">' + (n === 0 ? 'Start today fresh' : 'Bring ' + n + ' to today') + '</button></div></section>';
+  }
+  function taskRows() {
+    return S.tasks.map(function (t) {
+      var editing = S.editId === t.id && !!t.done;
+      var editVal = editing && S.editVal !== undefined ? S.editVal : t.at;
+      var h = '<div class="' + (t.done ? 'row done' : 'row') + (A.newId === t.id ? ' newrow' : '') + '">' +
+        '<button class="' + (t.done ? 'cb on' : 'cb') + (A.pop === t.id ? ' pop' : '') + '" id="nt-cb-' + t.id + '" aria-pressed="' + !!t.done + '" aria-label="Done: ' + esc(t.text) + '" data-a="tick" data-id="' + t.id + '">' + CHECK + '</button>' +
+        '<span class="tx">' + esc(t.text) + '</span>' +
+        (t.from && !t.done ? '<span class="tag">from ' + esc(t.from) + '</span>' : '') +
+        (t.done ? '<button class="' + (editing ? 'stamp on' : 'stamp') + (A.stamp === t.id ? ' sin' : '') + '" id="nt-st-' + t.id + '" aria-label="Change the finish time, ' + fmt(t.at) + '" aria-expanded="' + editing + '" data-a="edit" data-id="' + t.id + '">' + fmt(t.at) + '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7.6 2.4l2 2L4.4 9.6 2 10l.4-2.4z"></path></svg></button>' : '') +
+        '</div>';
+      if (editing) {
+        var iid = 'nt-time-' + t.id;
+        h += '<div class="tedit' + (A.edit === t.id ? ' pop' : '') + '" role="group" aria-label="Finish time">' +
+          '<div class="te1"><span>Finished at</span><b>' + fmt(editVal) + '</b><span>· the file line changes when you save</span></div>' +
+          '<div class="te2"><button class="nudge" data-a="step" data-id="' + t.id + '" data-d="-60" data-f="nt-m60">−1 h</button><button class="nudge" data-a="step" data-id="' + t.id + '" data-d="-15" data-f="nt-m15">−15 min</button><button class="nudge" data-a="step" data-id="' + t.id + '" data-d="-5" data-f="nt-m5">−5</button><button class="nudge" data-a="step" data-id="' + t.id + '" data-d="5" data-f="nt-p5">+5</button><button class="nudge" data-a="step" data-id="' + t.id + '" data-d="15" data-f="nt-p15">+15 min</button></div>' +
+          '<div class="te3"><label for="' + iid + '">Type the time</label><input id="' + iid + '" type="text" placeholder="Or type it: 945 or 2:10p" value="' + esc(S.editTyped) + '" data-in="etyped" data-id="' + t.id + '"><button class="btn" data-a="cancel" data-f="nt-cancel">Cancel</button><button class="btn pri" data-a="save" data-id="' + t.id + '" data-f="nt-save">Save</button></div></div>';
+      }
+      return h;
+    }).join('');
+  }
+  function todayWin(done, total) {
+    var pct = total ? Math.round(done * 100 / total) : 0;
+    return '<section class="win' + (A.swap ? ' swapin' : '') + '" aria-label="Today\'s tasks">' +
+      '<div class="wh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4" y="4" width="16" height="16" rx="4"></rect><path d="M8.5 12.2l2.4 2.4 4.6-5"></path></svg></span><span class="w"><b>Today\'s tasks</b><span>Sunday 22/11/2026 · started 8:42 AM</span></span><span class="prog">' + ringHTML('nt', pct) + '<b>' + done + ' of ' + total + '</b></span><button class="x" type="button" aria-label="Close" data-f="nt-x">' + XICON + '</button></div>' +
+      '<div class="paper">' +
+      (total === 0 ? '<div class="empty">Nothing yet. What\'s first today?</div>' : '') +
+      taskRows() +
+      (done > 0 ? '<p class="opened" style="margin: 4px 10px 6px">Ticked late? Click a time to set when you really finished.</p>' : '') +
+      '<div class="add"><label for="nt-new">New task</label><input id="nt-new" type="text" placeholder="Add a task, press Enter" value="' + esc(S.draft) + '" data-in="draft"><button class="btn" id="nt-add" aria-label="Add task" data-a="add"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 5v14M5 12h14"></path></svg>Add</button></div>' +
+      '</div>' +
+      '<div class="ft"><span class="file" style="flex: 1"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4 4 10-10"></path></svg><span>Saved · personal_logs/daily_loged_tasks.md · earlier days are in the file</span></span><button class="btn" id="nt-open" data-a="open">' + OBS + 'Open in Obsidian</button></div>' +
+      (S.opened ? '<p class="opened">Opens the note in Obsidian at today\'s entry. Without Obsidian, the same button says Open file and opens the .md file.</p>' : '') +
+      '</section>';
+  }
+  function dock(started, done, total) {
+    var dot = !started || total === 0;
+    var label = started && total ? done + '/' + total : 'Start';
+    return '<div class="dock" aria-label="Pulse">' +
+      '<div class="tile"><span class="rg" style="--p: 64"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 3.5v17M3.5 12h17M6 6l12 12M18 6L6 18"></path></svg></span><span class="tl">64%</span></div>' +
+      '<div class="tile"><span class="rg" style="--p: 21"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"></path><path d="M12 12l8-4.5M12 12v9M12 12L4 7.5"></path></svg></span><span class="tl">21%</span></div>' +
+      '<div class="tile on"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 3.5h9l4 4V20a.5.5 0 0 1-.5.5h-12.5A.5.5 0 0 1 5.5 20V4a.5.5 0 0 1 .5-.5z"></path><path d="M9 11h6M9 15h4"></path></svg>' + (dot ? '<span class="dot" aria-hidden="true"></span>' : '') + '</span><span class="tl">' + label + '</span></div>' +
+      '<div class="tile"><span class="sq"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="11" rx="2.5"></rect><path d="M12 17v4.5M9 18.8l3 2.7 3-2.7"></path></svg></span><span class="tl">Longshot</span></div>' +
+      '<div class="tile"><span class="rg" style="--p: 72; --rc: #2563EB"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9.5h3.5L12 5.5v13l-4.5-4H4z"></path><path d="M15.5 9a4 4 0 0 1 0 6"></path></svg></span><span class="tl">72%</span></div>' +
+      '</div>';
+  }
+  /* The file preview: green = today's entry, amber = old lines marked moved or dropped. */
+  function fileLines(started) {
+    var lines = [{ t: 'my daily logs', c: 'ln hd' }, { t: '', c: 'ln' }];
+    if (started) {
+      lines.push({ t: '---', c: 'ln new' });
+      lines.push({ t: '22/11/2026 8:42 AM', c: 'ln new' });
+      S.tasks.forEach(function (t) { lines.push({ t: '- [' + (t.done ? 'x' : ' ') + '] ' + t.text + (t.done ? ' | ' + fmt(t.at) : ''), c: 'ln new' }); });
+    }
+    function old(x) {
+      if (!started) return { t: '- [ ] ' + x.text, c: 'ln' };
+      return S.carry[x.id] ? { t: '- [>] ' + x.text + ' | moved 22/11', c: 'ln chg' } : { t: '- [-] ' + x.text, c: 'ln chg' };
+    }
+    lines.push({ t: '---', c: 'ln' });
+    lines.push({ t: '19/11/2026 9:05 AM', c: 'ln hd' });
+    lines.push({ t: '- [x] Set up the test project | 11:20 AM', c: 'ln' });
+    Y.forEach(function (x) { lines.push(old(x)); });
+    lines.push({ t: '---', c: 'ln' });
+    lines.push({ t: '17/11/2026 8:50 AM', c: 'ln hd' });
+    lines.push({ t: '- [x] Review the dashboard colours | 11:15 AM', c: 'ln' });
+    lines.push(old(W[0]));
+    lines.push({ t: '---', c: 'ln' });
+    lines.push({ t: '16/11/2026 9:20 AM', c: 'ln hd' });
+    lines.push({ t: '- [x] Publish the docs site | 11:30 AM', c: 'ln' });
+    lines.push(old(W[1]));
+    lines.push({ t: '---', c: 'ln' });
+    return lines;
+  }
+
+  function render() {
+    var started = S.step === 'today';
+    var total = S.tasks.length, done = S.tasks.filter(function (t) { return t.done; }).length;
+    /* keep a copy of the outgoing window so it can cross-fade out */
+    var oldWin = null;
+    if (A.swap && !reduced()) { var w = root.querySelector('.win'); if (w) oldWin = w.cloneNode(true); }
+    var html = '<div class="scene"><div class="cap"><h2>Today\'s tasks</h2><p>Sunday 22/11, 8:42 AM: you click the Note tile. First pick what comes with you from last week, then the day is yours. Pulse shows only today; earlier days stay in the file.</p></div>' +
+      '<div class="ghost" aria-hidden="true"><i style="width: 40%"></i><i style="width: 72%"></i><i style="width: 64%"></i><i style="width: 80%"></i><i style="width: 52%"></i><i style="width: 70%"></i><i style="width: 36%"></i><i style="width: 60%"></i></div>' +
+      (started ? todayWin(done, total) : pickWin()) + dock(started, done, total) + '</div>' +
+      '<aside class="pane"><div class="ph"><span class="w"><b>daily_loged_tasks.md</b><span>What Pulse writes, as you click. Newest on top, in your own format.</span></span><span class="live">Live</span></div>' +
+      '<div class="md" role="img" aria-label="The file">' + fileLines(started).map(function (l) { return '<div class="' + l.c + '">' + esc(l.t) + '</div>'; }).join('') + '</div>' +
+      '<div class="legend"><span><i style="background: var(--greenSoft)"></i>Today\'s entry, added at the top</span><span><i style="background: var(--amberSoft)"></i>An old line marked moved or dropped</span><span>Every other line stays exactly as you wrote it.</span></div>' +
+      '<button class="btn replay" id="nt-replay" data-a="replay"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 12a8 8 0 1 0 2.4-5.7"></path><path d="M4 4v4h4"></path></svg>Start again from 8:42</button></aside>';
+    paint(root, html);
+    ringSettle(root);
+    if (oldWin) {
+      oldWin.classList.remove('swapin'); oldWin.classList.add('swapout');
+      oldWin.setAttribute('aria-hidden', 'true');
+      Array.prototype.forEach.call(oldWin.querySelectorAll('[id]'), function (e) { e.removeAttribute('id'); });
+      Array.prototype.forEach.call(oldWin.querySelectorAll('button,input'), function (e) { e.tabIndex = -1; });
+      root.querySelector('.scene').appendChild(oldWin);
+      setTimeout(function () { if (oldWin.parentNode) oldWin.parentNode.removeChild(oldWin); }, 230);
+    }
+    A = {};
+  }
+
+  function addTask() {
+    var text = (S.draft || '').trim();
+    if (!text) return;
+    var id = 'n' + Date.now();
+    S.tasks.push({ id: id, text: text, done: false, at: null, from: null });
+    S.draft = '';
+    A.newId = id;
+    render();
+  }
+  function saveVal(id, v) { var t = find(id); if (t) t.at = v; resetEdit(); render(); }
+
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]');
+    if (!b || !root.contains(b)) return;
+    var a = b.getAttribute('data-a'), id = b.getAttribute('data-id');
+    if (a === 'carry') { S.carry[id] = !S.carry[id]; if (S.carry[id]) A.pop = id; render(); }
+    else if (a === 'week') { S.weekOpen = !S.weekOpen; render(); }
+    else if (a === 'start') { delete ringMem.nt; S.step = 'today'; S.tasks = picked().map(function (x) { return { id: x.id, text: x.text, done: false, at: null, from: x.from }; }); A.swap = true; render(); }
+    else if (a === 'tick') {
+      var t = find(id);
+      if (t.done) { t.done = false; t.at = null; if (S.editId === id) resetEdit(); }
+      else { t.done = true; t.at = stamps[Math.min(S.ticks, stamps.length - 1)]; S.ticks++; A.pop = id; A.stamp = id; }
+      render();
+    }
+    else if (a === 'edit') {
+      var t2 = find(id);
+      if (S.editId === id) { resetEdit(); } else { S.editId = id; S.editVal = t2.at; S.editTyped = ''; A.edit = id; }
+      render();
+    }
+    else if (a === 'step') { var t3 = find(id); S.editVal = wrap((S.editVal === undefined ? t3.at : S.editVal) + (+b.getAttribute('data-d'))); S.editTyped = ''; render(); }
+    else if (a === 'cancel') { resetEdit(); render(); }
+    else if (a === 'save') { var t4 = find(id); var cur = S.editVal === undefined ? t4.at : S.editVal; var v = S.editTyped ? parseTyped(S.editTyped, cur) : null; saveVal(id, v === null ? cur : v); }
+    else if (a === 'add') { addTask(); }
+    else if (a === 'open') { S.opened = true; render(); }
+    else if (a === 'replay') { delete ringMem.nt; S.step = 'pick'; S.carry = {}; S.weekOpen = false; S.tasks = []; S.draft = ''; S.ticks = 0; S.opened = false; resetEdit(); A.swap = true; render(); }
+  });
+  root.addEventListener('input', function (e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (k === 'draft') { S.draft = t.value; render(); }
+    else if (k === 'etyped') { S.editTyped = t.value; render(); }
+  });
+  root.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (k === 'draft') { e.preventDefault(); addTask(); }
+    else if (k === 'etyped') {
+      e.preventDefault();
+      var id = t.getAttribute('data-id'), task = find(id);
+      var v = parseTyped(S.editTyped, S.editVal === undefined ? task.at : S.editVal);
+      if (v !== null) saveVal(id, v);
+    }
+  });
+  render();
+})();
+
+/* ========== Board 2: Daily log (.nl) ========== */
+(function () {
+  var root = document.getElementById('nl-root');
+  var defaults = { slept: 1380, woke: 390, s2a: 300, s2b: 480, bf: 495, ln: 780, dn: 1260 };
+  var titles = { slept: 'Went to sleep', woke: 'Woke up', s2a: 'Second sleep from', s2b: 'Second sleep to', bf: 'Breakfast, about', ln: 'Lunch, about', dn: 'Dinner, about' };
+  var lastNight = { slept: 1410, woke: 380, s2a: 300, s2b: 480, bf: 495, ln: 1020, dn: 1260 };
+  var meals = [
+    { key: 'bf', name: 'Breakfast', ph: 'e.g. eggs and toast', id: 'nl-bf' },
+    { key: 'ln', name: 'Lunch', ph: 'e.g. rice and grilled chicken', id: 'nl-ln' },
+    { key: 'dn', name: 'Dinner', ph: 'Later today', id: 'nl-dn' }
+  ];
+  var S = { t: {}, wheel: 'slept', wheelOpen: true, draft: undefined, typed: '', second: false, steps: '', sh: '', sm: '', fasting: false, food: {} };
+  var A = {};
+  var LW = null; /* the wheel's last rendered values, to know which column changed */
+
+  function fmtFile(min) { return fmt(min).replace(' AM', 'am').replace(' PM', 'pm'); }
+  function dur(a, b) { var d = (b - a + 1440) % 1440; var h = Math.floor(d / 60); var m = d % 60; return h + 'h' + (m ? ' ' + m + 'm' : ''); }
+  function has(k) { return S.t[k] !== undefined; }
+  function curVal() { return S.draft === undefined ? (S.t[S.wheel] === undefined ? defaults[S.wheel] : S.t[S.wheel]) : S.draft; }
+  function parseTyped(txt, base) {
+    var low = (txt || '').toLowerCase();
+    var digits = low.replace(/[^0-9]/g, '');
+    if (digits.length < 1 || digits.length > 4) return null;
+    var h, m;
+    if (digits.length <= 2) { h = parseInt(digits, 10); m = 0; } else { h = parseInt(digits.slice(0, digits.length - 2), 10); m = parseInt(digits.slice(-2), 10); }
+    if (m > 59 || h > 23) return null;
+    var pm = low.indexOf('p') >= 0, am = low.indexOf('a') >= 0;
+    if (h <= 12 && (pm || am)) { h = h % 12 + (pm ? 12 : 0); } else if (h <= 12 && !pm && !am) { var basePm = base >= 720; h = h % 12 + (basePm ? 12 : 0); }
+    return h * 60 + m;
+  }
+  function h12(x) { x = ((x % 24) + 24) % 24; return x % 12 === 0 ? 12 : x % 12; }
+  function two(x) { x = ((x % 60) + 60) % 60; return (x < 10 ? '0' : '') + x; }
+  /* signed shortest way round the clock, for the slide direction */
+  function signDiff(from, to) { var d = ((to - from + 720) % 1440 + 1440) % 1440 - 720; return d === 0 ? 0 : (d > 0 ? 1 : -1); }
+  function setDraft(v, dir) { var c = curVal(); var nv = wrap(v); S.draft = nv; S.typed = ''; A.dir = dir || signDiff(c, nv); render(); }
+  function opener(key) { S.wheel = key; S.wheelOpen = true; S.draft = undefined; S.typed = ''; A.wheel = true; render(); }
+  function commit() { var k = S.wheel; var v = curVal(); S.t[k] = v; S.wheelOpen = false; S.draft = undefined; S.typed = ''; render(); }
+  function btnCls(k) { var c = 'tb'; if (!has(k)) c += ' empty'; if (S.wheelOpen && S.wheel === k) c += ' sel'; return c; }
+  function btnText(k, empty) { return has(k) ? fmt(S.t[k]) : empty; }
+
+  var UP = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 7.5l3-3 3 3"></path></svg>';
+  var DN = '<svg viewBox="0 0 12 12" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3 4.5l3 3 3-3"></path></svg>';
+
+  function wheelHTML() {
+    var cur = curVal(), h = Math.floor(cur / 60), m = cur % 60;
+    var v = { h: String(h12(h)), m: two(m), ap: h < 12 ? 'AM' : 'PM' };
+    var cls = { h: '', m: '', ap: '' };
+    if (LW && A.dir) { ['h', 'm', 'ap'].forEach(function (k) { if (LW[k] !== v[k]) cls[k] = A.dir > 0 ? ' su' : ' sd'; }); }
+    LW = v;
+    var w = S.wheel;
+    var lastLabel = (w === 'slept' || w === 'woke' ? 'Like last night · ' : 'Like yesterday · ') + fmt(lastNight[w]);
+    return '<section class="wheel' + (A.wheel ? ' pop' : '') + '" aria-label="Pick a time">' +
+      '<div class="wt"><b>' + titles[w] + '</b><span>' + fmt(cur) + '</span></div>' +
+      '<div class="cols"><span class="band" aria-hidden="true"></span>' +
+      '<div class="col"><button class="st" aria-label="Hour up" data-a="hUp" data-f="nl-hup">' + UP + '</button><span class="ghost' + cls.h + '">' + h12(h - 1) + '</span><span class="cur' + cls.h + '">' + v.h + '</span><span class="ghost' + cls.h + '">' + h12(h + 1) + '</span><button class="st" aria-label="Hour down" data-a="hDown" data-f="nl-hdn">' + DN + '</button></div>' +
+      '<div class="col"><button class="st" aria-label="Minutes up" data-a="mUp" data-f="nl-mup">' + UP + '</button><span class="ghost' + cls.m + '">' + two(m - 5) + '</span><span class="cur' + cls.m + '">' + v.m + '</span><span class="ghost' + cls.m + '">' + two(m + 5) + '</span><button class="st" aria-label="Minutes down" data-a="mDown" data-f="nl-mdn">' + DN + '</button></div>' +
+      '<div class="col"><button class="st" aria-label="Switch AM or PM" data-a="apFlip" data-f="nl-apup">' + UP + '</button><span class="ghost' + cls.ap + '">' + (h < 12 ? 'PM' : 'AM') + '</span><span class="cur' + cls.ap + '">' + v.ap + '</span><span class="ghost"></span><button class="st" aria-label="Switch AM or PM" data-a="apFlip" data-f="nl-apdn">' + DN + '</button></div>' +
+      '</div>' +
+      '<div class="chips"><button class="chip" data-a="now" data-f="nl-now">Now · 8:42 AM</button><button class="chip" data-a="minus" data-f="nl-minus">−15 min</button><button class="chip" data-a="last" data-f="nl-last">' + esc(lastLabel) + '</button></div>' +
+      '<div class="typed"><label class="sr" for="nl-type">Type a time</label><input id="nl-type" class="in" type="text" placeholder="Or type it: 1140p" value="' + esc(S.typed) + '" data-in="typed"><button class="btn pri" data-a="done" data-f="nl-done">Done</button></div>' +
+      '<div class="hint">In the app the mouse wheel turns each column and the arrow keys work too. Minutes move in fives; typing sets any minute.</div></section>';
+  }
+
+  function fileLines(c) {
+    var t = S.t, food = S.food;
+    var hasSleep = has('slept') && has('woke');
+    var sleepLine = '- sleep';
+    if (hasSleep) {
+      var total = (t.woke - t.slept + 1440) % 1440;
+      var parts = fmtFile(t.slept) + ' - ' + fmtFile(t.woke);
+      if (S.second && has('s2a') && has('s2b')) { total += (t.s2b - t.s2a + 1440) % 1440; parts += ' | ' + fmtFile(t.s2a) + ' - ' + fmtFile(t.s2b); }
+      var th = Math.floor(total / 60), tm = total % 60;
+      sleepLine = '- sleep: ' + th + 'h' + (tm ? ' ' + tm + 'm' : '') + ' | ' + parts;
+    }
+    var stepsNum = parseInt(S.steps.replace(/[^0-9]/g, ''), 10);
+    var walkLine = S.steps.trim() && !isNaN(stepsNum) ? '- walk: ' + stepsNum.toLocaleString('en-US') : '- walk';
+    var screenLine = (S.sh + S.sm).trim() ? '- screen Time: ' + (S.sh || '0') + 'h ' + (S.sm || '0') + 'm' : '- screen Time';
+    var foodParts = meals.filter(function (x) { return (food[x.key] || '').trim(); }).map(function (x) { return x.name + ' = ' + food[x.key].trim() + (has(x.key) ? ' ~' + fmtFile(t[x.key]) : ''); });
+    var foodLine = foodParts.length ? '- food: ' + foodParts.join(' | ') : '- food';
+    function L(txt, on) { return { t: txt, c: on ? 'ln new' : 'ln blank' }; }
+    return [
+      { t: '> Date: <day/month/year>', c: 'ln q' }, { t: '> Fasting: True or false', c: 'ln q' }, { t: '> sleep: Total | First sleep | Second sleep', c: 'ln q' },
+      { t: '> walk: Total steps', c: 'ln q' }, { t: '> Food: Breakfast> ~When | Lunch ~When | Dinner ~When', c: 'ln q' }, { t: '> Screen Time: Time in h, m', c: 'ln q' },
+      { t: '', c: 'ln' }, { t: 'the new days are always the top inertances', c: 'ln' }, { t: '', c: 'ln' },
+      { t: '---', c: 'ln new' }, { t: '22/11/2026', c: 'ln new' },
+      L('- fasting: ' + (S.fasting ? 'true' : 'false'), true), L(sleepLine, hasSleep), L(walkLine, walkLine !== '- walk'), L(foodLine, foodParts.length > 0), L(screenLine, screenLine !== '- screen Time'),
+      { t: '---', c: 'ln' }, { t: '7/10/2026', c: 'ln hd' }, { t: '- fasting: false', c: 'ln' }, { t: '- sleep: 7h 40m', c: 'ln' },
+      { t: '---', c: 'ln' }, { t: '6/10/2026', c: 'ln hd' }, { t: '- fasting: false', c: 'ln' }, { t: '- sleep: 8h 10m | 10:30pm - 6:40am', c: 'ln' }, { t: '---', c: 'ln' }
+    ];
+  }
+
+  function render() {
+    var hasSleep = has('slept') && has('woke');
+    var anyFood = meals.some(function (x) { return (S.food[x.key] || '').trim(); });
+    var filled = (hasSleep ? 1 : 0) + (S.steps.trim() ? 1 : 0) + ((S.sh + S.sm).trim() ? 1 : 0) + 1 + (anyFood ? 1 : 0);
+    var pct = Math.round(filled * 100 / 5);
+    var html = '<div class="scene"><div class="cap"><h2>The daily log</h2><p>One small form in your template\'s order. Times come from a wheel you can also scroll or type into. Steps and screen time are yesterday\'s (from the phone), sleep is last night\'s, fasting and food are today\'s, so that part waits for the end of your work day.</p></div>' +
+      '<section class="win" aria-label="Daily log">' +
+      '<div class="wh"><span class="ic" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12h4l3-7 4 14 3-7h4"></path></svg></span><span class="w"><b>Daily log</b><span>Sunday 22/11/2026 · saved as you fill it</span></span><span class="prog">' + ringHTML('nl', pct) + '<b>' + filled + ' of 5</b></span></div>' +
+      '<div class="paper"><div class="gh"><b>This morning</b><span class="when">now</span></div>' +
+      '<div class="f"><span>Sleep<em>last night</em></span><span class="v">' +
+      '<button class="' + btnCls('slept') + '" id="nl-b-slept" data-a="open" data-id="slept"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"></path></svg>' + btnText('slept', 'Slept at') + '</button>' +
+      '<span class="arrow" aria-hidden="true">to</span>' +
+      '<button class="' + btnCls('woke') + '" id="nl-b-woke" data-a="open" data-id="woke"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"></circle><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5.3 5.3l1.4 1.4M17.3 17.3l1.4 1.4M5.3 18.7l1.4-1.4M17.3 6.7l1.4-1.4"></path></svg>' + btnText('woke', 'Woke at') + '</button>' +
+      (hasSleep ? '<span class="dur">' + dur(S.t.slept, S.t.woke) + '</span>' : '') + '</span></div>' +
+      (S.second ? '<div class="f"><span>Second sleep<em>a nap or back to bed</em></span><span class="v"><button class="' + btnCls('s2a') + '" id="nl-b-s2a" data-a="open" data-id="s2a">' + btnText('s2a', 'From') + '</button><span class="arrow" aria-hidden="true">to</span><button class="' + btnCls('s2b') + '" id="nl-b-s2b" data-a="open" data-id="s2b">' + btnText('s2b', 'To') + '</button></span></div>' : '') +
+      (!S.second ? '<div style="padding: 0 0 4px 160px"><button class="link" id="nl-addsecond" data-a="second">+ Add a second sleep</button></div>' : '') +
+      '<div class="f"><label for="nl-steps">Walk<em>yesterday\'s steps</em></label><span class="v"><input id="nl-steps" class="in num" type="text" inputmode="numeric" placeholder="2,450" value="' + esc(S.steps) + '" data-in="steps"><span class="unit">steps</span></span></div>' +
+      '<div class="f"><span>Screen time<em>yesterday, from the phone</em></span><span class="v"><label class="sr" for="nl-sh">Hours</label><input id="nl-sh" class="in sm" type="text" inputmode="numeric" placeholder="6" value="' + esc(S.sh) + '" data-in="sh"><span class="unit">h</span><label class="sr" for="nl-sm">Minutes</label><input id="nl-sm" class="in sm" type="text" inputmode="numeric" placeholder="53" value="' + esc(S.sm) + '" data-in="sm"><span class="unit">m</span></span></div>' +
+      '<div class="gh" style="padding-top: 14px"><b>This evening</b><span class="when later">asked at 4:15 PM, with Close the day</span></div>' +
+      '<div class="f"><span>Fasting<em>today</em></span><span class="v"><span class="seg" role="group" aria-label="Fasting today"><button class="' + (S.fasting ? '' : 'sel') + '" id="nl-fno" aria-pressed="' + !S.fasting + '" data-a="fno">No</button><button class="' + (S.fasting ? 'sel' : '') + '" id="nl-fyes" aria-pressed="' + S.fasting + '" data-a="fyes">Yes</button></span></span></div>' +
+      '<div class="f" style="align-items: start"><span style="padding-top: 8px">Food<em>today, about when</em></span><span class="v" style="flex-direction: column; align-items: stretch; gap: 6px">' +
+      meals.map(function (x) {
+        return '<span class="meal"><b>' + x.name + '</b><label class="sr" for="' + x.id + '">' + x.name + '</label><input id="' + x.id + '" class="in food" type="text" placeholder="' + esc(x.ph) + '" value="' + esc(S.food[x.key] || '') + '" data-in="food" data-k="' + x.key + '"><button class="' + btnCls(x.key) + '" id="nl-bt-' + x.key + '" data-a="open" data-id="' + x.key + '">~' + (has(x.key) ? fmt(S.t[x.key]) : 'time') + '</button></span>';
+      }).join('') + '</span></div></div>' +
+      '<div class="ft"><p>Saved · personal_logs/daily_logs_lifestyle.md. A field you skip stays a blank key, the way you write it now.</p><button class="btn" id="nl-obs">' + OBS + 'Open in Obsidian</button></div></section>' +
+      (S.wheelOpen ? wheelHTML() : '') + '</div>' +
+      '<aside class="pane"><div class="ph"><span class="w"><b>daily_logs_lifestyle.md</b><span>Today\'s entry goes under your template, above 7/10. Lines are patched one by one as you fill them.</span></span><span class="live">Live</span></div>' +
+      '<div class="md" role="img" aria-label="The file">' + fileLines().map(function (l) { return '<div class="' + l.c + '">' + esc(l.t) + '</div>'; }).join('') + '</div>' +
+      '<div class="legend"><span><i style="background: var(--greenSoft)"></i>Today\'s entry</span><span>Grey keys inside it are not filled yet.</span></div></aside>';
+    paint(root, html);
+    ringSettle(root);
+    A = {};
+  }
+
+  root.addEventListener('click', function (e) {
+    var b = e.target.closest('[data-a]');
+    if (!b || !root.contains(b)) return;
+    var a = b.getAttribute('data-a'), cur = curVal(), h = Math.floor(cur / 60), m = cur % 60;
+    if (a === 'open') opener(b.getAttribute('data-id'));
+    else if (a === 'second') { S.second = true; S.wheel = 's2a'; S.wheelOpen = true; S.draft = undefined; A.wheel = true; render(); }
+    else if (a === 'hUp') setDraft(cur + 60, 1);
+    else if (a === 'hDown') setDraft(cur - 60, -1);
+    else if (a === 'mUp') setDraft(h * 60 + ((m + 5) % 60), 1);
+    else if (a === 'mDown') setDraft(h * 60 + ((m + 55) % 60), -1);
+    else if (a === 'apFlip') setDraft(cur + 720, 1);
+    else if (a === 'now') setDraft(522);
+    else if (a === 'minus') setDraft(cur - 15, -1);
+    else if (a === 'last') setDraft(lastNight[S.wheel]);
+    else if (a === 'done') { var v = S.typed ? parseTyped(S.typed, cur) : null; if (v !== null) S.draft = v; commit(); }
+    else if (a === 'fno') { S.fasting = false; render(); }
+    else if (a === 'fyes') { S.fasting = true; render(); }
+  });
+  root.addEventListener('input', function (e) {
+    var t = e.target, k = t.getAttribute && t.getAttribute('data-in');
+    if (!k) return;
+    if (k === 'typed') S.typed = t.value;
+    else if (k === 'food') S.food[t.getAttribute('data-k')] = t.value;
+    else S[k] = t.value;
+    render();
+  });
+  root.addEventListener('keydown', function (e) {
+    if (e.key !== 'Enter') return;
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute('data-in') === 'typed') {
+      e.preventDefault();
+      var v = parseTyped(S.typed, curVal());
+      if (v !== null) { var c = curVal(); S.draft = v; S.typed = ''; A.dir = signDiff(c, v); render(); }
+    }
+  });
+  render();
+})();
+
+/* ========== Board 3: Nudges (.nn), toasts and card slide in once ========== */
+(function () {
+  var sec = document.getElementById('nudges');
+  var toasts = sec.querySelectorAll('.nn .toast.rise');
+  var card = sec.querySelector('.nn .pcard.rise');
+  if (reduced() || !('IntersectionObserver' in window)) return;
+  var all = Array.prototype.slice.call(toasts).concat(card ? [card] : []);
+  all.forEach(function (el) { el.classList.add('pre'); });
+  var fired = false;
+  var io = new IntersectionObserver(function (entries) {
+    if (fired || !entries.some(function (en) { return en.isIntersecting; })) return;
+    fired = true; io.disconnect();
+    Array.prototype.forEach.call(toasts, function (el) { el.classList.remove('pre'); });
+    if (card) setTimeout(function () { card.classList.remove('pre'); }, 300);
+  }, { threshold: 0.12 });
+  io.observe(sec.querySelector('.frame'));
+})();
+
+/* ========== Scale each board down to fit the page width (never up) ========== */
+function fitFrames() {
+  var frames = document.querySelectorAll('.frame');
+  for (var i = 0; i < frames.length; i++) {
+    var f = frames[i], w = +f.getAttribute('data-w'), h = +f.getAttribute('data-h');
+    var avail = f.parentNode.clientWidth;
+    var k = Math.min(1, avail / w);
+    var sc = f.firstElementChild;
+    sc.style.width = w + 'px'; sc.style.height = h + 'px';
+    sc.style.transform = 'scale(' + k + ')';
+    f.style.width = Math.round(w * k) + 'px';
+    f.style.height = Math.round(h * k) + 'px';
+  }
+}
+if ('ResizeObserver' in window) { new ResizeObserver(fitFrames).observe(document.querySelector('.wrap')); }
+window.addEventListener('resize', fitFrames);
+fitFrames();
+
+/* ========== Light / Dark: flips every board between t-light and t-dark ========== */
+function setTheme(t) {
+  document.documentElement.setAttribute('data-theme', t);
+  var boards = document.querySelectorAll('[data-bd]');
+  for (var i = 0; i < boards.length; i++) { boards[i].classList.remove('t-light', 't-dark'); boards[i].classList.add('t-' + t); }
+  document.getElementById('th-light').setAttribute('aria-pressed', String(t === 'light'));
+  document.getElementById('th-dark').setAttribute('aria-pressed', String(t === 'dark'));
+}
+document.getElementById('th-light').addEventListener('click', function () { setTheme('light'); });
+document.getElementById('th-dark').addEventListener('click', function () { setTheme('dark'); });
+setTheme(window.matchMedia && matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+})();
+</script>
+</body>
+</html>

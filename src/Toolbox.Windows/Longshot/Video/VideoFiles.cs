@@ -2,10 +2,14 @@ using System.Runtime.InteropServices.WindowsRuntime;
 using System.Windows.Media.Imaging;
 using NetVips;
 using Windows.Media.Editing;
+using Windows.Media.MediaProperties;
+using Windows.Media.Transcoding;
 using Windows.Storage;
 using Image = NetVips.Image;
 
 namespace Toolbox.Windows.Longshot.Video;
+
+internal sealed record VideoFileInfo(int Width, int Height, uint FrameRateNumerator, uint FrameRateDenominator, bool HasAudio, TimeSpan Duration);
 
 /// <summary>
 /// Where recordings go and what can be done with one afterwards, with Windows' own media
@@ -48,6 +52,35 @@ internal static class VideoFiles
 
     public static async Task<TimeSpan> DurationAsync(string path) => (await Open(path)).Clips[0].OriginalDuration;
 
+    public static async Task<VideoFileInfo> DescribeAsync(string path)
+    {
+        var clip = (await Open(path)).Clips[0];
+        var video = clip.GetVideoEncodingProperties();
+        int width = (int)video.Width, height = (int)video.Height;
+        if (width <= 0 || height <= 0)
+        {
+            var first = await FrameAsync(path, TimeSpan.Zero);
+            (width, height) = (first.PixelWidth, first.PixelHeight);
+        }
+        return new VideoFileInfo(width, height, video.FrameRate.Numerator, video.FrameRate.Denominator, clip.EmbeddedAudioTracks.Count > 0, clip.OriginalDuration);
+    }
+
+    public static Task ResizeAsync(string path, VideoFileInfo source, int width, int height, int quality, string output, IProgress<double>? progress = null, uint? targetBitrate = null)
+    {
+        var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
+        if (!source.HasAudio) profile.Audio = null;
+        profile.Video.Width = (uint)width;
+        profile.Video.Height = (uint)height;
+        if (source.FrameRateNumerator > 0)
+        {
+            profile.Video.FrameRate.Numerator = source.FrameRateNumerator;
+            profile.Video.FrameRate.Denominator = Math.Max(1, source.FrameRateDenominator);
+        }
+        profile.Video.Bitrate = targetBitrate ?? CaptureQuality.VideoBitrate(width, height,
+            (double)profile.Video.FrameRate.Numerator / Math.Max(1, profile.Video.FrameRate.Denominator), quality);
+        return TranscodeAsync(path, output, profile, new MediaTranscoder { HardwareAccelerationEnabled = true, AlwaysReencode = true }, progress);
+    }
+
     /// <summary>The frame nearest <paramref name="at"/>, as a picture (0 width/height: its own size).</summary>
     public static async Task<BitmapSource> FrameAsync(string path, TimeSpan at, int width = 0, int height = 0)
     {
@@ -67,7 +100,6 @@ internal static class VideoFiles
     /// </remarks>
     public static async Task TrimAsync(string path, TimeSpan from, TimeSpan to, string output, IProgress<double>? progress = null)
     {
-        var source = await StorageFile.GetFileFromPathAsync(path);
         var composition = await Open(path);
         var clip = composition.Clips[0];
         var duration = clip.OriginalDuration;
@@ -81,7 +113,7 @@ internal static class VideoFiles
             var first = await FrameAsync(path, TimeSpan.Zero);
             (width, height) = ((uint)first.PixelWidth, (uint)first.PixelHeight);
         }
-        var profile = global::Windows.Media.MediaProperties.MediaEncodingProfile.CreateMp4(global::Windows.Media.MediaProperties.VideoEncodingQuality.HD1080p);
+        var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
         profile.Audio = null;
         profile.Video.Width = width;
         profile.Video.Height = height;
@@ -91,31 +123,38 @@ internal static class VideoFiles
             profile.Video.FrameRate.Denominator = Math.Max(1, video.FrameRate.Denominator);
         }
         profile.Video.Bitrate = Math.Max(1_500_000, video.Bitrate);
-        var transcoder = new global::Windows.Media.Transcoding.MediaTranscoder
+        var transcoder = new MediaTranscoder
         {
             HardwareAccelerationEnabled = true,
             TrimStartTime = from < TimeSpan.Zero ? TimeSpan.Zero : from,
             // A position, not an amount cut from the end (measured; the documentation suggests otherwise).
             TrimStopTime = to >= duration ? TimeSpan.Zero : to,
         };
+        await TranscodeAsync(path, output, profile, transcoder, progress);
+    }
+
+    private static async Task TranscodeAsync(string path, string output, MediaEncodingProfile profile, MediaTranscoder transcoder, IProgress<double>? progress)
+    {
         // Plain streams, as the recorder uses: the StorageFile overload failed with E_POINTER here.
         using var input = new FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read);
-        var written = false;
+        string temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
         try
         {
-            using var outputStream = new FileStream(output, System.IO.FileMode.CreateNew, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None);
-            var prepared = await transcoder.PrepareStreamTranscodeAsync(
-                System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(input),
-                System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(outputStream), profile);
-            if (!prepared.CanTranscode) throw new InvalidOperationException($"The trimmed copy could not be made ({prepared.FailureReason}).");
-            var run = prepared.TranscodeAsync();
-            run.Progress = (_, p) => progress?.Report(p / 100.0);
-            await run;
-            written = true;
+            using (var outputStream = new FileStream(temp, System.IO.FileMode.CreateNew, System.IO.FileAccess.ReadWrite, System.IO.FileShare.None))
+            {
+                var prepared = await transcoder.PrepareStreamTranscodeAsync(
+                    System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(input),
+                    System.IO.WindowsRuntimeStreamExtensions.AsRandomAccessStream(outputStream), profile);
+                if (!prepared.CanTranscode) throw new InvalidOperationException($"Windows couldn't encode the video copy ({prepared.FailureReason}).");
+                var run = prepared.TranscodeAsync();
+                run.Progress = (_, p) => progress?.Report(p / 100.0);
+                await run;
+            }
+            File.Move(temp, output, overwrite: false);
         }
         finally
         {
-            if (!written && File.Exists(output)) File.Delete(output);
+            if (File.Exists(temp)) File.Delete(temp);
         }
     }
 

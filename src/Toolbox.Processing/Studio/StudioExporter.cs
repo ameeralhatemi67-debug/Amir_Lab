@@ -44,7 +44,20 @@ public static class StudioExporter
         var image = rendered.Copy();
         try
         {
-            if (doc.Export.MaxEdge is { } max && max > 0 && Math.Max(image.Width, image.Height) > max)
+            if (doc.Export.HasResize())
+            {
+                var (width, height) = doc.Export.ResizeDimensions(image.Width, image.Height);
+                if (!ExportSettings.CanResizeTo(width, height))
+                    throw new ProcessingException("Choose a smaller output size. Resizing supports up to 100 megapixels.");
+                if (width != image.Width || height != image.Height)
+                {
+                    var resized = image.Resize((double)width / image.Width, kernel: Enums.Kernel.Lanczos3, vscale: (double)height / image.Height);
+                    image.Dispose();
+                    image = resized;
+                    notes.Add($"Resized to {image.Width}×{image.Height}px.");
+                }
+            }
+            else if (doc.Export.MaxEdge is { } max && max > 0 && Math.Max(image.Width, image.Height) > max)
             {
                 var resized = image.Resize((double)max / Math.Max(image.Width, image.Height), kernel: Enums.Kernel.Lanczos3);
                 image.Dispose();

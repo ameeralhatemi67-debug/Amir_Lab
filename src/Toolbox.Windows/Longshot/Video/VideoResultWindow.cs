@@ -36,7 +36,7 @@ internal sealed class VideoResultWindow : GlassWindow
     private bool _busy;
     private string _lastSaved;
 
-    public VideoResultWindow(RecordingResult result, Action newRecording, bool fileToolboxOn)
+    public VideoResultWindow(RecordingResult result, Action newRecording)
     {
         _result = result;
         _lastSaved = result.Path;
@@ -105,6 +105,12 @@ internal sealed class VideoResultWindow : GlassWindow
         _saveTrimmed = SettingsPage.Button(Lang.T("Save trimmed copy", "حفظ نسخة مقصوصة"), () => _ = SaveTrimmed());
         _saveTrimmed.ToolTip = Lang.T("A new MP4 of just the part between the handles", "ملف MP4 جديد للجزء بين المقبضين فقط");
         Add(_saveTrimmed);
+        Add(SettingsPage.Button(Lang.T("Quality…", "الجودة…"), () =>
+        {
+            var window = new VideoResizeWindow(_result.Path, ScreenGeometry.CursorPosition(), Lang.T("Video quality", "جودة الفيديو"));
+            window.Show();
+            Shell.Foreground.Activate(window);
+        }));
         _saveGif = SettingsPage.Button(Lang.T("Save as GIF", "حفظ بصيغة GIF"), () => _ = SaveGif());
         _saveGif.ToolTip = Lang.T("A looping GIF of the part kept, up to 800 px wide: for chats and READMEs", "صورة GIF متكررة للجزء المحتفَظ به بعرض حتى 800 بكسل: للمحادثات وملفات README");
         Add(_saveGif);
@@ -118,7 +124,6 @@ internal sealed class VideoResultWindow : GlassWindow
         Add(SettingsPage.Button(Lang.T("Show in folder", "إظهار في المجلد"), () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_lastSaved}\"") { UseShellExecute = true })));
         Grid.SetRow(bar, 4);
         root.Children.Add(bar);
-        _ = fileToolboxOn; // nothing in File Toolbox takes videos yet
 
         var border = new Border { Child = root };
         border.SetResourceReference(Border.BackgroundProperty, "Brush.Surface");

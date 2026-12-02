@@ -93,6 +93,7 @@ public class WheelModelTests
         Assert.DoesNotContain(rings[1].Segments, s => s.ActionId == CapabilityMap.Ids.Compress);
         Assert.True(rings[1].Segments.Single(s => s.ActionId == CapabilityMap.Ids.PdfDark).Enabled);
         var image = WheelModels.Build([new ProbedFile(@"C:\a.png", FileKind.Png, 2048, null)], new AppSettings())[1];
+        Assert.True(image.Segments.Single(s => s.ActionId == CapabilityMap.Ids.Compress).Enabled);
         Assert.Equal(CapabilityMap.Ids.Metadata, image.Segments[1].ActionId);
         Assert.Equal(CapabilityMap.Ids.Background, image.Segments[4].ActionId);
         Assert.Equal(CapabilityMap.Ids.OcrImageText, image.Segments[7].ActionId);

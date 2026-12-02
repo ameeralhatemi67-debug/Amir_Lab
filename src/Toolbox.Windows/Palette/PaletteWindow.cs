@@ -209,6 +209,8 @@ internal sealed class PaletteWindow : GlassWindow
     private static string Synonyms(string id) => id switch
     {
         CapabilityMap.Ids.Compress => "shrink smaller reduce size email upload limit",
+        CapabilityMap.Ids.Resize => "scale dimensions width height pixels upscale downscale compress shrink smaller",
+        CapabilityMap.Ids.ResizeFile => "compress bytes kilobyte megabyte limit smaller pdf word powerpoint text video zip",
         CapabilityMap.Ids.Background => "frame border padding shadow gradient post slide",
         CapabilityMap.Ids.Crop => "trim cut aspect square rotate",
         CapabilityMap.Ids.Metadata => "exif gps location privacy strip clean",

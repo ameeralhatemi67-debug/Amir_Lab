@@ -118,7 +118,9 @@ internal sealed class VideoPanel : Window
     public void SetArea(PixelRect area)
     {
         _area = area;
-        _info.Text = $"{area.Width & ~1:N0} × {area.Height & ~1:N0} px · {_settings().VideoFps} fps";
+        var settings = _settings();
+        var (width, height) = CaptureQuality.Size(area.Width & ~1, area.Height & ~1, settings.VideoWidthPercent, settings.VideoHeightPercent, video: true);
+        _info.Text = $"{width:N0} × {height:N0} px · {settings.VideoFps} fps";
     }
 
     public void SetStatus(string text) => _status.Text = text;
@@ -193,6 +195,7 @@ internal sealed class VideoPanel : Window
 
         // How.
         var s = _settings();
+        stack.Children.Add(Option(Lang.T("Output", "الإخراج"), CaptureQuality.Picker(_settings, edit => { _save(edit); RefreshInfo(); }, video: true)));
         stack.Children.Add(Option(Lang.T("Frames a second", "إطارات في الثانية"), SettingsPage.Choice(["30", "60"], s.VideoFps == 60 ? "60" : "30", v => { _save(x => x.VideoFps = v == "60" ? 60 : 30); RefreshInfo(); })));
         stack.Children.Add(Option(Lang.T("Show the pointer", "إظهار المؤشر"), SettingsPage.Switch(s.VideoCursor, on => _save(x => x.VideoCursor = on))));
         stack.Children.Add(Option(Lang.T("Show clicks", "إظهار النقرات"), SettingsPage.Switch(s.VideoClicks, on => _save(x => x.VideoClicks = on))));

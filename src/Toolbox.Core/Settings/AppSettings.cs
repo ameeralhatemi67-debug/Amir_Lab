@@ -132,6 +132,11 @@ public sealed class LongshotSettings
     /// <summary>"png" or "jpg".</summary>
     public string Format { get; set; } = "png";
 
+    public int ImageWidthPercent { get; set; } = 100;
+    /// <summary>Zero scales the full stitched height in proportion to the width.</summary>
+    public int ImageHeightPercent { get; set; }
+    public int ImageJpegQuality { get; set; } = 92;
+
     /// <summary>Seconds to wait for the delayed-capture shortcut.</summary>
     public int DelaySeconds { get; set; } = 3;
 
@@ -139,6 +144,11 @@ public sealed class LongshotSettings
 
     /// <summary>Frames a second of a recording: 30 or 60.</summary>
     public int VideoFps { get; set; } = 30;
+
+    public int VideoWidthPercent { get; set; } = 100;
+    /// <summary>Zero scales the frame height in proportion to the width.</summary>
+    public int VideoHeightPercent { get; set; }
+    public int VideoBitratePercent { get; set; } = 100;
 
     /// <summary>Draw the pointer into recordings.</summary>
     public bool VideoCursor { get; set; } = true;

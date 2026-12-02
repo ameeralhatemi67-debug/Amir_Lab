@@ -648,7 +648,7 @@ internal sealed class CapturePanel : Window
     private DateTime _lastBackdrop;
     private bool _finishReady;
 
-    public CapturePanel(string? shortcut = null)
+    public CapturePanel(string? shortcut = null, Button? quality = null)
     {
         Title = "Longshot";
         WindowStyle = WindowStyle.None;
@@ -683,7 +683,7 @@ internal sealed class CapturePanel : Window
         System.Windows.Automation.AutomationProperties.SetName(CloseButton, Lang.T("Cancel", "إلغاء"));
         _keysHint.Text = Lang.T("Esc stops Auto and Follow", "Esc يوقف التلقائي والتتبّع")
             + (shortcut is { Length: > 0 } ? Lang.T($". {shortcut} again saves.", $". ⁦{shortcut}⁩ مرة أخرى للحفظ.") : ".");
-        Content = Build();
+        Content = Build(quality);
 
         _keepUp.Tick += (_, _) => KeepUp();
         LocationChanged += (_, _) =>
@@ -787,7 +787,7 @@ internal sealed class CapturePanel : Window
         if (status is not null) _status.Text = status;
     }
 
-    private UIElement Build()
+    private UIElement Build(Button? quality)
     {
         var dark = ThemeResources.Lap.IsDark;
         var root = new Grid();
@@ -892,8 +892,17 @@ internal sealed class CapturePanel : Window
         _status.Style = SettingsPage.Res("Lap.Help");
         _status.Text = Lang.T("Getting ready…", "جارٍ التجهيز…");
         stats.Children.Add(_status);
-        DockPanel.SetDock(stats, Dock.Bottom);
-        dock.Children.Add(stats);
+        var details = new DockPanel();
+        if (quality is not null)
+        {
+            quality.VerticalAlignment = VerticalAlignment.Top;
+            quality.Margin = new Thickness(8, 0, 0, 0);
+            DockPanel.SetDock(quality, Dock.Right);
+            details.Children.Add(quality);
+        }
+        details.Children.Add(stats);
+        DockPanel.SetDock(details, Dock.Bottom);
+        dock.Children.Add(details);
 
         // The live preview: the whole long image, newest part at the bottom.
         _seam.SetResourceReference(Border.BorderBrushProperty, "Brush.Accent");

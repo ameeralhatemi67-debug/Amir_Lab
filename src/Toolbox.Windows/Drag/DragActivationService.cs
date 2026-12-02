@@ -204,6 +204,7 @@ internal sealed class DragActivationService : IDisposable
         var (primary, secondary) = WheelModels.IdleText(_payload);
         menu.SetIdleText(primary, secondary);
         menu.SetShare(ShareService.WheelModel(paths.Length));
+        menu.SetQuickResize(WheelModels.QuickResize(_payload));
         menu.SetHub(WheelModels.Preview(paths.Length));
         menu.SetRing(_rings[0], 0, _rings.Count, animate: false);
         CaptureBackdrop();

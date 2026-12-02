@@ -46,7 +46,7 @@ public partial class HomeWindowTests
         Save(snapshots, pillStage, 340, 80, $"longshot-video-pill-{theme}");
         pill.Close();
 
-        var result = new VideoResultWindow(new RecordingResult(@"C:\Users\You\Videos\Screen Recordings\Longshot video 2026-11-13 214512.mp4", 1280, 720, TimeSpan.FromSeconds(12.4), 372, 0), () => { }, fileToolboxOn: true);
+        var result = new VideoResultWindow(new RecordingResult(@"C:\Users\You\Videos\Screen Recordings\Longshot video 2026-11-13 214512.mp4", 1280, 720, TimeSpan.FromSeconds(12.4), 372, 0), () => { });
         Assert.Contains("1,280 × 720 px", result.SubText);
         Assert.Contains("0:12", result.SubText);
         // The frame strip, as it would be read from the video: a few made-up frames.

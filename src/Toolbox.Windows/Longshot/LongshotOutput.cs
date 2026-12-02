@@ -19,6 +19,14 @@ internal static class LongshotOutput
         return bitmap;
     }
 
+    internal static BitmapSource Resize(BitmapSource bitmap, int width, int height)
+    {
+        if (width == bitmap.PixelWidth && height == bitmap.PixelHeight) return bitmap;
+        var scaled = new TransformedBitmap(bitmap, new ScaleTransform((double)width / bitmap.PixelWidth, (double)height / bitmap.PixelHeight));
+        scaled.Freeze();
+        return scaled;
+    }
+
     /// <summary>A free name like "Longshot 2026-11-08 143012.png" (a number is added if it exists).</summary>
     public static string NewPath(string folder, string format, DateTime when)
     {
@@ -30,18 +38,18 @@ internal static class LongshotOutput
     }
 
     /// <summary>Encodes to a temporary file next to the target, then renames it, so a half-written file never appears.</summary>
-    public static void Save(BitmapSource bitmap, string path)
+    public static void Save(BitmapSource bitmap, string path, int jpegQuality = 92, bool overwrite = false)
     {
         Directory.CreateDirectory(IOPath.GetDirectoryName(path)!);
         BitmapEncoder encoder = IOPath.GetExtension(path).ToLowerInvariant() is ".jpg" or ".jpeg"
-            ? new JpegBitmapEncoder { QualityLevel = 92 }
+            ? new JpegBitmapEncoder { QualityLevel = Math.Clamp(jpegQuality, 1, 100) }
             : new PngBitmapEncoder();
         encoder.Frames.Add(BitmapFrame.Create(bitmap));
-        var temp = path + ".ftb-tmp";
+        var temp = path + "." + Guid.NewGuid().ToString("N") + ".ftb-tmp";
         try
         {
             using (var file = File.Create(temp)) encoder.Save(file);
-            File.Move(temp, path, overwrite: false);
+            File.Move(temp, path, overwrite);
         }
         finally
         {

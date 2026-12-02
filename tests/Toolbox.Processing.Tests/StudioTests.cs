@@ -17,6 +17,37 @@ public sealed class StudioTests : IDisposable
     private static EditDocument Doc(string path) => new() { SourcePath = path };
 
     [Fact]
+    public void Reduced_pdf_keeps_all_pages_and_searchable_text()
+    {
+        var input = _ws.Pdf("document.pdf", 3);
+        var output = _ws.PathOf("resized.pdf");
+        Assert.True(Files.FileReduction.TryReduce(FileProbe.Probe(input), 1024, output));
+        using var before = Pdf.PdfDocument.Open(input);
+        using var after = Pdf.PdfDocument.Open(output);
+        Assert.Equal(before.PageCount, after.PageCount);
+        for (int i = 1; i <= before.PageCount; i++)
+            Assert.Equal(before.GetText(i), after.GetText(i));
+    }
+
+    [Theory]
+    [InlineData(101, null, 101, 51)]
+    [InlineData(null, 305, 610, 305)]
+    [InlineData(583, 125, 583, 125)]
+    [InlineData(1, 1, 1, 1)]
+    public void Resize_exports_expected_dimensions(int? width, int? height, int expectedWidth, int expectedHeight)
+    {
+        var path = _ws.Png("resize.png", 400, 200);
+        using var source = StudioSource.Open(path);
+        var doc = Doc(path) with { Export = new ExportSettings { Width = width, Height = height } };
+        var output = System.IO.Path.ChangeExtension(path, ".scaled.png");
+        Assert.Equal((expectedWidth, expectedHeight), StudioRenderer.FinalSize(doc, source));
+        StudioExporter.Export(doc, source, FileKind.Png, output, CancellationToken.None);
+        using var saved = Image.NewFromFile(output);
+        Assert.Equal((expectedWidth, expectedHeight), (saved.Width, saved.Height));
+        Assert.Equal((400, 200), (source.Width, source.Height));
+    }
+
+    [Fact]
     public void Crop_keeps_exactly_the_selected_pixels()
     {
         var src = _ws.Png("grad.png", 400, 200);

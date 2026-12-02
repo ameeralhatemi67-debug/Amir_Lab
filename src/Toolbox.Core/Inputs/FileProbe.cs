@@ -66,6 +66,8 @@ public static class FileProbe
 
         var isoBrand = IsoBmffKind(head);
         if (isoBrand != FileKind.Unknown) return isoBrand;
+        if (head.Length >= 16 && head.Slice(4, 4).SequenceEqual("ftyp"u8) && ext is ".mp4" or ".m4v")
+            return FileKind.Mp4;
 
         // PDF headers may be preceded by junk bytes; the spec allows the header within the first 1024 bytes.
         if (head.IndexOf("%PDF-"u8) >= 0) return FileKind.Pdf;

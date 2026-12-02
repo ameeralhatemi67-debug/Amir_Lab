@@ -60,6 +60,28 @@ public sealed class VideoRecorderTests : IDisposable
         Assert.True(Math.Abs(p.R - r) < 60 && Math.Abs(p.G - g) < 60 && Math.Abs(p.B - b) < 60, $"{what}: expected about ({r}, {g}, {b}), got ({p.R}, {p.G}, {p.B})");
 
     [Fact]
+    public async Task Quality_scales_actual_recorded_pixels()
+    {
+        var path = Path.Combine(_dir, "scaled.mp4");
+        using var recorder = new ScreenRecorder(new Frames(320, 240), path,
+            new RecordingOptions(Fps: 20, WidthPercent: 50, HeightPercent: 75, BitratePercent: 50));
+        await recorder.StartAsync();
+        await Task.Delay(650);
+        var result = await recorder.StopAsync();
+        Assert.Equal((160, 180), (result.Width, result.Height));
+        var frame = await VideoFiles.FrameAsync(path, TimeSpan.FromMilliseconds(250));
+        Assert.Equal((160, 180), (frame.PixelWidth, frame.PixelHeight));
+        Near(Pixel(frame, 0.5, 0.2), 255, 0, 0, "top is still red");
+        Near(Pixel(frame, 0.5, 0.8), 0, 255, 0, "bottom is still green");
+
+        var copy = Path.Combine(_dir, "upscaled.mp4");
+        await VideoFiles.ResizeAsync(path, await VideoFiles.DescribeAsync(path), 320, 360, 175, copy);
+        var resized = await VideoFiles.FrameAsync(copy, TimeSpan.FromMilliseconds(250));
+        Assert.Equal((320, 360), (resized.PixelWidth, resized.PixelHeight));
+        Assert.Equal(Toolbox.Core.Inputs.FileKind.Mp4, Toolbox.Core.Inputs.FileProbe.Probe(copy).Kind);
+    }
+
+    [Fact]
     public async Task Records_upright_in_time_then_trims_and_makes_a_gif()
     {
         var path = Path.Combine(_dir, "test.mp4");

@@ -1,10 +1,12 @@
 using Toolbox.Core;
 using Toolbox.Core.Actions;
 using Toolbox.Core.Diagnostics;
+using Toolbox.Core.Inputs;
 using Toolbox.Core.Recipes;
 using Toolbox.Processing.Recipes;
 using Toolbox.Processing.Studio;
 using Toolbox.Windows.Interop;
+using Toolbox.Windows.Longshot.Video;
 using Toolbox.Windows.Shell;
 using Ids = Toolbox.Core.Actions.CapabilityMap.Ids;
 
@@ -29,7 +31,26 @@ internal sealed class StudioLauncher : IEditorLauncher
     {
         var entry = EntryFor(action.Id)!;
         if (paths.Count == 0) return;
+        FileKind? resizeKind = null;
+        if (entry.Resize)
+        {
+            var accepted = FileProbe.ProbeAll(paths).Where(file => CapabilityMap.Evaluate(action, [file]).IsEnabled).ToList();
+            if (accepted.Count == 0)
+            {
+                _dispatcher.Notice(entry.Title, "Pick an image, PDF or MP4 video to resize.", anchor, warning: true);
+                return;
+            }
+            paths = accepted.Select(file => file.Path).ToList();
+            resizeKind = accepted[0].Kind;
+        }
         var path = First(paths, entry.Title, anchor);
+        if (resizeKind == FileKind.Mp4)
+        {
+            var window = new VideoResizeWindow(path, anchor);
+            window.Show();
+            Foreground.Activate(window);
+            return;
+        }
         var settings = App.Host.Settings.Current;
         Show(entry, path, anchor, [], source => new EditDocument
         {
@@ -122,6 +143,7 @@ internal sealed class StudioLauncher : IEditorLauncher
         Ids.Annotate => new StudioEntry(StudioStep.Annotate, "Annotate", AllSteps),
         Ids.Redact => new StudioEntry(StudioStep.Redact, "Blur & hide", AllSteps),
         Ids.Compress => new StudioEntry(StudioStep.Export, "Compress", [StudioStep.Export], " Compressed"),
+        Ids.Resize => new StudioEntry(StudioStep.Export, "Resize", [StudioStep.Export], " Resized") { Resize = true },
         _ => null,
     };
 }

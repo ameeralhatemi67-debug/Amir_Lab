@@ -16,6 +16,7 @@ public enum FileKind
     Svg,
     Docx,
     Text,
+    Mp4,
 }
 
 public static class FileKinds
@@ -46,6 +47,7 @@ public static class FileKinds
         FileKind.Svg => ".svg",
         FileKind.Docx => ".docx",
         FileKind.Text => ".txt",
+        FileKind.Mp4 => ".mp4",
         _ => "",
     };
 

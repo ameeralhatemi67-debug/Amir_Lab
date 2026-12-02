@@ -170,6 +170,7 @@ internal sealed partial class ViewerWindow
         bar.Children.Add(IconButton("zoom-in", Lang.T("Zoom in (Ctrl +)", "تكبير (Ctrl +)"), () => _active?.ZoomBy(1.2)));
         bar.Children.Add(IconButton("fit-width", Lang.T("Fit width (Ctrl 0)", "ملاءمة العرض (Ctrl 0)"), () => _active?.FitWidth()));
         bar.Children.Add(IconButton("fit-page", Lang.T("Fit page (Ctrl 9)", "ملاءمة الصفحة (Ctrl 9)"), () => _active?.FitPage()));
+        bar.Children.Add(IconButton("resize", Lang.T("Resize a PDF page as an image", "تغيير حجم صفحة PDF كصورة"), OpenResize));
         bar.Children.Add(IconButton("rotate-left", Lang.T("Turn the view left", "تدوير العرض لليسار"), () => _active?.Turn(-1)));
         bar.Children.Add(IconButton("rotate", Lang.T("Turn the view right", "تدوير العرض لليمين"), () => _active?.Turn(1)));
         var theme = IconButton("theme", Lang.T("Page colours: light, sepia, grey, dark, night or your own shade", "ألوان الصفحة: فاتح، بني، رمادي، داكن، ليلي أو درجتك"), () => { });

@@ -116,6 +116,7 @@ public static class StudioRenderer
             var (cw, ch) = CanvasSize(w, h, doc.Background, 1);
             (w, h) = (cw, ch);
         }
+        if (doc.Export.HasResize()) return doc.Export.ResizeDimensions(w, h);
         if (doc.Export.MaxEdge is { } max && Math.Max(w, h) > max)
         {
             double s = (double)max / Math.Max(w, h);

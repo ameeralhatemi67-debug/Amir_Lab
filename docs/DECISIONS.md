@@ -8,6 +8,7 @@ Product direction lives in [`sead_idea.md`](../sead_idea.md) (the seed). This fi
 - **Pacing (20 Oct 2026):** build M0–M8 straight through, committing per milestone. The automated drag harness may drive the real mouse and keyboard without warning first.
 - Real Arabic/English scans for the OCR evaluation will come from the owner later. Until then, OCR is measured on a generated corpus ([OCR_EVALUATION.md](OCR_EVALUATION.md)).
 - **Amir Lap (8 Nov 2026):** the app becomes **Amir Lap**, a PowerToys-style home for several tools, and File Toolbox becomes tool #1 inside it. One tray app and one window with a sidebar (Dashboard, one page per tool, General). Every tool has an on/off switch, its own global shortcuts and its own settings. Tool #2 is **Longshot** (scrolling "extend downward" screenshots), to be rewritten in C# from the working Python prototype in `tools/LongshotPrototype`. Work is phased: 1. the shell (this entry), 2. Longshot, 3. packaging, measurements and docs. See [Amir Lap shell](#amir-lap-shell-phase-1--8-nov-2026).
+- **Imp Lab (3 Dec 2026):** the app will be renamed **Imp Lab** (the Lab holds the tools; each tool has its own features), joining Imp Studio and Imp Majlis. **Visible names first:** window, tray, Start Menu, Installed apps, installer and welcome. `AmirLap.exe`, the data folder, the `Run` value, the mutex/pipe and the `AMIRLAP_*` test variables stay until a later step; internal `Toolbox.*` names stay, as in the 8 Nov rename.
 
 ## Stack
 

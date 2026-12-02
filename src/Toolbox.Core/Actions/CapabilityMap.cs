@@ -32,6 +32,8 @@ public static class CapabilityMap
         public const string ImagesToDocx = "image.to-docx";
 
         public const string Compress = "tool.compress";
+        public const string Resize = "tool.resize";
+        public const string ResizeFile = "tool.resize-file";
         public const string Metadata = "tool.metadata";
         public const string Edit = "tool.edit";
         public const string Annotate = "tool.annotate";
@@ -109,6 +111,11 @@ public static class CapabilityMap
     /// <summary>Evaluates an action against the given inputs, explaining why it is unavailable when it is.</summary>
     public static Applicability Evaluate(ActionDefinition action, IReadOnlyList<ProbedFile> files)
     {
+        if (action.Id == Ids.ResizeFile)
+        {
+            int readable = files.Count(f => File.Exists(f.Path));
+            return new Applicability(action, readable, files.Count, readable == 0 ? "Add a file first" : null);
+        }
         if (action.RequiresFeature is { } feature && !RuntimeFeatures.IsAvailable(feature))
             return new Applicability(action, 0, files.Count, RuntimeFeatures.Describe(feature));
 
@@ -271,6 +278,12 @@ public static class CapabilityMap
         list.Add(Tool(Ids.Compress, "Compress", "Compress image", "compress", " Compressed",
             "A smaller copy using lossless optimisation, a chosen quality, or a target file size. The result reports whether the target was met.", lossy: true,
             limitations: ["PDF compression is not available yet."]));
+        list.Add(Tool(Ids.ResizeFile, "Resize", "Resize file", "resize", " Resized",
+            "Make a new copy under a file size limit where possible. Supports batch resizing and optional ZIP compression.", lossy: true,
+            inputs: new HashSet<FileKind>(Enum.GetValues<FileKind>())));
+        list.Add(Tool(Ids.Resize, "Dimensions", "Resize image, video or PDF page", "resize", " Resized",
+            "Set dimensions for an image or MP4, or fit an image to a target file size. Leave either dimension blank to keep the proportions.", lossy: true,
+            inputs: new HashSet<FileKind>(ImageInputs) { FileKind.Pdf, FileKind.Mp4 }, limitations: [pdfPageNote]));
         list.Add(Tool(Ids.Metadata, "Metadata", "Inspect or remove metadata", "tag", " Clean",
             "Shows EXIF, GPS, XMP, IPTC and colour-profile data (for PDFs: the document information) and saves a copy without the categories you remove. Visible content is not changed.", lossy: false,
             inputs: WithPdf(ImageInputs),

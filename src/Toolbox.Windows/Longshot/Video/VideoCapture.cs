@@ -334,7 +334,8 @@ internal sealed class VideoCapture
         {
             var grabber = GrabberOverride?.Invoke(area) ?? new RegionGrabber(area, settings.VideoCursor, settings.VideoClicks, scale);
             string path = VideoFiles.NewPath(folder, DateTime.Now);
-            _recorder = new ScreenRecorder(grabber, path, new RecordingOptions(settings.VideoFps == 60 ? 60 : 30, settings.VideoCursor, settings.VideoClicks));
+            _recorder = new ScreenRecorder(grabber, path, new RecordingOptions(settings.VideoFps == 60 ? 60 : 30, settings.VideoCursor, settings.VideoClicks,
+                settings.VideoWidthPercent, settings.VideoHeightPercent, settings.VideoBitratePercent));
             _recorder.Failed += message => _ui.BeginInvoke(() => OnEncoderFailed(message));
             await _recorder.StartAsync();
         }
@@ -403,7 +404,7 @@ internal sealed class VideoCapture
         if (FinishedOverride is { } finished) finished(result);
         else
         {
-            var window = new VideoResultWindow(result, () => _tool.RecordVideo(), App.IsToolEnabled(FileToolboxTool.ToolId));
+            var window = new VideoResultWindow(result, () => _tool.RecordVideo());
             window.Show();
             Foreground.Activate(window);
         }

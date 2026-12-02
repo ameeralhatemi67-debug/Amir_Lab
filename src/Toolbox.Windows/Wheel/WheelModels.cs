@@ -88,4 +88,12 @@ internal static class WheelModels
         fileCount == 1 ? Lang.T("Edit in one click", "التعديل بنقرة") : Lang.T($"{fileCount} files", $"{fileCount} ملفات"));
 
     public const string PreviewActionId = "view.preview";
+
+    public static WheelSegmentModel QuickResize(IReadOnlyList<ProbedFile> files)
+    {
+        var action = CapabilityMap.Get(CapabilityMap.Ids.ResizeFile);
+        var verdict = CapabilityMap.Evaluate(action, files);
+        return new WheelSegmentModel(action.Id, Lang.T("Resize", "الحجم"), Lang.T("Resize file", "تغيير حجم الملف"), action.Icon,
+            verdict.IsEnabled, Lang.T("Save a smaller copy", "حفظ نسخة أصغر"));
+    }
 }

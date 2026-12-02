@@ -23,7 +23,7 @@ public class FileProbeTests
     }
 
     [Fact]
-    public void Distinguishes_avif_from_heic_by_brand()
+    public void Distinguishes_avif_heic_and_mp4()
     {
         static byte[] Ftyp(string major, params string[] compatible)
         {
@@ -38,7 +38,8 @@ public class FileProbeTests
         Assert.Equal(FileKind.Avif, FileProbe.Sniff(Ftyp("avif", "mif1", "miaf"), ".avif"));
         Assert.Equal(FileKind.Avif, FileProbe.Sniff(Ftyp("mif1", "avif"), ".heic"));
         Assert.Equal(FileKind.Heic, FileProbe.Sniff(Ftyp("heic", "mif1"), ".heic"));
-        Assert.Equal(FileKind.Unknown, FileProbe.Sniff(Ftyp("isom", "mp41"), ".mp4"));
+        Assert.Equal(FileKind.Mp4, FileProbe.Sniff(Ftyp("isom", "mp41"), ".mp4"));
+        Assert.Equal(FileKind.Unknown, FileProbe.Sniff("not a video"u8, ".mp4"));
     }
 
     [Fact]

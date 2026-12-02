@@ -558,10 +558,13 @@ public partial class HomeWindowTests
         var (primary, secondary) = Wheel.WheelModels.IdleText(payload);
         menu.SetIdleText(primary, secondary);
         menu.SetShare(new Wheel.WheelSegmentModel(Shell.ShareService.ActionId, "Share", "Quick Share", "lap-share", true, "Send to a nearby phone or PC"));
+        menu.SetQuickResize(new Wheel.WheelSegmentModel(Core.Actions.CapabilityMap.Ids.ResizeFile, "Resize", "Resize file", "resize", true, "Save a smaller copy"));
         menu.SetRing(rings[0], 0, rings.Count, animate: false);
 
         Assert.Equal(Wheel.RadialMenu.ShareHit, menu.HitTest(menu.ShareCenter));
         Assert.Equal(Shell.ShareService.ActionId, menu.SegmentAt(Wheel.RadialMenu.ShareHit)?.ActionId);
+        Assert.Equal(Wheel.RadialMenu.ResizeHit, menu.HitTest(menu.ResizeCenter));
+        Assert.Equal(Core.Actions.CapabilityMap.Ids.ResizeFile, menu.SegmentAt(Wheel.RadialMenu.ResizeHit)?.ActionId);
         Assert.Equal(Wheel.RadialMenu.CenterHit, menu.HitTest(new Point(menu.Center, menu.Center)));
         for (int i = 0; i < menu.SegmentCount; i++) Assert.Equal(i, menu.HitTest(menu.SegmentCenter(i)));
         Assert.Equal(Wheel.RadialMenu.OutsideHit, menu.HitTest(new Point(menu.Center, -40)));
@@ -646,7 +649,9 @@ public partial class HomeWindowTests
             ? new LinearGradientBrush(Color.FromRgb(0x10, 0x16, 0x2C), Color.FromRgb(0x24, 0x10, 0x22), 30)
             : new LinearGradientBrush(Color.FromRgb(0xD6, 0xE0, 0xF6), Color.FromRgb(0xF4, 0xE4, 0xEC), 30);
 
-        var panel = new CapturePanel("Alt+Shift+S");
+        var qualitySettings = new Core.Settings.LongshotSettings();
+        var quality = CaptureQuality.Picker(() => qualitySettings, change => change(qualitySettings), video: false);
+        var panel = new CapturePanel("Alt+Shift+S", quality);
         panel.SetTarget(TargetKind.ScrollArea);
         var panelContent = (FrameworkElement)panel.Content;
         panel.Content = null;
@@ -657,6 +662,7 @@ public partial class HomeWindowTests
         CapturePanel.SetButton(panel.Auto, "lap-stop", lang == "ar" ? "إيقاف" : "Stop");
         Layout(panelFrame, 344, 700);
         Assert.True(panelContent.ActualHeight > 540, "the panel should lay out its preview and buttons");
+        Assert.True(quality.ActualWidth > 0 && quality.ActualHeight > 0);
         Assert.Equal(TargetKind.ScrollArea, panel.ShownTarget);
         Save(snapshots, panelFrame, 344, 700, $"longshot-panel-{theme}-{lang}");
 

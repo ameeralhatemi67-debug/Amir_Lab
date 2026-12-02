@@ -32,6 +32,7 @@ internal sealed class RadialMenu : Canvas
     public const int CenterHit = -1;
     public const int OutsideHit = -2;
     public const int ShareHit = -3;
+    public const int ResizeHit = -4;
 
     private const double OuterPadding = 10;
     private const double TileGap = 5;
@@ -41,7 +42,6 @@ internal sealed class RadialMenu : Canvas
     private const double BubbleAngle = 3 * Math.PI / 4; // bottom-right, in the corner of the window
 
     private readonly Canvas _backdrop = new() { IsHitTestVisible = false };
-    private readonly Canvas _bubbleBackdrop = new() { IsHitTestVisible = false };
     private readonly Canvas _base = new() { IsHitTestVisible = false };
     private readonly Path _glow = new() { IsHitTestVisible = false, Opacity = 0 };
     private readonly Canvas _segmentLayer = new();
@@ -54,17 +54,24 @@ internal sealed class RadialMenu : Canvas
     private readonly TextBlock _pillPrimary = new();
     private readonly TextBlock _pillSecondary = new();
     private readonly StackPanel _dots = new() { Orientation = Orientation.Horizontal, IsHitTestVisible = false };
-    private readonly Grid _bubble = new() { IsHitTestVisible = false };
-    private readonly Ellipse _bubbleLight = new() { Opacity = 0 };
-    private readonly TextBlock _bubbleLabel = new();
-    private readonly Path _bubbleIcon = new();
-    private readonly ScaleTransform _bubbleScale = new(1, 1);
+    private sealed class Bubble
+    {
+        public readonly Canvas Backdrop = new() { IsHitTestVisible = false };
+        public readonly Grid Body = new() { IsHitTestVisible = false };
+        public readonly Ellipse Light = new() { Opacity = 0 };
+        public readonly TextBlock Label = new();
+        public readonly Path Icon = new();
+        public readonly ScaleTransform Scale = new(1, 1);
+        public WheelSegmentModel? Model;
+    }
+
+    private readonly Bubble _share = new();
+    private readonly Bubble _resize = new();
     private readonly List<SegmentVisual> _segments = [];
 
     private Palette _palette = Palette.Current();
     private Glass _glass = Glass.For(Palette.Current());
     private WheelRingModel? _ring;
-    private WheelSegmentModel? _share;
     private int _hover = OutsideHit;
     private bool _reducedMotion;
     private string _idlePrimary = "";
@@ -85,18 +92,26 @@ internal sealed class RadialMenu : Canvas
         // The glow lights the glass around a lit tile, but never the desktop outside the wheel.
         var glowLayer = new Canvas { IsHitTestVisible = false };
         glowLayer.Children.Add(_glow);
-        glowLayer.Clip = Geometry.Combine(
-            new EllipseGeometry(new Point(Center, Center), OuterRadius - 0.5, OuterRadius - 0.5),
-            new EllipseGeometry(ShareCenter, BubbleRadius, BubbleRadius),
-            GeometryCombineMode.Union, null);
+        glowLayer.Clip = new GeometryGroup
+        {
+            FillRule = FillRule.Nonzero,
+            Children =
+            {
+                new EllipseGeometry(new Point(Center, Center), OuterRadius - 0.5, OuterRadius - 0.5),
+                new EllipseGeometry(ShareCenter, BubbleRadius, BubbleRadius),
+                new EllipseGeometry(ResizeCenter, BubbleRadius, BubbleRadius),
+            },
+        };
         Children.Add(_backdrop); // the blurred screen sits under the glass
         Children.Add(_base);
         Children.Add(glowLayer);
         Children.Add(_segmentLayer);
         Children.Add(_hub);
         Children.Add(_dots);
-        Children.Add(_bubbleBackdrop);
-        Children.Add(_bubble);
+        Children.Add(_share.Backdrop);
+        Children.Add(_resize.Backdrop);
+        Children.Add(_share.Body);
+        Children.Add(_resize.Body);
         Children.Add(_fx);
 
         _pillPrimary.FontSize = 13;
@@ -122,6 +137,7 @@ internal sealed class RadialMenu : Canvas
 
     /// <summary>Centre of the Share bubble (in this control's coordinates).</summary>
     public Point ShareCenter => Polar(BubbleAngle, OuterRadius + OuterPadding + BubbleRadius + 6);
+    public Point ResizeCenter => Polar(2 * Math.PI - BubbleAngle, OuterRadius + OuterPadding + BubbleRadius + 6);
 
     public void ApplyPalette(Palette palette)
     {
@@ -129,7 +145,8 @@ internal sealed class RadialMenu : Canvas
         _glass = Glass.For(palette);
         BuildBase();
         BuildHub();
-        BuildBubble();
+        BuildBubble(_share, ShareCenter, "lap-share");
+        BuildBubble(_resize, ResizeCenter, "resize");
         _glow.Fill = new SolidColorBrush(palette.Accent);
         if (_ring is not null) BuildSegments(_ring, animate: false);
         BuildDots();
@@ -146,18 +163,25 @@ internal sealed class RadialMenu : Canvas
     public void SetBackdrop(BitmapSource? picture, Rect where)
     {
         _backdrop.Children.Clear();
-        _bubbleBackdrop.Children.Clear();
+        _share.Backdrop.Children.Clear();
+        _resize.Backdrop.Children.Clear();
         if (picture is null) return;
         _backdrop.Clip = new EllipseGeometry(new Point(Center, Center), OuterRadius - 0.5, OuterRadius - 0.5);
         _backdrop.Children.Add(Frosted(picture, where, lens: 1.06, new Point(Center, Center)));
         _backdrop.Children.Add(new Ellipse { Width = OuterRadius * 2, Height = OuterRadius * 2, Fill = _glass.BackdropTint }.At(Center - OuterRadius, Center - OuterRadius));
-        var at = ShareCenter;
-        _bubbleBackdrop.Clip = new EllipseGeometry(at, BubbleRadius - 0.5, BubbleRadius - 0.5);
-        _bubbleBackdrop.Children.Add(Frosted(picture, where, lens: 1.0, at));
-        _bubbleBackdrop.Width = Diameter; // a size, so the origin below is where the bubble is
-        _bubbleBackdrop.Height = Diameter;
-        _bubbleBackdrop.RenderTransform = _bubbleScale;
-        _bubbleBackdrop.RenderTransformOrigin = new Point(at.X / Diameter, at.Y / Diameter);
+        FrostBubble(_share, ShareCenter);
+        FrostBubble(_resize, ResizeCenter);
+
+        void FrostBubble(Bubble bubble, Point at)
+        {
+            if (bubble.Model is null) return;
+            bubble.Backdrop.Clip = new EllipseGeometry(at, BubbleRadius - 0.5, BubbleRadius - 0.5);
+            bubble.Backdrop.Children.Add(Frosted(picture, where, lens: 1.0, at));
+            bubble.Backdrop.Width = Diameter;
+            bubble.Backdrop.Height = Diameter;
+            bubble.Backdrop.RenderTransform = bubble.Scale;
+            bubble.Backdrop.RenderTransformOrigin = new Point(at.X / Diameter, at.Y / Diameter);
+        }
     }
 
     private static Image Frosted(BitmapSource picture, Rect where, double lens, Point lensCenter)
@@ -212,11 +236,15 @@ internal sealed class RadialMenu : Canvas
     }
 
     /// <summary>The Share bubble's action (null hides it).</summary>
-    public void SetShare(WheelSegmentModel? share)
+    public void SetShare(WheelSegmentModel? share) => SetBubble(_share, share);
+
+    public void SetQuickResize(WheelSegmentModel? resize) => SetBubble(_resize, resize);
+
+    private static void SetBubble(Bubble bubble, WheelSegmentModel? model)
     {
-        _share = share;
-        _bubble.Visibility = share is null ? Visibility.Collapsed : Visibility.Visible;
-        if (share is not null) _bubbleLabel.Text = share.Label.ToUpperInvariant();
+        bubble.Model = model;
+        bubble.Body.Visibility = bubble.Backdrop.Visibility = model is null ? Visibility.Collapsed : Visibility.Visible;
+        if (model is not null) bubble.Label.Text = model.Label.ToUpperInvariant();
     }
 
     public void SetRing(WheelRingModel ring, int ringIndex, int ringCount, bool animate)
@@ -224,7 +252,8 @@ internal sealed class RadialMenu : Canvas
         _ring = ring;
         _ringIndex = ringIndex;
         _ringCount = ringCount;
-        if (_hover == ShareHit) LightBubble(false);
+        if (_hover == ShareHit) LightBubble(_share, ShareCenter, false);
+        if (_hover == ResizeHit) LightBubble(_resize, ResizeCenter, false);
         _hover = OutsideHit;
         Animate(_glow, OpacityProperty, 0, 120);
         BuildSegments(ring, animate);
@@ -235,7 +264,8 @@ internal sealed class RadialMenu : Canvas
     /// <summary>Returns the segment index under a point, <see cref="CenterHit"/>, <see cref="ShareHit"/> or <see cref="OutsideHit"/>.</summary>
     public int HitTest(Point p)
     {
-        if (_share is not null && (p - ShareCenter).Length <= BubbleRadius + 4) return ShareHit;
+        if (_share.Model is not null && (p - ShareCenter).Length <= BubbleRadius + 4) return ShareHit;
+        if (_resize.Model is not null && (p - ResizeCenter).Length <= BubbleRadius + 4) return ResizeHit;
         double dx = p.X - Center, dy = p.Y - Center;
         double dist = Math.Sqrt(dx * dx + dy * dy);
         if (dist <= InnerRadius) return CenterHit;
@@ -249,7 +279,8 @@ internal sealed class RadialMenu : Canvas
     }
 
     public WheelSegmentModel? SegmentAt(int index) =>
-        index == ShareHit ? _share
+        index == ShareHit ? _share.Model
+        : index == ResizeHit ? _resize.Model
         : index == CenterHit ? (_hubArmed ? _hubModel : null)
         : _ring is not null && index >= 0 && index < _ring.Segments.Count ? _ring.Segments[index] : null;
 
@@ -257,6 +288,7 @@ internal sealed class RadialMenu : Canvas
     public Point SegmentCenter(int index)
     {
         if (index == ShareHit) return ShareCenter;
+        if (index == ResizeHit) return ResizeCenter;
         double sweep = 2 * Math.PI / Math.Max(1, SegmentCount);
         return Polar(index * sweep, (OuterRadius + InnerRadius) / 2);
     }
@@ -265,7 +297,8 @@ internal sealed class RadialMenu : Canvas
     {
         if (index == _hover) return;
         if (_hover >= 0 && _hover < _segments.Count) Highlight(_segments[_hover], false);
-        if (_hover == ShareHit) LightBubble(false);
+        if (_hover == ShareHit) LightBubble(_share, ShareCenter, false);
+        if (_hover == ResizeHit) LightBubble(_resize, ResizeCenter, false);
         if (_hover == CenterHit) LightHub(false);
         _hover = index;
 
@@ -275,10 +308,15 @@ internal sealed class RadialMenu : Canvas
             Highlight(_segments[index], true);
             model = _segments[index].Model;
         }
-        else if (index == ShareHit && _share is not null)
+        else if (index == ShareHit && _share.Model is not null)
         {
-            LightBubble(true);
-            model = _share;
+            LightBubble(_share, ShareCenter, true);
+            model = _share.Model;
+        }
+        else if (index == ResizeHit && _resize.Model is not null)
+        {
+            LightBubble(_resize, ResizeCenter, true);
+            model = _resize.Model;
         }
         else if (index == CenterHit && _hubArmed && _hubModel is not null)
         {
@@ -304,6 +342,7 @@ internal sealed class RadialMenu : Canvas
         Point at;
         TranslateTransform? offset = null;
         if (index == ShareHit) at = ShareCenter;
+        else if (index == ResizeHit) at = ResizeCenter;
         else if (index >= 0 && index < _segments.Count)
         {
             var seg = _segments[index];
@@ -346,9 +385,12 @@ internal sealed class RadialMenu : Canvas
             seg.Content.BeginAnimation(OpacityProperty, fade);
         }
         var pop = new DoubleAnimation(0.4, 1, TimeSpan.FromMilliseconds(420)) { BeginTime = TimeSpan.FromMilliseconds(120), EasingFunction = Motion.Spring };
-        _bubbleScale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
-        _bubbleScale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
-        _bubble.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { BeginTime = TimeSpan.FromMilliseconds(120), FillBehavior = FillBehavior.Stop });
+        foreach (var bubble in new[] { _share, _resize })
+        {
+            bubble.Scale.BeginAnimation(ScaleTransform.ScaleXProperty, pop);
+            bubble.Scale.BeginAnimation(ScaleTransform.ScaleYProperty, pop);
+            bubble.Body.BeginAnimation(OpacityProperty, new DoubleAnimation(0, 1, TimeSpan.FromMilliseconds(200)) { BeginTime = TimeSpan.FromMilliseconds(120), FillBehavior = FillBehavior.Stop });
+        }
     }
 
     // ---- the glass ---------------------------------------------------------------------------
@@ -439,51 +481,50 @@ internal sealed class RadialMenu : Canvas
     }
 
     /// <summary>The Share bubble, just outside the wheel.</summary>
-    private void BuildBubble()
+    private void BuildBubble(Bubble bubble, Point at, string icon)
     {
-        _bubble.Children.Clear();
+        bubble.Body.Children.Clear();
         double size = BubbleRadius * 2;
-        _bubble.Width = size;
-        _bubble.Height = size;
-        _bubble.RenderTransformOrigin = new Point(0.5, 0.5);
-        _bubble.RenderTransform = _bubbleScale;
-        var at = ShareCenter;
-        SetLeft(_bubble, at.X - BubbleRadius);
-        SetTop(_bubble, at.Y - BubbleRadius);
+        bubble.Body.Width = size;
+        bubble.Body.Height = size;
+        bubble.Body.RenderTransformOrigin = new Point(0.5, 0.5);
+        bubble.Body.RenderTransform = bubble.Scale;
+        SetLeft(bubble.Body, at.X - BubbleRadius);
+        SetTop(bubble.Body, at.Y - BubbleRadius);
 
         var shadow = new Ellipse { Fill = new SolidColorBrush(Color.FromArgb(_glass.HaloAlpha, 0, 0, 0)), Margin = new Thickness(3, 6, 3, 0), Effect = new BlurEffect { Radius = 10, RenderingBias = RenderingBias.Performance } };
-        _bubble.Children.Add(shadow);
-        _bubble.Children.Add(new Ellipse { Fill = _glass.Hub });
-        _bubble.Children.Add(new Ellipse { Fill = _glass.Texture, Opacity = _glass.TextureOpacity });
-        _bubbleLight.Fill = _glass.LitFill(new Point(BubbleRadius, 0), new Point(BubbleRadius, size));
-        _bubbleLight.Stroke = _glass.LitRim(new Point(BubbleRadius, 0), new Point(BubbleRadius, size));
-        _bubbleLight.StrokeThickness = 1.3;
-        _bubble.Children.Add(_bubbleLight);
-        _bubble.Children.Add(new Ellipse { Stroke = _glass.Rim, StrokeThickness = 1.2 });
+        bubble.Body.Children.Add(shadow);
+        bubble.Body.Children.Add(new Ellipse { Fill = _glass.Hub });
+        bubble.Body.Children.Add(new Ellipse { Fill = _glass.Texture, Opacity = _glass.TextureOpacity });
+        bubble.Light.Fill = _glass.LitFill(new Point(BubbleRadius, 0), new Point(BubbleRadius, size));
+        bubble.Light.Stroke = _glass.LitRim(new Point(BubbleRadius, 0), new Point(BubbleRadius, size));
+        bubble.Light.StrokeThickness = 1.3;
+        bubble.Body.Children.Add(bubble.Light);
+        bubble.Body.Children.Add(new Ellipse { Stroke = _glass.Rim, StrokeThickness = 1.2 });
 
         var fg = new SolidColorBrush(_glass.Text);
-        _bubbleIcon.Data = Icons.Get("lap-share");
-        _bubbleIcon.Stroke = fg;
-        _bubbleIcon.StrokeThickness = 1.8;
-        _bubbleIcon.StrokeLineJoin = PenLineJoin.Round;
-        _bubbleIcon.StrokeStartLineCap = PenLineCap.Round;
-        _bubbleIcon.StrokeEndLineCap = PenLineCap.Round;
-        _bubbleIcon.Width = 17;
-        _bubbleIcon.Height = 17;
-        _bubbleIcon.Stretch = Stretch.Uniform;
-        _bubbleIcon.HorizontalAlignment = HorizontalAlignment.Center;
-        _bubbleLabel.FontSize = 8.5;
-        _bubbleLabel.FontWeight = FontWeights.Bold;
-        _bubbleLabel.Foreground = fg;
-        _bubbleLabel.HorizontalAlignment = HorizontalAlignment.Center;
-        _bubbleLabel.Margin = new Thickness(0, 2, 0, 0);
+        bubble.Icon.Data = Icons.Get(icon);
+        bubble.Icon.Stroke = fg;
+        bubble.Icon.StrokeThickness = 1.8;
+        bubble.Icon.StrokeLineJoin = PenLineJoin.Round;
+        bubble.Icon.StrokeStartLineCap = PenLineCap.Round;
+        bubble.Icon.StrokeEndLineCap = PenLineCap.Round;
+        bubble.Icon.Width = 17;
+        bubble.Icon.Height = 17;
+        bubble.Icon.Stretch = Stretch.Uniform;
+        bubble.Icon.HorizontalAlignment = HorizontalAlignment.Center;
+        bubble.Label.FontSize = 8.5;
+        bubble.Label.FontWeight = FontWeights.Bold;
+        bubble.Label.Foreground = fg;
+        bubble.Label.HorizontalAlignment = HorizontalAlignment.Center;
+        bubble.Label.Margin = new Thickness(0, 2, 0, 0);
         var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center };
-        if (_bubbleIcon.Parent is Panel p1) p1.Children.Remove(_bubbleIcon);
-        if (_bubbleLabel.Parent is Panel p2) p2.Children.Remove(_bubbleLabel);
-        stack.Children.Add(_bubbleIcon);
-        stack.Children.Add(_bubbleLabel);
-        _bubble.Children.Add(stack);
-        _bubble.Visibility = _share is null ? Visibility.Collapsed : Visibility.Visible;
+        if (bubble.Icon.Parent is Panel p1) p1.Children.Remove(bubble.Icon);
+        if (bubble.Label.Parent is Panel p2) p2.Children.Remove(bubble.Label);
+        stack.Children.Add(bubble.Icon);
+        stack.Children.Add(bubble.Label);
+        bubble.Body.Children.Add(stack);
+        bubble.Body.Visibility = bubble.Model is null ? Visibility.Collapsed : Visibility.Visible;
     }
 
     private void LightHub(bool on)
@@ -493,16 +534,16 @@ internal sealed class RadialMenu : Canvas
         if (_pillSecondary.Foreground is SolidColorBrush secondary && !secondary.IsFrozen) AnimateColor(secondary, on ? Color.FromArgb(0xD9, 255, 255, 255) : _glass.TextMuted, 140);
     }
 
-    private void LightBubble(bool on)
+    private void LightBubble(Bubble bubble, Point at, bool on)
     {
-        Animate(_bubbleLight, OpacityProperty, on ? 1 : 0, on ? 160 : 220);
+        Animate(bubble.Light, OpacityProperty, on ? 1 : 0, on ? 160 : 220);
         var fg = on ? Colors.White : _glass.Text;
-        AnimateColor((SolidColorBrush)_bubbleIcon.Stroke, fg, 140);
-        Animate(_bubbleScale, ScaleTransform.ScaleXProperty, on ? 1.1 : 1, 360, Motion.Spring);
-        Animate(_bubbleScale, ScaleTransform.ScaleYProperty, on ? 1.1 : 1, 360, Motion.Spring);
+        AnimateColor((SolidColorBrush)bubble.Icon.Stroke, fg, 140);
+        Animate(bubble.Scale, ScaleTransform.ScaleXProperty, on ? 1.1 : 1, 360, Motion.Spring);
+        Animate(bubble.Scale, ScaleTransform.ScaleYProperty, on ? 1.1 : 1, 360, Motion.Spring);
         if (on)
         {
-            _glow.Data = new EllipseGeometry(ShareCenter, BubbleRadius, BubbleRadius);
+            _glow.Data = new EllipseGeometry(at, BubbleRadius, BubbleRadius);
             _glow.RenderTransform = Transform.Identity;
             Animate(_glow, OpacityProperty, _glass.GlowOpacity, 180);
         }

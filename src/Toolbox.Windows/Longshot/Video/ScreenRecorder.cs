@@ -11,7 +11,7 @@ using Windows.Media.Transcoding;
 namespace Toolbox.Windows.Longshot.Video;
 
 /// <summary>How a recording is made.</summary>
-internal sealed record RecordingOptions(int Fps = 30, bool Cursor = true, bool Clicks = true);
+internal sealed record RecordingOptions(int Fps = 30, bool Cursor = true, bool Clicks = true, int WidthPercent = 100, int HeightPercent = 0, int BitratePercent = 100);
 
 /// <summary>What a finished recording is: the file, its size in pixels and how long it is.</summary>
 internal sealed record RecordingResult(string Path, int Width, int Height, TimeSpan Duration, int Frames, int Dropped);
@@ -32,6 +32,8 @@ internal sealed partial class ScreenRecorder : IDisposable
     private readonly Stopwatch _clock = new();
     private readonly TimeSpan _frameTime;
     private readonly int _frameBytes;
+    private readonly int _outputWidth;
+    private readonly int _outputHeight;
     private Thread? _thread;
     private Task? _encoding;
     private FileStream? _file;
@@ -52,6 +54,7 @@ internal sealed partial class ScreenRecorder : IDisposable
         _path = path;
         _frameTime = TimeSpan.FromSeconds(1.0 / Math.Clamp(options.Fps, 5, 60));
         _frameBytes = grabber.Width * grabber.Height * 4;
+        (_outputWidth, _outputHeight) = CaptureQuality.Size(grabber.Width, grabber.Height, options.WidthPercent, options.HeightPercent, video: true);
         _row = new byte[grabber.Width * 4];
     }
 
@@ -75,14 +78,13 @@ internal sealed partial class ScreenRecorder : IDisposable
 
         var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
         profile.Audio = null;
-        profile.Video.Width = (uint)_grabber.Width;
-        profile.Video.Height = (uint)_grabber.Height;
+        profile.Video.Width = (uint)_outputWidth;
+        profile.Video.Height = (uint)_outputHeight;
         profile.Video.FrameRate.Numerator = (uint)_options.Fps;
         profile.Video.FrameRate.Denominator = 1;
         profile.Video.PixelAspectRatio.Numerator = 1;
         profile.Video.PixelAspectRatio.Denominator = 1;
-        // About 0.1 bit per pixel per frame: sharp text without huge files (1080p at 30 fps ≈ 6 Mbit/s).
-        profile.Video.Bitrate = (uint)Math.Clamp(_grabber.Width * (long)_grabber.Height * _options.Fps / 10, 1_500_000, 24_000_000);
+        profile.Video.Bitrate = CaptureQuality.VideoBitrate(_outputWidth, _outputHeight, _options.Fps, _options.BitratePercent);
 
         _file = new FileStream(_path, System.IO.FileMode.CreateNew, System.IO.FileAccess.ReadWrite, System.IO.FileShare.Read);
         var transcoder = new MediaTranscoder { HardwareAccelerationEnabled = true, AlwaysReencode = true };
@@ -130,7 +132,7 @@ internal sealed partial class ScreenRecorder : IDisposable
         if (_encoding is not null) await _encoding.ConfigureAwait(false);
         _file?.Dispose();
         _file = null;
-        return new RecordingResult(_path, _grabber.Width, _grabber.Height, _last + _frameTime, _frameCount, _dropped);
+        return new RecordingResult(_path, _outputWidth, _outputHeight, _last + _frameTime, _frameCount, _dropped);
     }
 
     /// <summary>Stops and deletes what was recorded.</summary>

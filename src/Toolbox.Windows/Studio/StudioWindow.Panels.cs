@@ -507,6 +507,83 @@ internal sealed partial class StudioWindow
             panel.Children.Add(Caption($"{resolved.Label()} is lossless: quality does not apply. Choose JPG, WebP or AVIF for smaller files."));
 
         panel.Children.Add(Heading("Size"));
+        if (_entry.Resize) AddResizeFields(panel, ex);
+        else AddLongestSideLimit(panel, ex);
+
+        if (_entry.SuffixOverride != " Compressed")
+        {
+            panel.Children.Add(TargetSection(ex));
+            panel.Children.Add(VariantsSection());
+        }
+
+        var card = new Border { Style = (Style)Application.Current.Resources["Toolbox.Card"], Margin = new Thickness(0, 12, 0, 0) };
+        var info = new StackPanel();
+        var (fw, fh) = StudioRenderer.FinalSize(_session.Document, _session.Source);
+        info.Children.Add(new TextBlock { Text = OutputName(_session.Document, resolved), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
+        if (!_entry.Resize)
+            info.Children.Add(new TextBlock { Text = $"{fw} × {fh} px · {resolved.Label()}", Style = (Style)Application.Current.Resources["Text.Caption"] });
+        _estimate = new TextBlock { Text = "Estimating size…", Style = (Style)Application.Current.Resources["Text.Caption"] };
+        info.Children.Add(_estimate);
+        info.Children.Add(new TextBlock { Text = "Saved next to the original, which is not changed. Camera and location metadata are not included.", Style = (Style)Application.Current.Resources["Text.Caption"], Margin = new Thickness(0, 6, 0, 0) });
+        if (_session.Source.HasAlpha && resolved is FileKind.Jpeg or FileKind.Bmp)
+            info.Children.Add(new TextBlock { Text = $"{resolved.Label()} has no transparency: transparent areas become white.", Style = (Style)Application.Current.Resources["Text.Caption"] });
+        card.Child = info;
+        panel.Children.Add(card);
+        return panel;
+    }
+
+    private void AddResizeFields(StackPanel panel, ExportSettings export)
+    {
+        var width = NumberBox(export.Width ?? 0);
+        width.Text = export.Width?.ToString(CultureInfo.InvariantCulture) ?? "";
+        var height = NumberBox(export.Height ?? 0);
+        height.Text = export.Height?.ToString(CultureInfo.InvariantCulture) ?? "";
+        System.Windows.Automation.AutomationProperties.SetName(width, "Width in pixels");
+        System.Windows.Automation.AutomationProperties.SetName(height, "Height in pixels");
+        var row = new StackPanel { Orientation = Orientation.Horizontal };
+        row.Children.Add(Label("Width", 45));
+        row.Children.Add(width);
+        row.Children.Add(Label("Height", 48, new Thickness(10, 0, 0, 0)));
+        row.Children.Add(height);
+        row.Children.Add(Label("px", 22, new Thickness(6, 0, 0, 0)));
+        panel.Children.Add(row);
+        panel.Children.Add(Caption("Leave one field blank to keep proportions. Enter both to set the exact size."));
+        var status = Caption("");
+        panel.Children.Add(status);
+
+        static bool TryDimension(string text, out int value)
+        {
+            value = 0;
+            return string.IsNullOrWhiteSpace(text) ||
+                (int.TryParse(text, NumberStyles.None, CultureInfo.InvariantCulture, out value) && value > 0);
+        }
+
+        void UpdateSize()
+        {
+            if (_session is not { } session) return;
+            if (!TryDimension(width.Text.Trim(), out int w) || !TryDimension(height.Text.Trim(), out int h))
+            {
+                status.Text = "Enter a positive whole number of pixels or leave the field blank.";
+                _saveButton.IsEnabled = false;
+                return;
+            }
+            var next = session.Document.Export with { Width = w == 0 ? null : w, Height = h == 0 ? null : h };
+            var doc = session.Document with { Export = next };
+            var (outputWidth, outputHeight) = StudioRenderer.FinalSize(doc, session.Source);
+            _saveButton.IsEnabled = !next.HasResize() || ExportSettings.CanResizeTo(outputWidth, outputHeight);
+            status.Text = _saveButton.IsEnabled
+                ? $"Requested size: {outputWidth:N0} × {outputHeight:N0} px"
+                : "Choose a smaller size. The limit is 65,535 px per side and 100 megapixels.";
+            if (_saveButton.IsEnabled && next != session.Document.Export) Apply(d => d with { Export = next });
+        }
+
+        width.TextChanged += (_, _) => UpdateSize();
+        height.TextChanged += (_, _) => UpdateSize();
+        UpdateSize();
+    }
+
+    private void AddLongestSideLimit(StackPanel panel, ExportSettings ex)
+    {
         var limit = new CheckBox { Content = "Limit the longest side to", IsChecked = ex.MaxEdge is not null };
         var edge = NumberBox(ex.MaxEdge ?? 1920);
         void SetEdge()
@@ -526,26 +603,6 @@ internal sealed partial class StudioWindow
         foreach (var preset in new[] { 1080, 1600, 1920, 2560, 3840 })
             chips.Children.Add(SmallButton(preset.ToString(CultureInfo.InvariantCulture), () => { edge.Text = preset.ToString(CultureInfo.InvariantCulture); limit.IsChecked = true; SetEdge(); }));
         panel.Children.Add(chips);
-
-        if (_entry.SuffixOverride != " Compressed")
-        {
-            panel.Children.Add(TargetSection(ex));
-            panel.Children.Add(VariantsSection());
-        }
-
-        var card = new Border { Style = (Style)Application.Current.Resources["Toolbox.Card"], Margin = new Thickness(0, 12, 0, 0) };
-        var info = new StackPanel();
-        var (fw, fh) = StudioRenderer.FinalSize(_session.Document, _session.Source);
-        info.Children.Add(new TextBlock { Text = OutputName(_session.Document, resolved), FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
-        info.Children.Add(new TextBlock { Text = $"{fw} × {fh} px · {resolved.Label()}", Style = (Style)Application.Current.Resources["Text.Caption"] });
-        _estimate = new TextBlock { Text = "Estimating size…", Style = (Style)Application.Current.Resources["Text.Caption"] };
-        info.Children.Add(_estimate);
-        info.Children.Add(new TextBlock { Text = "Saved next to the original, which is not changed. Camera and location metadata are not included.", Style = (Style)Application.Current.Resources["Text.Caption"], Margin = new Thickness(0, 6, 0, 0) });
-        if (_session.Source.HasAlpha && resolved is FileKind.Jpeg or FileKind.Bmp)
-            info.Children.Add(new TextBlock { Text = $"{resolved.Label()} has no transparency: transparent areas become white.", Style = (Style)Application.Current.Resources["Text.Caption"] });
-        card.Child = info;
-        panel.Children.Add(card);
-        return panel;
     }
 
     private UIElement TargetSection(ExportSettings ex)

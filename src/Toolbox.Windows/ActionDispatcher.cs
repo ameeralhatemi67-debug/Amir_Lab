@@ -90,6 +90,15 @@ internal sealed class ActionDispatcher
                 ShareService.Share(paths, anchor, (title, message) => Notice(title, message, anchor, warning: true));
                 return;
             }
+            if (actionId == CapabilityMap.Ids.ResizeFile)
+            {
+                var files = paths.Where(File.Exists).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
+                if (files.Length == 0) { Notice("Resize file", "Add a file first.", anchor, warning: true); return; }
+                var window = new Editors.QuickResizeWindow(files, _host.Settings.Current.ToOutputPolicy(), anchor);
+                window.Show();
+                Foreground.Activate(window);
+                return;
+            }
             if (!CapabilityMap.TryGet(actionId, out var action))
             {
                 Notice("Unknown action", actionId, anchor, warning: true);

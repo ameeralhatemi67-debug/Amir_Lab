@@ -195,7 +195,13 @@ internal sealed class LongshotCapture
         ShowTarget(target);
         string? shortcut = null;
         try { shortcut = App.ShortcutText(LongshotTool.ToolId, "capture"); } catch (Exception) { /* not running as the app (tests) */ }
-        _panel = new CapturePanel(shortcut);
+        var quality = CaptureQuality.Picker(() => _host.Settings.Current.Longshot, edit =>
+        {
+            var next = _host.Settings.Current.Clone();
+            edit(next.Longshot);
+            _host.Settings.Save(next);
+        }, video: false);
+        _panel = new CapturePanel(shortcut, quality);
         _panel.Extend.Click += (_, _) => { if (_ready && _picker is null && _busy is null or SessionCommand.Extend) _session?.Enqueue(SessionCommand.Extend); };
         _panel.Auto.Click += (_, _) => Toggle(SessionCommand.Auto);
         _panel.Follow.Click += (_, _) => Toggle(SessionCommand.Follow);
@@ -662,19 +668,22 @@ internal sealed class LongshotCapture
         try
         {
             double scale = ScreenGeometry.MonitorAt(ScreenGeometry.CursorPosition()).Scale;
-            int previewWidth = (int)Math.Min(f.Width, 700 * scale);
-            if ((long)f.Height * previewWidth / f.Width > 16000) previewWidth = Math.Max(1, (int)(16000L * f.Width / f.Height));
-            var (image, preview) = await LongshotOutput.OnStaThread(() =>
+            var (width, height) = CaptureQuality.Size(f.Width, f.Height, settings.ImageWidthPercent, settings.ImageHeightPercent);
+            double previewScale = Math.Min(1, Math.Min(700 * scale / width, 16000.0 / height));
+            var (original, image, preview) = await LongshotOutput.OnStaThread(() =>
             {
-                var bitmap = LongshotOutput.ToBitmap(f.Width, f.Height, f.Pixels);
-                LongshotOutput.Save(bitmap, path);
-                return (bitmap, CaptureSession.Downscale(f.Pixels, f.Width, f.Height, previewWidth));
+                var source = LongshotOutput.ToBitmap(f.Width, f.Height, f.Pixels);
+                var bitmap = LongshotOutput.Resize(source, width, height);
+                LongshotOutput.Save(bitmap, path, settings.ImageJpegQuality);
+                var preview = LongshotOutput.Resize(bitmap, Math.Max(1, (int)(width * previewScale)), Math.Max(1, (int)(height * previewScale)));
+                return (source, bitmap, preview);
             });
             bool copied = settings.CopyToClipboard && LongshotOutput.CopyToClipboard(image);
-            Log.Info($"Longshot saved {path} ({f.Width}x{f.Height}){(copied ? ", copied" : "")}.");
+            Log.Info($"Longshot saved {path} ({image.PixelWidth}x{image.PixelHeight}){(copied ? ", copied" : "")}.");
             if (settings.ShowResult)
             {
-                var window = new LongshotResultWindow(image, preview, path, copied, () => _tool.Capture(), App.IsToolEnabled(Tools.FileToolboxTool.ToolId));
+                var window = new LongshotResultWindow(image, preview, path, copied, () => _tool.Capture(),
+                    App.IsToolEnabled(Tools.FileToolboxTool.ToolId), original, settings);
                 window.Show();
                 Foreground.Activate(window);
             }

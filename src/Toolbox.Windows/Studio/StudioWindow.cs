@@ -28,6 +28,7 @@ internal enum StudioStep
 /// <summary>How the Studio was opened: which step comes first and what the window is called.</summary>
 internal sealed record StudioEntry(StudioStep Start, string Title, IReadOnlyList<StudioStep> Steps, string? SuffixOverride = null)
 {
+    public bool Resize { get; init; }
     /// <summary>Open the Blur step and look for personal information straight away (Longshot's "Hide personal info").</summary>
     public bool FindPersonalInfo { get; init; }
 }
@@ -298,8 +299,11 @@ internal sealed partial class StudioWindow : GlassWindow
     {
         if (_frame is null) return;
         double availW = Math.Max(10, _surface.ActualWidth - 40), availH = Math.Max(10, _surface.ActualHeight - 40);
-        double d = Math.Min(availW / _frame.LogicalWidth, availH / _frame.LogicalHeight);
-        double w = _frame.LogicalWidth * d, h = _frame.LogicalHeight * d;
+        double logicalWidth = _frame.LogicalWidth, logicalHeight = _frame.LogicalHeight;
+        if (_entry.Resize && _session is { } session)
+            (logicalWidth, logicalHeight) = StudioRenderer.FinalSize(_frame.Document, session.Source);
+        double d = Math.Min(availW / logicalWidth, availH / logicalHeight);
+        double w = logicalWidth * d, h = logicalHeight * d;
         var rect = new Rect((_surface.ActualWidth - w) / 2, (_surface.ActualHeight - h) / 2, w, h);
 
         Canvas.SetLeft(_preview, rect.X);
@@ -344,7 +348,7 @@ internal sealed partial class StudioWindow : GlassWindow
                 StudioStep.Background => doc.Background.Enabled,
                 StudioStep.Annotate => doc.Annotations.Count > 0,
                 StudioStep.Redact => doc.Redactions.Count > 0,
-                _ => doc.Export.TargetBytes is not null || doc.Export.MaxEdge is not null || doc.Export.Format != "auto",
+                _ => doc.Export.TargetBytes is not null || doc.Export.MaxEdge is not null || doc.Export.HasResize() || doc.Export.Format != "auto",
             };
             button.Content = changed ? StepLabel(step) + " •" : StepLabel(step);
         }
@@ -417,7 +421,7 @@ internal sealed partial class StudioWindow : GlassWindow
 
     private void Save()
     {
-        if (_session is null) return;
+        if (_session is null || !_saveButton.IsEnabled) return;
         _save(_session.Document, _entry.SuffixOverride, _variants.ToList());
         Close();
     }

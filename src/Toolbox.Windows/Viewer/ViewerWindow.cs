@@ -333,6 +333,7 @@ internal sealed partial class ViewerWindow : GlassWindow
         bar.Children.Add(Separator());
         bar.Children.Add(IconButton("rotate-left", Lang.T("Turn left", "تدوير لليسار"), () => _image?.Turn(-1)));
         bar.Children.Add(IconButton("rotate", Lang.T("Turn right", "تدوير لليمين"), () => _image?.Turn(1)));
+        bar.Children.Add(IconButton("resize", Lang.T("Resize image", "تغيير حجم الصورة"), OpenResize));
         bar.Children.Add(Separator());
         bar.Children.Add(IconButton("eye-off", Lang.T("Blur or hide parts of it", "تمويه أجزاء منها أو إخفاؤها"), () => { _dispatcher.Editors?.OpenBlur(Path, false, ScreenGeometry.CursorPosition()); Close(); }));
         bar.Children.Add(IconButton("scan", Lang.T("Find and hide personal info", "البحث عن المعلومات الشخصية وإخفاؤها"), () => { _dispatcher.Editors?.OpenBlur(Path, true, ScreenGeometry.CursorPosition()); Close(); }));
@@ -344,6 +345,9 @@ internal sealed partial class ViewerWindow : GlassWindow
     private UIElement VideoToolbar()
     {
         var bar = new WrapPanel();
+        if (IOPath.GetExtension(Path).Equals(".mp4", StringComparison.OrdinalIgnoreCase) ||
+            IOPath.GetExtension(Path).Equals(".m4v", StringComparison.OrdinalIgnoreCase))
+            bar.Children.Add(IconButton("resize", Lang.T("Resize video", "تغيير حجم الفيديو"), OpenResize));
         bar.Children.Add(IconButton("eye-off", Lang.T("Blur or hide parts of it", "تمويه أجزاء منه أو إخفاؤها"), () => OpenVideoBlur(false)));
         bar.Children.Add(IconButton("scan", Lang.T("Find and hide personal info", "البحث عن المعلومات الشخصية وإخفاؤها"), () => OpenVideoBlur(true)));
         return bar;
@@ -353,6 +357,8 @@ internal sealed partial class ViewerWindow : GlassWindow
     {
         if (Longshot.Video.VideoBlurWindow.Open(Path, findPersonalInfo) is not null) Close();
     }
+
+    private void OpenResize() => _dispatcher.Dispatch(CapabilityMap.Ids.Resize, [Path], ScreenGeometry.CursorPosition());
 
     private UIElement TextToolbar()
     {

@@ -113,12 +113,37 @@ public sealed record Redaction(PixelRect Rect, RedactionMode Mode = RedactionMod
 
 public sealed record ExportSettings
 {
+    public const int MaxResizeDimension = 65_535;
+    public const long MaxResizePixels = 100_000_000;
+
     /// <summary>auto, png, jpg, webp, avif, tiff, bmp.</summary>
     public string Format { get; init; } = "auto";
     public int Quality { get; init; } = 90;
 
     /// <summary>Longest output side in pixels; null keeps the rendered size.</summary>
     public int? MaxEdge { get; init; }
+
+    /// <summary>Explicit output size. If only one dimension is set, scale the other proportionally.</summary>
+    public int? Width { get; init; }
+    public int? Height { get; init; }
+
+    public bool HasResize() => Width is > 0 || Height is > 0;
+
+    public (int Width, int Height) ResizeDimensions(int width, int height)
+    {
+        if (Width is > 0 and var w && Height is > 0 and var h) return (w, h);
+        if (Width is > 0 and var targetWidth)
+            return (targetWidth, Proportional(height, width, targetWidth));
+        if (Height is > 0 and var targetHeight)
+            return (Proportional(width, height, targetHeight), targetHeight);
+        return (width, height);
+    }
+
+    private static int Proportional(int size, int other, int target) =>
+        (int)Math.Clamp(Math.Round((double)size / other * target, MidpointRounding.AwayFromZero), 1, int.MaxValue);
+
+    public static bool CanResizeTo(int width, int height) =>
+        width is > 0 and <= MaxResizeDimension && height is > 0 and <= MaxResizeDimension && (long)width * height <= MaxResizePixels;
 
     /// <summary>Requested maximum file size; met when possible within the quality and size limits.</summary>
     public long? TargetBytes { get; init; }
