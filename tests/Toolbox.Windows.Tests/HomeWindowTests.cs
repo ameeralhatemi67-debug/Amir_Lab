@@ -101,6 +101,7 @@ public partial class HomeWindowTests
                 RenderChats(snapshots, theme, lang);
                 RenderSound(snapshots, theme, lang);
                 RenderColour(snapshots, theme, lang);
+                RenderQuickResize(snapshots, theme, lang);
                 RenderViewer(snapshots, theme, lang, dispatcher);
                 if (lang == "en") RenderBlur(snapshots, theme);
             }
