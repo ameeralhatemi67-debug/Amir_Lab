@@ -24,8 +24,8 @@ public static class FileReduction
 {
     public static ReductionResult TryReduce(ProbedFile input, long target, string output, CancellationToken cancel = default)
     {
-        if (OfficeReducer.Handles(input)) return OfficeReducer.TryReduce(input, output);
-        if (input.Kind == FileKind.Pdf) return PdfReducer.TryReduce(input, output);
+        if (OfficeReducer.Handles(input)) return OfficeReducer.TryReduce(input, output, target);
+        if (input.Kind == FileKind.Pdf) return PdfReducer.TryReduce(input, output, target);
         if (ImageReducer.Handles(input))
         {
             try { return ImageReducer.TryReduce(input, target, output, cancel); }
