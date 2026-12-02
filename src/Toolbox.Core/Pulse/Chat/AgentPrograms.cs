@@ -13,7 +13,7 @@ public sealed record AgentLaunch(string Agent, string Exe, IReadOnlyList<string>
 /// <summary>The environment variable an agent Pulse runs carries: the chat it is in.</summary>
 public static class ChatEnvironment
 {
-    /// <summary>Set for every agent turn Pulse starts. Amir Lap's command line refuses to open or direct chats when it sees it.</summary>
+    /// <summary>Set for every agent turn Pulse starts. Imp Lab's command line refuses to open or direct chats when it sees it.</summary>
     public const string InsideChat = "AMIRLAP_CHAT";
 }
 

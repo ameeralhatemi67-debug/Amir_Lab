@@ -36,7 +36,7 @@ public sealed class ClaudeSession
 /// <summary>
 /// Claude's limits and sessions as Claude Code's status line and hooks last reported them. They are
 /// written by "AmirLap.exe --pulse-status / --pulse-event" (run by Claude Code itself) into a file in
-/// Amir Lap's data folder, and read by the dock. Nothing leaves this PC.
+/// Imp Lab's data folder, and read by the dock. Nothing leaves this PC.
 /// </summary>
 public sealed class ClaudeState
 {
@@ -181,7 +181,7 @@ public static class ClaudeStateStore
         return new ClaudeState();
     }
 
-    /// <summary>Loads, changes and saves the state under a lock shared by every Amir Lap process.</summary>
+    /// <summary>Loads, changes and saves the state under a lock shared by every Imp Lab process.</summary>
     public static ClaudeState Update(string path, Action<ClaudeState> change)
     {
         using var mutex = new Mutex(false, "Local\\AmirLap.PulseState." + StableHash(Path.GetFullPath(path).ToUpperInvariant()));

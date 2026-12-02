@@ -209,7 +209,7 @@ internal sealed class NewChatWindow : GlassWindow
         {
             var box = new Border { CornerRadius = new CornerRadius(12), Padding = new Thickness(14, 11, 14, 11), Margin = new Thickness(0, 10, 0, 0) };
             box.SetResourceReference(Border.BackgroundProperty, "Brush.Line");
-            box.Child = ChatLook.Text(Lang.T("Runs in Amir Lap's own folder. The agents can answer, plan and make pictures here, but they can't change files on your PC. Good for ideas, names, questions and drafts.", "تعمل في مجلد أمير لاب نفسه. يمكن للوكلاء الإجابة والتخطيط وصنع الصور هنا، لكن لا يمكنهم تغيير ملفات حاسوبك. مناسبة للأفكار والأسماء والأسئلة والمسودات."), 12.5, "Brush.Text2");
+            box.Child = ChatLook.Text(Lang.T("Runs in Imp Lab's own folder. The agents can answer, plan and make pictures here, but they can't change files on your PC. Good for ideas, names, questions and drafts.", "تعمل في مجلد إمب لاب نفسه. يمكن للوكلاء الإجابة والتخطيط وصنع الصور هنا، لكن لا يمكنهم تغيير ملفات حاسوبك. مناسبة للأفكار والأسماء والأسئلة والمسودات."), 12.5, "Brush.Text2");
             _left.Children.Add(box);
         }
 
@@ -396,7 +396,7 @@ internal sealed class NewChatWindow : GlassWindow
             if (_program(a) is null) problem = Lang.T($"{Agent.Name(a)} isn't on this PC. Install it and sign in once, then come back.", $"{Agent.Name(a)} غير موجود على هذا الحاسوب. ثبّته وسجّل الدخول مرة، ثم عُد.");
         if (problem is null && !_quick && !Directory.Exists(_folder.Text.Trim()))
             problem = Lang.T("Choose the folder this chat works in.", "اختر المجلد الذي تعمل فيه هذه المحادثة.");
-        _problem.Text = problem ?? Lang.T("Uses your own Claude Code and Codex sign-ins on this PC. Amir Lap only starts them; it never sees your passwords or tokens.", "يستخدم تسجيل دخولك في Claude Code وCodex على هذا الحاسوب. أمير لاب يشغّلهما فقط ولا يرى كلمات مرورك أو رموزك.");
+        _problem.Text = problem ?? Lang.T("Uses your own Claude Code and Codex sign-ins on this PC. Imp Lab only starts them; it never sees your passwords or tokens.", "يستخدم تسجيل دخولك في Claude Code وCodex على هذا الحاسوب. إمب لاب يشغّلهما فقط ولا يرى كلمات مرورك أو رموزك.");
         _problem.SetResourceReference(TextBlock.ForegroundProperty, problem is null ? "Brush.Text3" : "Brush.Warning");
         _create.IsEnabled = problem is null;
         _create.Content = _pick is null ? Lang.T("Create chat", "إنشاء المحادثة") : Lang.T("Continue in Pulse", "المتابعة في نبض");

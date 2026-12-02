@@ -65,7 +65,7 @@ internal static class Icons
         ["info"] = "M12,3 A9,9 0 1 0 12,21 A9,9 0 1 0 12,3 Z M12,11 L12,16 M12,7.5 L12,8",
         ["longshot"] = "M5,2 L19,2 L19,13 L5,13 Z M8,6 L16,6 M8,9 L13,9 M12,15.5 L12,22 M8.5,18.5 L12,22 L15.5,18.5",
 
-        // Amir Lap window (glass design): drawn on the full 24-unit grid, shown with SettingsPage.Glyph.
+        // Imp Lab window (glass design): drawn on the full 24-unit grid, shown with SettingsPage.Glyph.
         ["lap-dashboard"] = RoundRect(3.5, 3.5, 7, 7, 2) + RoundRect(13.5, 3.5, 7, 7, 2) + RoundRect(3.5, 13.5, 7, 7, 2) + RoundRect(13.5, 13.5, 7, 7, 2),
         ["lap-toolbox"] = RoundRect(3, 8, 18, 12, 3) + " M9,8 V6 A2,2 0 0 1 11,4 H13 A2,2 0 0 1 15,6 V8 M3,13 H21",
         ["lap-longshot"] = RoundRect(5, 3, 14, 11, 2.5) + " M12,17 V21.5 M9,18.8 L12,21.5 L15,18.8",
@@ -128,6 +128,7 @@ internal static class Icons
         ["lap-headphones"] = "M4,15 V12 A8,8 0 0 1 20,12 V15" + RoundRect(3, 14, 4.5, 6.5, 1.8) + RoundRect(16.5, 14, 4.5, 6.5, 1.8),
         ["lap-speaker"] = RoundRect(6, 3, 12, 18, 3) + Circle(12, 14, 3.2) + " M12,7 V7.1",
         ["lap-monitor"] = RoundRect(3, 4.5, 18, 12, 2) + " M9,20 H15 M12,16.5 V20",
+        ["lap-holder"] = "M4,7 H10 L12,9 H20 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 Z M8,4 H16 M9,13.5 H15",
     };
 
     private static string F(double v) => v.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture);

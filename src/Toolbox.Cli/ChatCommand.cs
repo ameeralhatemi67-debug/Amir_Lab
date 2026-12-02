@@ -6,7 +6,7 @@ namespace Toolbox.Cli;
 
 /// <summary>
 /// <c>ftb chat</c>: Claude Code or Codex opens a Pulse chat with the other agent from its own
-/// session and directs it. Every command is one request to the running Amir Lap (see
+/// session and directs it. Every command is one request to the running Imp Lab (see
 /// <see cref="ChatPipe"/>); the answer is printed as plain text (or JSON with --json).
 /// </summary>
 internal static class ChatCommand
@@ -26,7 +26,7 @@ internal static class ChatCommand
 
         if (verb == "setup") return SkillSetup.Run(options);
 
-        // Looking at and comparing pictures works on files alone: no Amir Lap needed, and the
+        // Looking at and comparing pictures works on files alone: no Imp Lab needed, and the
         // guest inside a chat may use them too (to check its own work before it answers).
         if (verb is "look" or "diff") return Pictures(verb, options, words, json);
 
@@ -85,7 +85,7 @@ internal static class ChatCommand
         var answer = ChatPipe.Ask(req.ToJsonString(), TimeSpan.FromSeconds(timeout));
         if (answer is null)
         {
-            Console.Error.WriteLine("ftb: Pulse isn't answering. Start Amir Lap and make sure Pulse is on (Amir Lap › Pulse), then try again.");
+            Console.Error.WriteLine("ftb: Pulse isn't answering. Start Imp Lab and make sure Pulse is on (Imp Lab › Pulse), then try again.");
             return NotRunning;
         }
         if (json)
@@ -217,7 +217,7 @@ internal static class ChatCommand
 
     public const string Help = """
         Pulse group chats, opened and directed from your own session (Claude Code or Codex).
-        Amir Lap must be running with Pulse on. The owner allows each chat in Pulse.
+        Imp Lab must be running with Pulse on. The owner allows each chat in Pulse.
 
           ftb chat open --as claude|codex --brief "…" | --brief-file f | --brief -
                         [--folder dir] [--guest codex|claude] [--model m] [--permission read|edit]
@@ -237,7 +237,7 @@ internal static class ChatCommand
           ftb chat diff <old> <new> [--box x,y,w,h[;…]] [--threshold 16] [--out dir]
                                                       What changed between two versions, and how much
                                                       outside the box that was meant to change
-                                                      (look and diff work without Amir Lap running)
+                                                      (look and diff work without Imp Lab running)
           ftb chat setup [--print] [--mcp]            Install the skill for Claude Code and Codex
                                                       (--mcp also adds the MCP server to both)
           ftb mcp                                     The same commands as an MCP server (stdio)

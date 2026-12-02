@@ -10,7 +10,7 @@ namespace Toolbox.Windows.Home;
 internal sealed record WelcomeTip(string Icon, string Title, string How, IReadOnlyList<string> Keys);
 
 /// <summary>
-/// Shown when the installer starts Amir Lap: it is installed (or updated) and running, where it
+/// Shown when the installer starts Imp Lab: it is installed (or updated) and running, where it
 /// lives (the notification area: a tray app with no window of its own on screen confuses people,
 /// who ran the installer again and again), the first things to try with their real shortcuts, and
 /// whether to start it with Windows. Before this, "Run with PowerShell" opened and closed a
@@ -20,7 +20,7 @@ internal sealed class WelcomeWindow : GlassWindow
 {
     public WelcomeWindow(bool updated, string version, IReadOnlyList<WelcomeTip> tips, bool startsWithWindows, Action<bool> setStartWithWindows, Action openHome)
     {
-        Title = updated ? "Amir Lap is updated" : "Amir Lap is installed";
+        Title = updated ? "Imp Lab is updated" : "Imp Lab is installed";
         Width = 560;
         SizeToContent = SizeToContent.Height;
         WindowStartupLocation = WindowStartupLocation.CenterScreen;
@@ -39,7 +39,7 @@ internal sealed class WelcomeWindow : GlassWindow
         titleRow.Children.Add(check);
         titleRow.Children.Add(new TextBlock
         {
-            Text = updated ? Lang.T("Amir Lap is updated", "تم تحديث أمير لاب") : Lang.T("Amir Lap is installed", "تم تثبيت أمير لاب"),
+            Text = updated ? Lang.T("Imp Lab is updated", "تم تحديث إمب لاب") : Lang.T("Imp Lab is installed", "تم تثبيت إمب لاب"),
             FontSize = 21,
             FontWeight = FontWeights.SemiBold,
             VerticalAlignment = VerticalAlignment.Center,
@@ -67,8 +67,8 @@ internal sealed class WelcomeWindow : GlassWindow
         whereText.Children.Add(new TextBlock
         {
             Text = Lang.T(
-                "Amir Lap lives in the notification area, by the clock (bottom right; it may be under the ^ arrow). Click its icon to open it, right-click it for every tool. It's in the Start Menu too.",
-                "يعيش أمير لاب في منطقة الإشعارات بجانب الساعة (أسفل اليمين، وقد يكون تحت السهم ^). انقر أيقونته لفتحه، وانقر بزر الفأرة الأيمن لكل الأدوات. وهو في قائمة ابدأ أيضًا."),
+                "Imp Lab lives in the notification area, by the clock (bottom right; it may be under the ^ arrow). Click its icon to open it, right-click it for every tool. It's in the Start Menu too.",
+                "يعيش إمب لاب في منطقة الإشعارات بجانب الساعة (أسفل اليمين، وقد يكون تحت السهم ^). انقر أيقونته لفتحه، وانقر بزر الفأرة الأيمن لكل الأدوات. وهو في قائمة ابدأ أيضًا."),
             TextWrapping = TextWrapping.Wrap,
             Style = SettingsPage.Res("Lap.Help"),
             FontSize = 13,
@@ -94,17 +94,17 @@ internal sealed class WelcomeWindow : GlassWindow
         DockPanel.SetDock(toggle, Dock.Right);
         startRow.Children.Add(toggle);
         var startText = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
-        startText.Children.Add(new TextBlock { Text = Lang.T("Start Amir Lap with Windows", "تشغيل أمير لاب مع ويندوز"), FontSize = 13.5 });
+        startText.Children.Add(new TextBlock { Text = Lang.T("Start Imp Lab with Windows", "تشغيل إمب لاب مع ويندوز"), FontSize = 13.5 });
         startText.Children.Add(new TextBlock { Text = Lang.T("So its shortcuts work after a restart. You can change this in its settings.", "لتعمل اختصاراته بعد إعادة التشغيل. يمكنك تغيير ذلك من إعداداته."), Style = SettingsPage.Res("Lap.Help"), TextWrapping = TextWrapping.Wrap });
         startRow.Children.Add(startText);
-        System.Windows.Automation.AutomationProperties.SetName(toggle, Lang.T("Start Amir Lap with Windows", "تشغيل أمير لاب مع ويندوز"));
+        System.Windows.Automation.AutomationProperties.SetName(toggle, Lang.T("Start Imp Lab with Windows", "تشغيل إمب لاب مع ويندوز"));
         root.Children.Add(startRow);
 
         // What next.
         var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 20, 0, 0) };
         GotIt = SettingsPage.Button(Lang.T("Got it", "حسنًا"), Close);
         GotIt.Margin = new Thickness(0, 0, 8, 0);
-        OpenButton = SettingsPage.Button(Lang.T("Open Amir Lap", "فتح أمير لاب"), () => { Close(); openHome(); }, accent: true);
+        OpenButton = SettingsPage.Button(Lang.T("Open Imp Lab", "فتح إمب لاب"), () => { Close(); openHome(); }, accent: true);
         buttons.Children.Add(GotIt);
         buttons.Children.Add(OpenButton);
         root.Children.Add(buttons);

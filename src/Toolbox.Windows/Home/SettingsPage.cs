@@ -12,7 +12,7 @@ using Toolbox.Windows.Theme;
 namespace Toolbox.Windows.Home;
 
 /// <summary>
-/// Builds one page of the Amir Lap window in the glass design: a header, then headed groups of
+/// Builds one page of the Imp Lab window in the glass design: a header, then headed groups of
 /// setting rows in cards. Every change is saved immediately (there is no OK button).
 /// </summary>
 internal sealed class SettingsPage

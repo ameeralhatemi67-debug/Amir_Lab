@@ -9,7 +9,7 @@ public static class AppPaths
 {
     public const string DataEnvironmentVariable = "AMIRLAP_DATA";
 
-    /// <summary>The name used before File Toolbox became a tool inside Amir Lap.</summary>
+    /// <summary>The name used before File Toolbox became a tool inside Imp Lab.</summary>
     public const string LegacyDataEnvironmentVariable = "FILETOOLBOX_DATA";
 
     public const string AppFolderName = "AmirLap";

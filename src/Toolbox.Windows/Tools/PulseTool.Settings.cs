@@ -152,8 +152,8 @@ internal sealed partial class PulseTool
                 body.Children.Add(new TextBlock { Text = Lang.T("Show Claude's limits and what it is doing", "إظهار حدود Claude وما يفعله"), FontSize = 14.5, FontWeight = FontWeights.SemiBold, TextWrapping = TextWrapping.Wrap });
                 body.Children.Add(new TextBlock
                 {
-                    Text = Lang.T("Amir Lap adds a small status line and a few hooks to Claude Code's settings on this PC. They only write to a file in Amir Lap's folder, and nothing goes online. You can remove them here at any time.",
-                                  "يضيف أمير لاب سطر حالة صغيرًا وبعض الخطافات إلى إعدادات Claude Code على هذا الحاسوب. لا تكتب إلا في ملف داخل مجلد أمير لاب، ولا يُرسَل شيء عبر الإنترنت. يمكنك إزالتها من هنا في أي وقت."),
+                    Text = Lang.T("Imp Lab adds a small status line and a few hooks to Claude Code's settings on this PC. They only write to a file in Imp Lab's folder, and nothing goes online. You can remove them here at any time.",
+                                  "يضيف إمب لاب سطر حالة صغيرًا وبعض الخطافات إلى إعدادات Claude Code على هذا الحاسوب. لا تكتب إلا في ملف داخل مجلد إمب لاب، ولا يُرسَل شيء عبر الإنترنت. يمكنك إزالتها من هنا في أي وقت."),
                     Style = SettingsPage.Res("Lap.Text"), FontSize = 13, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), MaxWidth = 640, HorizontalAlignment = HorizontalAlignment.Left,
                 }.With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2")));
                 var changes = new Border { CornerRadius = new CornerRadius(12), BorderThickness = new Thickness(1), Padding = new Thickness(14, 10, 14, 10), Margin = new Thickness(0, 12, 0, 0), Visibility = Visibility.Collapsed, FlowDirection = FlowDirection.LeftToRight };

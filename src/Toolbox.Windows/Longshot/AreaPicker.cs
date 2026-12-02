@@ -13,7 +13,7 @@ namespace Toolbox.Windows.Longshot;
 
 /// <summary>
 /// Mouse and keyboard hooks used only while an area is being picked. They keep clicks (and Esc)
-/// from reaching the app under the pointer, except over Amir Lap's own windows (the Longshot
+/// from reaching the app under the pointer, except over Imp Lab's own windows (the Longshot
 /// panel), and report moves. Nothing is slow in the callbacks: they only post to the UI thread.
 /// </summary>
 internal sealed class PickHooks : IDisposable

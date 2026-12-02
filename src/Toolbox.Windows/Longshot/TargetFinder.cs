@@ -48,7 +48,7 @@ internal static partial class TargetFinder
 
     private static readonly HashSet<string> ShellClasses = new(StringComparer.Ordinal) { "Progman", "WorkerW", "Shell_TrayWnd", "Shell_SecondaryTrayWnd" };
 
-    /// <summary>The window in front, or null when it is the desktop, the taskbar, minimized or Amir Lap itself.</summary>
+    /// <summary>The window in front, or null when it is the desktop, the taskbar, minimized or Imp Lab itself.</summary>
     public static (IntPtr Hwnd, PixelRect Rect)? ForegroundWindow() => Usable(GetForegroundWindow());
 
     /// <summary>The top-level window at a point (the same rules as <see cref="ForegroundWindow"/>).</summary>
@@ -79,7 +79,7 @@ internal static partial class TargetFinder
     /// <summary>
     /// The innermost area at the point that can scroll up and down (what of it shows, cut by the page
     /// and window around it), or null (nothing there scrolls, the app doesn't say, or it is one of
-    /// Amir Lap's own windows). Blocks while UI Automation answers: call it off the UI thread.
+    /// Imp Lab's own windows). Blocks while UI Automation answers: call it off the UI thread.
     /// </summary>
     public static PixelRect? ScrollAreaAt(PixelPoint p) => ScrollTargets.At(p)?.Area;
 

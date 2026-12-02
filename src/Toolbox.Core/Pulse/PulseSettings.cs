@@ -167,6 +167,7 @@ public static class PulseTiles
     public const string ChatGpt = "chatgpt";
     public const string Longshot = "longshot";
     public const string Toolbox = "toolbox";
+    public const string Holder = "holder";
     public const string Timer = "timer";
     public const string Note = "note";
     public const string Colour = "colour";
@@ -178,7 +179,7 @@ public static class PulseTiles
     public const string Sound = "sound";
 
     /// <summary>Every tile, in the order the gallery offers them.</summary>
-    public static readonly IReadOnlyList<string> All = [Claude, Codex, Chats, ChatGpt, Longshot, Sound, Toolbox, Timer, Note, Colour, Folder, Link, System];
+    public static readonly IReadOnlyList<string> All = [Claude, Codex, Chats, ChatGpt, Longshot, Sound, Toolbox, Holder, Timer, Note, Colour, Folder, Link, System];
 
     /// <summary>Tiles that show a usage ring.</summary>
     public static bool HasRing(string id) => id is Claude or Codex or System;

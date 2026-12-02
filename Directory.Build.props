@@ -4,8 +4,8 @@
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>
     <Deterministic>true</Deterministic>
-    <Product>Amir Lap</Product>
-    <Company>Amir Lap</Company>
+    <Product>Imp Lab</Product>
+    <Company>Imp Lab</Company>
     <Copyright>Local use</Copyright>
     <Version>0.9.2</Version>
     <!-- Native engines (libvips, PDFium, Skia) are shipped for win-x64 only at this stage. -->

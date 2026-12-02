@@ -8,7 +8,7 @@ public sealed record ViewerState(int Page, double Offset, double Zoom, string Th
 /// <summary>
 /// Remembers, per file, where it was left in the viewer, so opening it again carries on there. A
 /// file is known by its full path, size and last change; a changed file starts from the top. The
-/// newest 300 files are kept, in one small JSON file in Amir Lap's data folder.
+/// newest 300 files are kept, in one small JSON file in Imp Lab's data folder.
 /// </summary>
 public sealed class ViewerMemory
 {

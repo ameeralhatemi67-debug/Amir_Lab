@@ -8,7 +8,7 @@ namespace Toolbox.Windows.Pulse;
 /// <summary>
 /// Opens what a tile stands for: an installed app found by its Start-menu name (the same apps the
 /// Start menu lists), or its website when the app is not installed. Opening a website is left to
-/// the browser; Amir Lap itself never goes online.
+/// the browser; Imp Lab itself never goes online.
 /// </summary>
 internal static partial class PulseLaunch
 {

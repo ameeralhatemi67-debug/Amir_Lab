@@ -524,7 +524,7 @@
         <Setter Property="ScrollViewer.HorizontalScrollBarVisibility" Value="Disabled" />
     </Style>
 
-    <!-- Amir Lap: on/off switch (content is the "On"/"Off" text, shown left of the track) -->
+    <!-- Imp Lab: on/off switch (content is the "On"/"Off" text, shown left of the track) -->
     <Style x:Key="Toolbox.Switch" TargetType="CheckBox">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         <Setter Property="FontFamily" Value="{StaticResource Font.UI}" />
@@ -565,7 +565,7 @@
         </Setter>
     </Style>
 
-    <!-- Amir Lap: sidebar navigation item -->
+    <!-- Imp Lab: sidebar navigation item -->
     <Style x:Key="Toolbox.NavItem" TargetType="RadioButton">
         <Setter Property="Foreground" Value="{DynamicResource Brush.Text}" />
         <Setter Property="FontFamily" Value="{StaticResource Font.UI}" />
@@ -600,7 +600,7 @@
         </Setter>
     </Style>
 
-    <!-- Amir Lap: a key in a shortcut ("Ctrl", "Alt", "F") -->
+    <!-- Imp Lab: a key in a shortcut ("Ctrl", "Alt", "F") -->
     <Style x:Key="Toolbox.KeyCap" TargetType="Border">
         <Setter Property="Background" Value="{DynamicResource Brush.Control}" />
         <Setter Property="BorderBrush" Value="{DynamicResource Brush.BorderStrong}" />
@@ -612,7 +612,7 @@
     </Style>
 
     <!-- ===================================================================================== -->
-    <!-- Amir Lap window (glass design system): white or black, glass navigation, solid content. -->
+    <!-- Imp Lab window (glass design system): white or black, glass navigation, solid content. -->
     <!-- Hover lifts, press shrinks and glows (Theme/Fx.cs), springs settle; see DECISIONS.md.  -->
     <!-- ===================================================================================== -->
 

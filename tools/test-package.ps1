@@ -1,14 +1,14 @@
 <#
 .SYNOPSIS
     Tests the release zip the way a friend meets it: downloaded (every file carries the "from the
-    internet" mark), extracted, and installed with a double-click on "Install Amir Lap.cmd".
+    internet" mark), extracted, and installed with a double-click on "Install Imp Lab.cmd".
 
 .DESCRIPTION
     Checks the zip itself (standard "/" paths, the files people need at the top), then extracts it to a
     temp folder, marks every file as downloaded, runs the .cmd launcher (the real path a double-click
     takes) with the program folder, Start Menu and registry pointed at a sandbox, and checks that the
     installed copy is unblocked, starts, and runs all four tools. Finally it uninstalls.
-    The real Start Menu, registry and Amir Lap data are not touched.
+    The real Start Menu, registry and Imp Lab data are not touched.
 .EXAMPLE
     powershell -ExecutionPolicy Bypass -File tools\test-package.ps1 -Zip artifacts\publish\AmirLap-0.9.0-win-x64.zip
 #>
@@ -19,7 +19,7 @@ $ErrorActionPreference = 'Stop'
 $Zip = (Resolve-Path $Zip).Path
 $sandbox = Join-Path $env:TEMP ("amirlap-package-test-" + [guid]::NewGuid().ToString('N').Substring(0, 8))
 $reg = "HKCU:\Software\AmirLapTests\" + [IO.Path]::GetFileName($sandbox)
-$extract = Join-Path $sandbox 'Downloads\Amir Lap'   # a folder with a space, like a real one
+$extract = Join-Path $sandbox 'Downloads\Imp Lab'   # a folder with a space, like a real one
 $dest = Join-Path $sandbox 'Programs\AmirLap'
 $data = Join-Path $sandbox 'data'
 $failures = [Collections.Generic.List[string]]::new()
@@ -32,9 +32,9 @@ try {
     try {
         $names = @($archive.Entries | ForEach-Object FullName)
         Check (@($names | Where-Object { $_ -match '\\' }).Count -eq 0) 'every path uses "/" (no backslashes)'
-        $top = ($names | ForEach-Object { if ($_ -match '^(AmirLap-[^/]+)/Install Amir Lap\.cmd$') { $Matches[1] } } | Select-Object -First 1)
+        $top = ($names | ForEach-Object { if ($_ -match '^(AmirLap-[^/]+)/Install Imp Lab\.cmd$') { $Matches[1] } } | Select-Object -First 1)
         Check ($top -ne $null) 'everything sits in one folder named for the version, so versions never mix'
-        foreach ($need in 'Install Amir Lap.cmd', 'START HERE.txt', 'install.ps1', 'uninstall.ps1', 'AmirLap/AmirLap.exe', 'AmirLap/ftb.exe') {
+        foreach ($need in 'Install Imp Lab.cmd', 'START HERE.txt', 'install.ps1', 'uninstall.ps1', 'AmirLap/AmirLap.exe', 'AmirLap/ftb.exe') {
             Check ($names -contains "$top/$need") "contains $need"
         }
         Check (@($names | Where-Object { $_ -notlike "$top/*" }).Count -eq 0) 'nothing sits outside that folder'
@@ -49,12 +49,12 @@ try {
         Set-Content -Path $file.FullName -Stream Zone.Identifier -Value "[ZoneTransfer]`r`nZoneId=3"
     }
     Check ((Get-Item (Join-Path $extract "$top\AmirLap\AmirLap.exe") -Stream Zone.Identifier -ErrorAction SilentlyContinue) -ne $null) 'the extracted files carry the downloaded mark'
-    $launcher = Join-Path $extract "$top\Install Amir Lap.cmd"
+    $launcher = Join-Path $extract "$top\Install Imp Lab.cmd"
     $launcherText = [IO.File]::ReadAllText($launcher)
     Check ($launcherText.Contains("`r`n") -and -not ($launcherText -replace "`r`n", '').Contains("`n")) 'launcher has Windows line endings'
 
     Write-Host 'Double-click the launcher (sandboxed):'
-    if (Get-Process AmirLap -ErrorAction SilentlyContinue) { throw 'Another Amir Lap is running; quit it before this test.' }
+    if (Get-Process AmirLap -ErrorAction SilentlyContinue) { throw 'Another Imp Lab is running; quit it before this test.' }
     $env:AMIRLAP_DATA = $data
     $arguments = @(
         '-Destination', "`"$dest`"",
@@ -73,8 +73,8 @@ try {
     $exe = Join-Path $dest 'AmirLap.exe'
     Check (Test-Path $exe) 'program files installed'
     Check (Test-Path (Join-Path $dest 'uninstall.ps1')) 'uninstaller installed'
-    Check (Test-Path (Join-Path $sandbox 'StartMenu\Amir Lap.lnk')) 'Start Menu shortcut'
-    Check ((Get-ItemProperty "$reg\Uninstall\AmirLap" -ErrorAction SilentlyContinue).DisplayName -eq 'Amir Lap') 'Installed apps entry'
+    Check (Test-Path (Join-Path $sandbox 'StartMenu\Imp Lab.lnk')) 'Start Menu shortcut'
+    Check ((Get-ItemProperty "$reg\Uninstall\AmirLap" -ErrorAction SilentlyContinue).DisplayName -eq 'Imp Lab') 'Installed apps entry'
     Check ($null -eq (Get-Item $exe -Stream Zone.Identifier -ErrorAction SilentlyContinue)) 'installed program is unblocked (no SmartScreen on first start)'
     Check ($null -eq (Get-Item (Join-Path $dest 'libvips-42.dll') -Stream Zone.Identifier -ErrorAction SilentlyContinue)) 'installed engines are unblocked'
     Check (Test-Path (Join-Path $env:TEMP 'AmirLap-install-log.txt')) 'an install log was saved for support'
@@ -98,7 +98,7 @@ try {
     $stray = Join-Path $sandbox 'stray'
     New-Item -ItemType Directory -Force $stray | Out-Null
     Copy-Item $launcher $stray
-    $lonely = Start-Process cmd.exe -ArgumentList "/c echo.| `"$(Join-Path $stray 'Install Amir Lap.cmd')`"" -WorkingDirectory $env:TEMP -PassThru -Wait -WindowStyle Hidden
+    $lonely = Start-Process cmd.exe -ArgumentList "/c echo.| `"$(Join-Path $stray 'Install Imp Lab.cmd')`"" -WorkingDirectory $env:TEMP -PassThru -Wait -WindowStyle Hidden
     Check ($lonely.ExitCode -eq 1) 'tells the person to extract first, and does not close silently'
 
     Write-Host 'Uninstall:'

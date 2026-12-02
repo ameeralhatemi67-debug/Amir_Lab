@@ -87,7 +87,7 @@ internal class GlassWindow : Window
     /// <summary>True when the acrylic backdrop is active.</summary>
     public bool HasBackdrop { get; private set; }
 
-    /// <summary>Turns the backdrop off while "Reduce transparency" is on (the Amir Lap window).</summary>
+    /// <summary>Turns the backdrop off while "Reduce transparency" is on (the Imp Lab window).</summary>
     protected bool FollowsGlassSetting { get; set; }
 
     /// <summary>

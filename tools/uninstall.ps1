@@ -1,12 +1,12 @@
 <#
 .SYNOPSIS
-    Removes Amir Lap for the current user.
+    Removes Imp Lab for the current user.
 
 .DESCRIPTION
     - Asks the running app to quit (running jobs are cancelled; finished results are kept).
     - Removes everything the app registered: the Explorer menu entries, the "Send to" shortcut,
       start with Windows, the Start Menu shortcut and the Installed apps entry. Only entries that
-      point to Amir Lap are touched.
+      point to Imp Lab are touched.
     - Deletes the installation folder.
     - Keeps your settings, recipes, brand styles, history and logs (%LOCALAPPDATA%\AmirLap)
       unless -RemoveUserData is given.
@@ -42,18 +42,18 @@ $exe = Join-Path $InstallDir 'AmirLap.exe'
 # 1. Quit the running app.
 $running = @(Get-Process AmirLap -ErrorAction SilentlyContinue | Where-Object { $_.Path -eq $exe })
 if ($running.Count -gt 0) {
-    Write-Host 'Asking Amir Lap to quit...'
+    Write-Host 'Asking Imp Lab to quit...'
     Start-Process -FilePath $exe -ArgumentList '--quit' -Wait
     $deadline = (Get-Date).AddSeconds(15)
     while (($running | Where-Object { -not $_.HasExited }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 300 }
     foreach ($p in $running | Where-Object { -not $_.HasExited }) {
-        Write-Warning 'Amir Lap did not quit in time; closing it.'
+        Write-Warning 'Imp Lab did not quit in time; closing it.'
         $p.Kill()
         $p.WaitForExit(5000) | Out-Null
     }
 }
 
-# 2. Integrations (opt-in features), only where they point to Amir Lap. File Toolbox's Explorer
+# 2. Integrations (opt-in features), only where they point to Imp Lab. File Toolbox's Explorer
 #    entry and "Send to" shortcut keep their names; they now start AmirLap.exe.
 $removed = 0
 foreach ($verb in Get-ChildItem "$ClassesRoot\SystemFileAssociations\*\shell\FileToolbox" -ErrorAction SilentlyContinue) {
@@ -71,8 +71,10 @@ if (Test-Path $sendTo) {
 if ($removed -gt 0) { Write-Host "Removed $removed Explorer/startup integration(s)." }
 
 # 3. Shortcut and Installed apps entry.
-$shortcut = Join-Path $StartMenuDir 'Amir Lap.lnk'
+$shortcut = Join-Path $StartMenuDir 'Imp Lab.lnk'
 if (Test-Path $shortcut) { Remove-Item $shortcut -Force }
+$oldShortcut = Join-Path $StartMenuDir 'Amir Lap.lnk'   # from before the rename
+if (Test-Path $oldShortcut) { Remove-Item $oldShortcut -Force }
 if (Test-Path $UninstallKey) { Remove-Item $UninstallKey -Recurse -Force }
 
 # 4. The installation folder (only if it really is one).
@@ -92,4 +94,4 @@ if ($RemoveUserData) {
 elseif (Test-Path $UserDataDir) {
     Write-Host "Your settings, recipes and history were kept in $UserDataDir (run with -RemoveUserData to delete them)."
 }
-Write-Host 'Amir Lap has been uninstalled.'
+Write-Host 'Imp Lab has been uninstalled.'

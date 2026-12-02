@@ -52,7 +52,7 @@ public static class ChatKind
 /// <summary>
 /// Who directs a chat, fixed when it is made: the owner (from Pulse, where Pulse runs every agent),
 /// or Claude or Codex working from its own session (which opened the chat and talks to it through
-/// Amir Lap's command line or its MCP server; Pulse runs only the other agent, the guest).
+/// Imp Lab's command line or its MCP server; Pulse runs only the other agent, the guest).
 /// </summary>
 public static class ChatDirector
 {
@@ -124,7 +124,7 @@ public sealed class ChatInfo
 
     public string Title { get; set; } = "";
 
-    /// <summary>The project folder, or null for a quick chat (which runs in Amir Lap's own folder).</summary>
+    /// <summary>The project folder, or null for a quick chat (which runs in Imp Lab's own folder).</summary>
     public string? Folder { get; set; }
 
     /// <summary>The agents in it (one, or both).</summary>

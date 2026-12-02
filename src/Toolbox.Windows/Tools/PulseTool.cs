@@ -59,7 +59,7 @@ internal sealed partial class PulseTool : ToolModule
 
     internal PulseMonitor? Monitor => _monitor;
 
-    /// <summary>The connection to Claude Code on this PC (its settings file, this copy of Amir Lap).</summary>
+    /// <summary>The connection to Claude Code on this PC (its settings file, this copy of Imp Lab).</summary>
     public static ClaudeCodeConnection Connection() =>
         new(ClaudeCodeConnection.DefaultSettingsPath, Environment.ProcessPath ?? "AmirLap.exe", ClaudeCodeConnection.DefaultDataDir);
 
@@ -80,7 +80,7 @@ internal sealed partial class PulseTool : ToolModule
             MenuFor = Menu,
         };
         _dock.TileClicked += OnTile;
-        _dock.FilesDropped += (_, files) => App.ShowPalette(files);
+        _dock.FilesDropped += OnFilesDropped;
         _dock.Show();
         StartChats();
         StartSound();
@@ -88,7 +88,7 @@ internal sealed partial class PulseTool : ToolModule
         _monitor.Start();
         _clock.Start();
 
-        // Amir Lap was moved or reinstalled elsewhere: point Claude Code at this copy.
+        // Imp Lab was moved or reinstalled elsewhere: point Claude Code at this copy.
         try
         {
             var connection = Connection();
@@ -241,6 +241,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Longshot => Lang.T("Longshot", "لقطة"),
         PulseTiles.Sound => Lang.T("Sound", "الصوت"),
         PulseTiles.Toolbox => Lang.T("Toolbox", "الملفات"),
+        PulseTiles.Holder => Lang.T("Holder", "الحافظة"),
         PulseTiles.Timer => Lang.T("Timer", "مؤقت"),
         PulseTiles.Note => Lang.T("Note", "ملاحظة"),
         PulseTiles.Colour => Lang.T("Colour", "لون"),
@@ -259,6 +260,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Longshot => Lang.T("Longshot", "اللقطة الطويلة"),
         PulseTiles.Sound => Lang.T("Sound (Imp Studio)", "الصوت (استوديو إمب)"),
         PulseTiles.Toolbox => Lang.T("File Toolbox", "أدوات الملفات"),
+        PulseTiles.Holder => Lang.T("File Holder", "حافظة الملفات"),
         PulseTiles.Timer => Lang.T("Focus timer", "مؤقت التركيز"),
         PulseTiles.Note => Lang.T("Quick note", "ملاحظة سريعة"),
         PulseTiles.Colour => Lang.T("Colour picker", "منتقي الألوان"),
@@ -277,6 +279,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Longshot => Lang.T("Starts a capture · shows the last one", "يبدأ لقطة · ويعرض آخرها"),
         PulseTiles.Sound => Lang.T("Volume of everything · wheel to change · each app in the card", "مستوى صوت كل شيء · العجلة للتغيير · كل تطبيق في البطاقة"),
         PulseTiles.Toolbox => Lang.T("Drop a file on it, or click for the File Toolbox window", "أسقِط ملفًا عليه، أو انقر لنافذة أدوات الملفات"),
+        PulseTiles.Holder => Lang.T("Keep files from anywhere at hand. Drop files on it.", "أبقِ ملفات من أي مكان في متناول يدك. أسقِطها عليه."),
         PulseTiles.Timer => Lang.T("A focus countdown, shown as a ring", "عدّ تنازلي للتركيز يظهر كحلقة"),
         PulseTiles.Note => Lang.T("Jot something down", "دوّن شيئًا بسرعة"),
         PulseTiles.Colour => Lang.T("Pick a colour from the screen", "التقط لونًا من الشاشة"),
@@ -312,6 +315,7 @@ internal sealed partial class PulseTool : ToolModule
                 else App.ShowHome(LongshotTool.ToolId);
                 break;
             case PulseTiles.Toolbox: App.ShowPalette(); break;
+            case PulseTiles.Holder: HolderClicked(); break;
             case PulseTiles.Sound: OnSoundTile(); break;
             case PulseTiles.Timer:
                 _timerEnds = _timerEnds is null ? DateTimeOffset.UtcNow.AddMinutes(Math.Clamp(S.TimerMinutes, 1, 180)) : null;
@@ -405,7 +409,7 @@ internal sealed partial class PulseTool : ToolModule
                 }
                 if (linked && S.ShowClaudeStatus && snap is not null) parts.Add(StatusLine(snap.Status, now));
                 parts.Add(PulseCards.Note(!linked
-                    ? Lang.T("Connect Claude Code in Amir Lap › Pulse to see its limits and what it is doing here. Click to open Claude.", "اربط Claude Code من أمير لاب › نبض لترى حدوده وما يفعله هنا. انقر لفتح Claude.")
+                    ? Lang.T("Connect Claude Code in Imp Lab › Pulse to see its limits and what it is doing here. Click to open Claude.", "اربط Claude Code من إمب لاب › نبض لترى حدوده وما يفعله هنا. انقر لفتح Claude.")
                     : c?.LimitsUpdated is { } at
                         ? Lang.T($"From Claude Code on this PC, {PulseCards.Age(at, now)}. Limits update while it runs. Click to open Claude.", $"من Claude Code على هذا الحاسوب، {PulseCards.Age(at, now)}. تتحدّث الحدود أثناء عمله. انقر لفتح Claude.")
                         : Lang.T("Limits show after Claude Code's next answer (claude.ai Pro and Max plans). Click to open Claude.", "تظهر الحدود بعد الإجابة التالية من Claude Code (خطط Pro وMax). انقر لفتح Claude.")));
@@ -425,7 +429,7 @@ internal sealed partial class PulseTool : ToolModule
                 {
                     parts.Add(PulseCards.Body(S.ReadCodex
                         ? Lang.T("No Codex sessions on this PC yet. Its limits show here after you use it.", "لا توجد جلسات Codex على هذا الحاسوب بعد. تظهر حدوده هنا بعد استخدامه.")
-                        : Lang.T("Reading Codex's limits is off in Amir Lap › Pulse.", "قراءة حدود Codex متوقفة في أمير لاب › نبض.")));
+                        : Lang.T("Reading Codex's limits is off in Imp Lab › Pulse.", "قراءة حدود Codex متوقفة في إمب لاب › نبض.")));
                     parts.Add(PulseCards.Note(Lang.T("Click to open Codex.", "انقر لفتح Codex.")));
                 }
                 return PulseCards.Card([.. parts]);
@@ -449,6 +453,8 @@ internal sealed partial class PulseTool : ToolModule
                 return PulseCards.Card(PulseCards.Head("lap-toolbox", TileName(id)),
                     PulseCards.Body(Lang.T("Drop a file on this tile for File Toolbox's actions: convert, compress, read the text, share.", "أسقِط ملفًا على هذا المربع لإجراءات أدوات الملفات: التحويل والضغط وقراءة النص والمشاركة.")),
                     PulseCards.DropBox(Lang.T("Drop a file here", "أسقِط ملفًا هنا")));
+            case PulseTiles.Holder:
+                return HolderCard() ?? PulseCards.Card(PulseCards.Head("lap-holder", TileName(id)), PulseCards.Body(TileHelp(id)));
             case PulseTiles.Timer:
                 return PulseCards.Card(PulseCards.Head("lap-timer", TileName(id)),
                     PulseCards.Body(_timerEnds is { } ends
@@ -482,7 +488,7 @@ internal sealed partial class PulseTool : ToolModule
                 return PulseCards.Card([.. parts]);
             }
             case PulseTiles.Folder:
-                return PulseCards.Card(PulseCards.Head("lap-folder", TileName(id)), PulseCards.Body(FolderPath).With(t => t.FlowDirection = FlowDirection.LeftToRight), PulseCards.Note(Lang.T("Choose the folder in Amir Lap › Pulse.", "اختر المجلد من أمير لاب › نبض.")));
+                return PulseCards.Card(PulseCards.Head("lap-folder", TileName(id)), PulseCards.Body(FolderPath).With(t => t.FlowDirection = FlowDirection.LeftToRight), PulseCards.Note(Lang.T("Choose the folder in Imp Lab › Pulse.", "اختر المجلد من إمب لاب › نبض.")));
             case PulseTiles.Link:
                 return PulseCards.Card(PulseCards.Head("lap-link", TileName(id)), PulseCards.Body(S.LinkTarget is { Length: > 0 } t2 ? t2 : Lang.T("Not set yet. Click to choose what it opens.", "لم يُحدَّد بعد. انقر لاختيار ما يفتحه.")).With(t => t.FlowDirection = FlowDirection.LeftToRight));
             case PulseTiles.System:
@@ -497,7 +503,7 @@ internal sealed partial class PulseTool : ToolModule
             }
             default:
                 return PulseCards.Card(PulseCards.Head("lap-plus", Lang.T("Your tiles", "مربعاتك")),
-                    PulseCards.Body(Lang.T("Click to add, remove and reorder tiles, or switch sets, in Amir Lap › Pulse. Right-click the dock for more.", "انقر لإضافة المربعات وإزالتها وترتيبها، أو لتبديل المجموعات، في أمير لاب › نبض. انقر بزر الماوس الأيمن على الشريط للمزيد.")));
+                    PulseCards.Body(Lang.T("Click to add, remove and reorder tiles, or switch sets, in Imp Lab › Pulse. Right-click the dock for more.", "انقر لإضافة المربعات وإزالتها وترتيبها، أو لتبديل المجموعات، في إمب لاب › نبض. انقر بزر الماوس الأيمن على الشريط للمزيد.")));
         }
     }
 

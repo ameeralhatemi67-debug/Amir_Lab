@@ -69,7 +69,7 @@ public static class PdfDarkCopy
                 Write(page.Contents.AppendContent(), over.ToString());
                 progress?.Invoke(0.4 + 0.5 * (i + 1) / pdf.PageCount);
             }
-            pdf.Info.Creator = string.IsNullOrEmpty(pdf.Info.Creator) ? "Amir Lap" : pdf.Info.Creator;
+            pdf.Info.Creator = string.IsNullOrEmpty(pdf.Info.Creator) ? "Imp Lab" : pdf.Info.Creator;
             pdf.Save(output);
         }
         progress?.Invoke(1);

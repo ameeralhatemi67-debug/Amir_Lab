@@ -14,7 +14,7 @@ using Toolbox.Windows.Tools;
 namespace Toolbox.Windows.Tests;
 
 /// <summary>
-/// Builds every page of the Amir Lap window, and Longshot's panel, result window and area chooser,
+/// Builds every page of the Imp Lab window, and Longshot's panel, result window and area chooser,
 /// off-screen (nothing is shown, no tool is started, no input is sent), in light and dark, English
 /// and Arabic. Set AMIRLAP_SNAPSHOT_DIR to also save each one as a PNG for visual review.
 /// </summary>
@@ -52,7 +52,7 @@ public partial class HomeWindowTests
         try
         {
             // Only the styles: start-up (single instance, tray, tools) must not run in the test, or it
-            // would talk to an installed Amir Lap that is running.
+            // would talk to an installed Imp Lab that is running.
             Environment.SetEnvironmentVariable(App.StylesOnlyVariable, "1");
             var app = new App();
             app.InitializeComponent(); // loads the shared styles (Theme/Controls.xaml)

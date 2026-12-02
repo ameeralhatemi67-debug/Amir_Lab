@@ -1,6 +1,6 @@
 @echo off
 setlocal
-title Install Amir Lap
+title Install Imp Lab
 cd /d "%~dp0"
 if not exist "AmirLap\AmirLap.exe" goto notextracted
 if not exist "install.ps1" goto notextracted
@@ -10,11 +10,11 @@ exit /b 0
 
 :notextracted
 echo.
-echo   Amir Lap's files are not next to this installer.
+echo   Imp Lab's files are not next to this installer.
 echo.
 echo   1. Close this window.
 echo   2. Right-click the zip you downloaded and choose "Extract All".
-echo   3. Open the new folder and double-click "Install Amir Lap" there.
+echo   3. Open the new folder and double-click "Install Imp Lab" there.
 echo.
 pause
 exit /b 1

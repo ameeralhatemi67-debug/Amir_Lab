@@ -32,7 +32,7 @@ internal static class Program
             return args.Length == 0 ? 1 : 0;
         }
 
-        // Pulse's chats only talk to the running Amir Lap: no engines to load, so they answer fast.
+        // Pulse's chats only talk to the running Imp Lab: no engines to load, so they answer fast.
         try
         {
             switch (args[0].ToLowerInvariant())

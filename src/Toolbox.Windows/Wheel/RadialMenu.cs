@@ -21,7 +21,7 @@ internal sealed record WheelSegmentModel(
 internal sealed record WheelRingModel(ActionGroup Group, string Name, IReadOnlyList<WheelSegmentModel> Segments, bool ShowIcons);
 
 /// <summary>
-/// The contextual wheel, in Amir Lap's glass style: a see-through frosted disc with a fine ice
+/// The contextual wheel, in Imp Lab's glass style: a see-through frosted disc with a fine ice
 /// texture, light caught at its edges, glass tiles around a lens-like hub, and a Share bubble just
 /// outside. The tile under the pointer turns into tinted, lit glass and nudges out a little (its
 /// light stays inside the wheel); dropping makes a ripple. Angles are measured clockwise from 12 o'clock. Hit testing is by angle

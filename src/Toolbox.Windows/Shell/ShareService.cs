@@ -15,7 +15,7 @@ namespace Toolbox.Windows.Shell;
 /// <summary>
 /// Share from the wheel. With Google's Quick Share for Windows installed, the files go straight to
 /// its "send" window (the same way its own Explorer menu entry starts it); otherwise Windows' share
-/// sheet opens (Nearby sharing, Phone Link and apps that accept files). Amir Lap itself sends
+/// sheet opens (Nearby sharing, Phone Link and apps that accept files). Imp Lab itself sends
 /// nothing: the user picks the device or app, and that app does the sending.
 /// </summary>
 internal static class ShareService

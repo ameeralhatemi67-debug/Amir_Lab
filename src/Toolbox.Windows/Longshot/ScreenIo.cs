@@ -145,7 +145,7 @@ internal sealed partial class GdiScreenSource : IScreenSource
 
 /// <summary>
 /// Scrolls with real mouse-wheel input: the pointer is moved to the scroll point, the wheel turned,
-/// and the pointer put back (so hover effects aren't captured). If one of Amir Lap's own windows is
+/// and the pointer put back (so hover effects aren't captured). If one of Imp Lab's own windows is
 /// at that point (the panel, a grip on the frame), the wheel would go to it, so a spot just beside
 /// it is used instead.
 /// <para>
@@ -174,7 +174,7 @@ internal sealed partial class WheelScroller : IScroller
     private static partial int GetWindowText(IntPtr hwnd, [Out] char[] text, int max);
 
     /// <summary>
-    /// True when the window at the point belongs to Amir Lap (holes in a window's shape don't count,
+    /// True when the window at the point belongs to Imp Lab (holes in a window's shape don't count,
     /// nor does the ring that shows what is about to be picked: clicks there still pick).
     /// </summary>
     internal static bool IsOurs(PixelPoint p)

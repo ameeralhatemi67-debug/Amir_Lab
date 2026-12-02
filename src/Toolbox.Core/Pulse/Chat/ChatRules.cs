@@ -83,7 +83,7 @@ public static partial class ChatRules
     {
         var me = Agent.Name(agent);
         var sb = new StringBuilder();
-        sb.Append("You are ").Append(me).Append(" in a Pulse chat. Pulse is part of Amir Lap, an app on the user's Windows PC.");
+        sb.Append("You are ").Append(me).Append(" in a Pulse chat. Pulse is part of Imp Lab, an app on the user's Windows PC.");
         if (chat.IsDirected && agent != chat.Director)
         {
             var director = Agent.Name(chat.Director);

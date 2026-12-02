@@ -5,7 +5,7 @@ using Microsoft.Win32;
 namespace Toolbox.Windows.Theme;
 
 /// <summary>
-/// Colours of the Amir Lap window that code-drawn visuals need directly (ambient light, glare,
+/// Colours of the Imp Lab window that code-drawn visuals need directly (ambient light, glare,
 /// edge light, shadows). Brushes for styles are published as resources instead.
 /// </summary>
 internal sealed record LapTokens(
@@ -69,7 +69,7 @@ internal static class ThemeResources
         Set(r, "Brush.Shade", Color.FromArgb(0x99, 0x00, 0x00, 0x00));
         Set(r, "Brush.Checker", dark ? Rgb(0x30, 0x31, 0x36) : Rgb(0xE4, 0xE5, 0xE9));
 
-        // The Amir Lap window: white or black, glass on the navigation layer, solid content.
+        // The Imp Lab window: white or black, glass on the navigation layer, solid content.
         var white = Colors.White;
         var ink = Rgb(0x0C, 0x0E, 0x14);
         Set(r, "Brush.Window", glassOff ? (dark ? Rgb(0x07, 0x07, 0x09) : Rgb(0xF1, 0xF2, 0xF6))

@@ -4,7 +4,7 @@ using Toolbox.Core.Diagnostics;
 namespace Toolbox.Core.Pulse.Chat;
 
 /// <summary>
-/// Pulse's chats on this PC: one JSON file per chat in Amir Lap's data folder. A quick chat (no
+/// Pulse's chats on this PC: one JSON file per chat in Imp Lab's data folder. A quick chat (no
 /// project folder) gets a folder of its own next to its file, where its agents run.
 /// </summary>
 public sealed class ChatStore
@@ -56,7 +56,7 @@ public sealed class ChatStore
             var chat = JsonSerializer.Deserialize<ChatFile>(File.ReadAllText(file), Options);
             if (chat?.Info is null || string.IsNullOrEmpty(chat.Info.Id)) return null;
             chat.Messages ??= [];
-            // A turn that was running when Amir Lap closed is over.
+            // A turn that was running when Imp Lab closed is over.
             foreach (var m in chat.Messages.Where(m => m.Working)) m.Working = false;
             return chat;
         }

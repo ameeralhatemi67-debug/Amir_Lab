@@ -5,9 +5,9 @@ using Toolbox.Core.Diagnostics;
 namespace Toolbox.Core.Pulse.Chat;
 
 /// <summary>
-/// The two-way line into Pulse's chats while Amir Lap runs: a per-user named pipe. A request is one
+/// The two-way line into Pulse's chats while Imp Lab runs: a per-user named pipe. A request is one
 /// line of JSON, the answer is one line of JSON, then the connection closes. Only programs running
-/// as the same Windows user can connect. Amir Lap's command line (<c>ftb chat</c>) and its MCP
+/// as the same Windows user can connect. Imp Lab's command line (<c>ftb chat</c>) and its MCP
 /// server (<c>ftb mcp</c>) are the clients.
 /// </summary>
 public static class ChatPipe
@@ -21,7 +21,7 @@ public static class ChatPipe
         "AmirLap." + string.Concat($"{Environment.UserDomainName}.{Environment.UserName}".Select(c => char.IsLetterOrDigit(c) ? c : '_')) + ".chat";
 
     /// <summary>
-    /// Sends one request and returns the answer, or null when no Pulse answered (Amir Lap isn't
+    /// Sends one request and returns the answer, or null when no Pulse answered (Imp Lab isn't
     /// running, Pulse is off, or it is an older version without chats from outside).
     /// </summary>
     public static string? Ask(string request, TimeSpan answerWithin, string? name = null)
@@ -110,7 +110,7 @@ public sealed class ChatPipeServer : IDisposable
                 catch (Exception ex) when (ex is not OperationCanceledException)
                 {
                     Log.Error("Pulse chat pipe could not answer a request", ex);
-                    answer = """{"ok":false,"error":"Pulse could not answer that request. See Amir Lap's log."}""";
+                    answer = """{"ok":false,"error":"Pulse could not answer that request. See Imp Lab's log."}""";
                 }
                 var bytes = Utf8.GetBytes(answer.ReplaceLineEndings(" ") + "\n");
                 await pipe.WriteAsync(bytes, _cts.Token).ConfigureAwait(false);

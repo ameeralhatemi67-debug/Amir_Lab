@@ -7,7 +7,7 @@ using Toolbox.Windows.Longshot.Video;
 
 namespace Toolbox.Windows.Editors;
 
-internal sealed record SizeCopyResult(string Path, long Original, long Size);
+internal sealed record SizeCopyResult(string Path, long Original, long Size, string? Note = null);
 
 internal static class FileSizeCopy
 {
@@ -28,6 +28,7 @@ internal static class FileSizeCopy
         {
             long chosenSize = originalSize;
             string? chosen = null;
+            string? note = null;
             if (originalSize > target)
             {
                 try
@@ -46,7 +47,9 @@ internal static class FileSizeCopy
                     }
                     else
                     {
-                        reduced = await Task.Run(() => FileReduction.TryReduce(input, target, candidate));
+                        var reduction = await Task.Run(() => FileReduction.TryReduce(input, target, candidate));
+                        reduced = reduction.Produced;
+                        note = reduction.Reason;
                     }
 
                     if (reduced && new FileInfo(candidate).Length is > 0 and var candidateSize && candidateSize < chosenSize)
@@ -81,7 +84,7 @@ internal static class FileSizeCopy
                 chosenSize = new FileInfo(candidate).Length;
             }
             string output = Commit(chosen, source, chosenExtension, policy.NamingPattern);
-            return new SizeCopyResult(output, originalSize, chosenSize);
+            return new SizeCopyResult(output, originalSize, chosenSize, note);
         }
         finally
         {

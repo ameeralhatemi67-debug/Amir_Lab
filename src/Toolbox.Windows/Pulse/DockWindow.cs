@@ -463,7 +463,7 @@ internal sealed partial class DockWindow : Window
             wheel(id, e.Delta);
             e.Handled = true;
         };
-        if (id == PulseTiles.Toolbox)
+        if (id is PulseTiles.Toolbox or PulseTiles.Holder)
         {
             tile.AllowDrop = true;
             tile.DragEnter += (_, e) => { if (e.Data.GetDataPresent(DataFormats.FileDrop)) { tile.SetDropTarget(true); e.Effects = DragDropEffects.Copy; } else e.Effects = DragDropEffects.None; e.Handled = true; };
@@ -489,6 +489,7 @@ internal sealed partial class DockWindow : Window
         PulseTiles.Longshot => "lap-longshot",
         PulseTiles.Sound => "lap-sound",
         PulseTiles.Toolbox => "lap-toolbox",
+        PulseTiles.Holder => "lap-holder",
         PulseTiles.Timer => "lap-timer",
         PulseTiles.Note => "lap-note",
         PulseTiles.Colour => "lap-colour",

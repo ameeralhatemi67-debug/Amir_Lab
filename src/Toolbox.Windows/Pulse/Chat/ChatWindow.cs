@@ -797,7 +797,7 @@ internal sealed partial class ChatWindow : GlassWindow
         }
 
         Section(Lang.T("Folder", "المجلد"));
-        var folder = ChatLook.Text(info.Folder ?? Lang.T("Quick chat: Amir Lap's own folder", "محادثة سريعة: مجلد أمير لاب نفسه"), 12, "Brush.Text");
+        var folder = ChatLook.Text(info.Folder ?? Lang.T("Quick chat: Imp Lab's own folder", "محادثة سريعة: مجلد إمب لاب نفسه"), 12, "Brush.Text");
         folder.FlowDirection = FlowDirection.LeftToRight;
         stack.Children.Add(folder);
         stack.Children.Add(ChatLook.Small(Lang.T("Open folder", "فتح المجلد"), () => PulseLaunch.Open(_hub.Store.WorkFolder(info))).With(b => { b.Margin = new Thickness(0, 8, 0, 0); b.HorizontalAlignment = HorizontalAlignment.Left; }));

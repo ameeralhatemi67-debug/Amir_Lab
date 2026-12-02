@@ -19,7 +19,7 @@ public partial class HomeWindowTests
         };
         bool? startWithWindows = null;
         var window = new WelcomeWindow(updated: theme == "dark", "0.6.2", tips, startsWithWindows: false, on => startWithWindows = on, () => { });
-        Assert.Equal(theme == "dark" ? "Amir Lap is updated" : "Amir Lap is installed", window.Title);
+        Assert.Equal(theme == "dark" ? "Imp Lab is updated" : "Imp Lab is installed", window.Title);
         var content = (FrameworkElement)window.Content;
         window.Content = null;
         var frame = new Border { Child = content };

@@ -64,21 +64,21 @@ try {
     & (Join-Path $Published 'install.ps1') -Source (Join-Path $Published 'AmirLap') -Destination $dest @common @legacy -Quiet | Out-Host
     Check (Test-Path $exe) 'program files copied'
     Check (Test-Path (Join-Path $dest 'uninstall.ps1')) 'uninstaller copied'
-    Check (Test-Path (Join-Path $common.StartMenuDir 'Amir Lap.lnk')) 'Start Menu shortcut'
+    Check (Test-Path (Join-Path $common.StartMenuDir 'Imp Lab.lnk')) 'Start Menu shortcut'
     $entry = Get-ItemProperty $common.UninstallKey
-    Check ($entry.DisplayName -eq 'Amir Lap' -and $entry.InstallLocation -eq $dest) 'Installed apps entry'
+    Check ($entry.DisplayName -eq 'Imp Lab' -and $entry.InstallLocation -eq $dest) 'Installed apps entry'
     Check (-not (Test-Path $legacy.LegacyInstallDir)) 'old File Toolbox program folder removed'
     Check (-not (Test-Path (Join-Path $common.StartMenuDir 'File Toolbox.lnk'))) 'old File Toolbox shortcut removed'
     Check (-not (Test-Path $legacy.LegacyUninstallKey)) 'old File Toolbox Installed apps entry removed'
     $pdfCommand = (Get-ItemProperty "$reg\Classes\SystemFileAssociations\.pdf\shell\FileToolbox\command").'(default)'
-    Check ($pdfCommand -like "*$exe*") 'Explorer entry re-pointed at Amir Lap'
+    Check ($pdfCommand -like "*$exe*") 'Explorer entry re-pointed at Imp Lab'
     Check ((Get-ItemProperty "$reg\Classes\SystemFileAssociations\.png\shell\FileToolbox\command").'(default)' -eq 'notepad.exe "%1"') 'foreign verb untouched'
     $run = Get-ItemProperty "$reg\Run"
-    Check ($run.AmirLap -like "*$exe*" -and $null -eq $run.FileToolbox) 'start with Windows carried over to Amir Lap'
+    Check ($run.AmirLap -like "*$exe*" -and $null -eq $run.FileToolbox) 'start with Windows carried over to Imp Lab'
     Check ($shell.CreateShortcut((Join-Path $common.SendToDir 'File Toolbox.lnk')).TargetPath -eq $exe) 'Send to re-pointed'
 
     Write-Host 'Run the installed app:'
-    if (Get-Process AmirLap -ErrorAction SilentlyContinue) { throw 'Another Amir Lap is running; quit it before this test.' }
+    if (Get-Process AmirLap -ErrorAction SilentlyContinue) { throw 'Another Imp Lab is running; quit it before this test.' }
     $env:AMIRLAP_DATA = Join-Path $sandbox 'data'
     $app = Start-Process $exe -ArgumentList '--background' -PassThru
     Start-Sleep -Seconds 6
@@ -98,7 +98,7 @@ try {
     Set-Content (Join-Path $userData 'settings.json') '{}'
     & (Join-Path $dest 'uninstall.ps1') -InstallDir $dest -UserDataDir $userData @common | Out-Host
     Check (-not (Test-Path $dest)) 'program folder removed'
-    Check (-not (Test-Path (Join-Path $common.StartMenuDir 'Amir Lap.lnk'))) 'Start Menu shortcut removed'
+    Check (-not (Test-Path (Join-Path $common.StartMenuDir 'Imp Lab.lnk'))) 'Start Menu shortcut removed'
     Check (-not (Test-Path $common.UninstallKey)) 'Installed apps entry removed'
     Check (-not (Test-Path "$reg\Classes\SystemFileAssociations\.pdf\shell\FileToolbox")) 'Explorer entry removed'
     Check (Test-Path "$reg\Classes\SystemFileAssociations\.png\shell\FileToolbox") 'foreign verb kept'

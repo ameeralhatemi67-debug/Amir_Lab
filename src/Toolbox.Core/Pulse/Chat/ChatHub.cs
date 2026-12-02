@@ -3,7 +3,7 @@ using Toolbox.Core.Diagnostics;
 namespace Toolbox.Core.Pulse.Chat;
 
 /// <summary>
-/// Pulse's chats while Amir Lap runs: it takes the user's messages, decides who answers, runs one
+/// Pulse's chats while Imp Lab runs: it takes the user's messages, decides who answers, runs one
 /// agent turn at a time per chat, passes hand-offs between the agents (and stops at the chat's
 /// limit), turns refused actions into cards the user answers, and saves every chat. Every method
 /// is called on the owner's thread; agent events are brought there through <c>post</c>.
@@ -58,7 +58,7 @@ public sealed class ChatHub : IDisposable
 
     public static bool NeedsAnswer(ChatFile chat) => chat.Messages.Any(m => m.Kind is ChatKind.Denied or ChatKind.Limit or ChatKind.Consent && m.State == CardState.Open);
 
-    /// <summary>A director working from its own session is waiting for a reply right now (through Amir Lap's command line or MCP).</summary>
+    /// <summary>A director working from its own session is waiting for a reply right now (through Imp Lab's command line or MCP).</summary>
     public bool DirectorWaiting(string id) => _directorWaiting.Contains(id);
 
     /// <summary>Said by the door when a director starts or stops waiting for a reply.</summary>
@@ -412,7 +412,7 @@ public sealed class ChatHub : IDisposable
         var exe = _program(agent);
         if (exe is null)
         {
-            Note(chat, agent, $"Pulse can't find {Agent.Name(agent)} on this PC. Install it (or choose its program in Amir Lap › Pulse), then send the message again.");
+            Note(chat, agent, $"Pulse can't find {Agent.Name(agent)} on this PC. Install it (or choose its program in Imp Lab › Pulse), then send the message again.");
             Pump(id);
             return;
         }

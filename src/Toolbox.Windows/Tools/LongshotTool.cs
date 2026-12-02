@@ -80,7 +80,7 @@ internal sealed class LongshotTool : ToolModule
         else Capture();
     }
 
-    /// <summary>From the Dashboard: get the Amir Lap window out of the way first, then capture.</summary>
+    /// <summary>From the Dashboard: get the Imp Lab window out of the way first, then capture.</summary>
     public override void Open()
     {
         App.MinimizeHome();

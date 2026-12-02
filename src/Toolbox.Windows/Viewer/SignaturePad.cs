@@ -12,7 +12,7 @@ namespace Toolbox.Windows.Viewer;
 
 /// <summary>
 /// Make or choose a signature: draw it, type it in a handwriting font, or pick a picture of it.
-/// Every signature made here is kept (a PNG with a see-through background in Amir Lap's data
+/// Every signature made here is kept (a PNG with a see-through background in Imp Lab's data
 /// folder, never uploaded) and offered again next time; a click on a kept one places it.
 /// </summary>
 internal sealed class SignaturePad : GlassWindow

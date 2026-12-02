@@ -613,7 +613,7 @@ internal sealed class CaptureFrame : Window
 }
 
 /// <summary>
-/// The Longshot panel, in Amir Lap's glass: the blurred screen behind it under a frosted tint, what
+/// The Longshot panel, in Imp Lab's glass: the blurred screen behind it under a frosted tint, what
 /// to capture (window, scroll area, region), a live preview of the whole long image that grows (and
 /// scrolls to each new part) as the capture goes on, and Auto / Extend / Follow / Undo / Done. The
 /// next sensible step is always the highlighted button: Auto to begin, Done once the end is

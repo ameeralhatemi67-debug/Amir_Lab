@@ -22,7 +22,7 @@ internal sealed record ToolCommand(string Id, string Title, string? DefaultShort
 internal sealed record ToolGesture(string Title, IReadOnlyList<string> Keys);
 
 /// <summary>
-/// One tool inside Amir Lap. A tool that is switched off is stopped: its windows, hooks and
+/// One tool inside Imp Lab. A tool that is switched off is stopped: its windows, hooks and
 /// shortcuts are released, so it costs nothing while it is off.
 /// </summary>
 internal abstract class ToolModule

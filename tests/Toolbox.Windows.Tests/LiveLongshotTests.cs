@@ -26,7 +26,7 @@ public sealed class LiveLongshotTests(ITestOutputHelper output)
         get
         {
             if (Environment.GetEnvironmentVariable("AMIRLAP_LIVE_LONGSHOT") != "1") return false;
-            // Amir Lap is per-monitor DPI aware (its manifest says so); the test host isn't, and Windows
+            // Imp Lab is per-monitor DPI aware (its manifest says so); the test host isn't, and Windows
             // would scale its pointer moves and screen reads. Run these tests on their own.
             SetProcessDpiAwarenessContext(new IntPtr(-4)); // PER_MONITOR_AWARE_V2 (fails harmlessly if already set)
             Assert.True(AreDpiAwarenessContextsEqual(GetThreadDpiAwarenessContext(), new IntPtr(-4)),

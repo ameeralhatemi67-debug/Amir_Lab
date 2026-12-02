@@ -5,17 +5,17 @@ using Toolbox.Core.Output;
 namespace Toolbox.Core.Settings;
 
 /// <summary>
-/// User preferences, stored locally as JSON. Every field has a sensible default. App-wide (Amir Lap)
+/// User preferences, stored locally as JSON. Every field has a sensible default. App-wide (Imp Lab)
 /// settings sit next to File Toolbox's own, which predate the multi-tool app and keep their names
 /// so existing settings files load unchanged.
 /// </summary>
 public sealed class AppSettings
 {
-    // ---- Amir Lap (app-wide) -------------------------------------------------------------------
-    /// <summary>What a left click on the tray icon opens: "home" (the Amir Lap window) or "palette".</summary>
+    // ---- Imp Lab (app-wide) -------------------------------------------------------------------
+    /// <summary>What a left click on the tray icon opens: "home" (the Imp Lab window) or "palette".</summary>
     public string TrayClick { get; set; } = "home";
 
-    /// <summary>"en" or "ar": the language of the Amir Lap window and tray menu. Arabic lays out right-to-left.</summary>
+    /// <summary>"en" or "ar": the language of the Imp Lab window and tray menu. Arabic lays out right-to-left.</summary>
     public string Language { get; set; } = "en";
 
     /// <summary>Accent colour: "blue" (default), "windows" (the Windows accent), "teal" or "violet".</summary>

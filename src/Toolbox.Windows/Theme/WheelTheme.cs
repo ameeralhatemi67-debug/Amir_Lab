@@ -24,7 +24,7 @@ internal sealed record Palette(
     Color SurfaceRaised,
     Color Border)
 {
-    /// <summary>Amir Lap's own blue, the default accent and the colour of the program icon.</summary>
+    /// <summary>Imp Lab's own blue, the default accent and the colour of the program icon.</summary>
     public static readonly Color BrandBlue = Color.FromRgb(0x25, 0x63, 0xEB);
 
     /// <summary>The accent for a setting: "blue", "windows" (the Windows accent colour), "teal" or "violet".</summary>

@@ -256,7 +256,7 @@ public sealed class PulseTests : IDisposable
         Assert.Equal("~/.claude/my-status.sh", connection.PreviousStatusCommand);
         Assert.True(File.Exists(connection.BackupFile));
 
-        // Another copy of Amir Lap sees the connection points elsewhere.
+        // Another copy of Imp Lab sees the connection points elsewhere.
         Assert.True(new ClaudeCodeConnection(settings, @"D:\Other\AmirLap.exe", pulseData).NeedsRefresh);
 
         connection.Unlink();

@@ -19,7 +19,7 @@ using Toolbox.Windows.Tools;
 namespace Toolbox.Windows.Home;
 
 /// <summary>
-/// The Amir Lap window, in the glass design: a real resizable window (minimize, maximize, snap
+/// The Imp Lab window, in the glass design: a real resizable window (minimize, maximize, snap
 /// layouts, resize from any edge) with the app's own title bar, a glass sidebar with a sliding
 /// pill, and solid pages: Dashboard, one page per tool, General and About. White in light mode,
 /// black in dark mode, English or Arabic (right-to-left).
@@ -114,7 +114,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
         _dots.Clear();
         _root.Children.Clear();
         _root.FlowDirection = Lang.Flow;
-        Title = Lang.T("Amir Lap", "أمير لاب");
+        Title = Lang.T("Imp Lab", "إمب لاب");
 
         var tint = new Border();
         tint.SetResourceReference(Border.BackgroundProperty, "Brush.Window");
@@ -181,7 +181,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
 
         var brand = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
         brand.Children.Add(new Image { Source = AppIcon.Render(52, ThemeResources.Lap.Accent), Width = 26, Height = 26, Margin = new Thickness(0, 0, 10, 0) });
-        brand.Children.Add(new TextBlock { Text = Lang.T("Amir Lap", "أمير لاب"), Style = SettingsPage.Res("Lap.Text"), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        brand.Children.Add(new TextBlock { Text = Lang.T("Imp Lab", "إمب لاب"), Style = SettingsPage.Res("Lap.Text"), FontSize = 14, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
         DockPanel.SetDock(brand, Dock.Left);
         bar.Children.Add(brand);
         return bar;
@@ -639,7 +639,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
     private void BuildGeneral(SettingsPage page)
     {
         var s = page.Current;
-        page.Header("lap-general", Lang.T("General", "عام"), Lang.T("Settings for Amir Lap as a whole.", "إعدادات أمير لاب بالكامل."));
+        page.Header("lap-general", Lang.T("General", "عام"), Lang.T("Settings for Imp Lab as a whole.", "إعدادات إمب لاب بالكامل."));
 
         page.Section(Lang.T("Appearance", "المظهر"));
         page.Card();
@@ -717,7 +717,7 @@ internal sealed partial class AmirLapWindow : GlassWindow
         logo.Children.Add(glint);
         logo.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 36, ShadowDepth = 14, Direction = 270, Color = t.Shadow, Opacity = t.IsDark ? 0.6 : 0.22 };
         stack.Children.Add(logo);
-        stack.Children.Add(new TextBlock { Text = Lang.T("Amir Lap", "أمير لاب"), Style = SettingsPage.Res("Lap.PageTitle"), FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 6) });
+        stack.Children.Add(new TextBlock { Text = Lang.T("Imp Lab", "إمب لاب"), Style = SettingsPage.Res("Lap.PageTitle"), FontSize = 30, HorizontalAlignment = HorizontalAlignment.Center, Margin = new Thickness(0, 22, 0, 6) });
         var tagline = new TextBlock { Text = Lang.T("Your desktop tools in one place.", "أدواتك المكتبية في مكان واحد."), Style = SettingsPage.Res("Lap.Text"), FontSize = 14, HorizontalAlignment = HorizontalAlignment.Center };
         tagline.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2");
         stack.Children.Add(tagline);

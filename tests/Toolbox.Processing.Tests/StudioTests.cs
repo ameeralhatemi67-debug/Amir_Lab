@@ -21,7 +21,7 @@ public sealed class StudioTests : IDisposable
     {
         var input = _ws.Pdf("document.pdf", 3);
         var output = _ws.PathOf("resized.pdf");
-        Assert.True(Files.FileReduction.TryReduce(FileProbe.Probe(input), 1024, output));
+        Assert.True(Files.FileReduction.TryReduce(FileProbe.Probe(input), 1024, output).Produced);
         using var before = Pdf.PdfDocument.Open(input);
         using var after = Pdf.PdfDocument.Open(output);
         Assert.Equal(before.PageCount, after.PageCount);

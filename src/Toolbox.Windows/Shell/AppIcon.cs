@@ -7,7 +7,7 @@ using Toolbox.Windows.Theme;
 namespace Toolbox.Windows.Shell;
 
 /// <summary>
-/// Draws the Amir Lap logo ("Glass tiles") at runtime, so no binary icon assets are needed: four
+/// Draws the Imp Lab logo ("Glass tiles") at runtime, so no binary icon assets are needed: four
 /// tiles on a blue-to-indigo square, two solid and two frosted, with a light edge along the top.
 /// Top-left holds a small wheel (File Toolbox), bottom-right a down arrow (Longshot); the frosted
 /// tiles stand for tools still to come. Drawn on a 64-unit grid.
@@ -74,7 +74,7 @@ internal static class AppIcon
         return bitmap;
     }
 
-    /// <summary>The program icon's accent (Amir Lap blue). The tray icon follows the chosen accent.</summary>
+    /// <summary>The program icon's accent (Imp Lab blue). The tray icon follows the chosen accent.</summary>
     public static readonly Color BrandAccent = Palette.BrandBlue;
 
     /// <summary>Builds a System.Drawing.Icon (PNG-in-ICO) for the notification area.</summary>

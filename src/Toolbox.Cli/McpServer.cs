@@ -7,7 +7,7 @@ namespace Toolbox.Cli;
 /// <summary>
 /// <c>ftb mcp</c>: Pulse's group chats as an MCP server over standard input and output (JSON-RPC,
 /// one message per line), for Claude Code and Codex. Its tools are the same requests as
-/// <c>ftb chat</c>; each one goes to the running Amir Lap through <see cref="ChatPipe"/>. The
+/// <c>ftb chat</c>; each one goes to the running Imp Lab through <see cref="ChatPipe"/>. The
 /// caller is told apart by the client's name (claude-code, codex…) or the tool's <c>as</c>.
 /// </summary>
 internal static class McpServer
@@ -86,7 +86,7 @@ internal static class McpServer
             ["protocolVersion"] = version,
             ["capabilities"] = new JsonObject { ["tools"] = new JsonObject { ["listChanged"] = false } },
             ["serverInfo"] = new JsonObject { ["name"] = "amir-lap-pulse", ["version"] = typeof(McpServer).Assembly.GetName().Version?.ToString(3) ?? "0" },
-            ["instructions"] = "Pulse (in Amir Lap on this PC) runs a group chat between you and the other AI coding agent here (Claude Code or Codex). " +
+            ["instructions"] = "Pulse (in Imp Lab on this PC) runs a group chat between you and the other AI coding agent here (Claude Code or Codex). " +
                 "You open it from this session and direct it: pulse_open with a full brief, then pulse_wait, then pulse_say for each next request, and pulse_close when done. " +
                 "The other agent works in your folder. The owner allows each chat in Pulse and can write to either of you; the owner's word comes first. " +
                 "Before you approve a picture, open it with pulse_look (whole and in parts at full size) and hunt for faults; after every edit, measure it with pulse_diff.",
@@ -149,7 +149,7 @@ internal static class McpServer
         ];
     }
 
-    /// <summary>pulse_look and pulse_diff work on files right here; Amir Lap needn't be running.</summary>
+    /// <summary>pulse_look and pulse_diff work on files right here; Imp Lab needn't be running.</summary>
     private static JsonObject Pictures(string name, JsonObject args)
     {
         string? Arg(string key) => args[key] is JsonValue v ? v.ToString() : null;
@@ -237,7 +237,7 @@ internal static class McpServer
                 return Text($"Unknown tool {name}.", error: true);
         }
         var answer = ChatPipe.Ask(req.ToJsonString(), TimeSpan.FromSeconds(wait));
-        if (answer is null) return Text("Pulse isn't answering. Amir Lap must be running with Pulse on. Tell the user.", error: true);
+        if (answer is null) return Text("Pulse isn't answering. Imp Lab must be running with Pulse on. Tell the user.", error: true);
         var node = JsonNode.Parse(answer) as JsonObject;
         var text = node?["text"]?.GetValue<string>() ?? answer;
         var state = node?["state"]?.GetValue<string>();

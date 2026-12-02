@@ -3,7 +3,7 @@ using System.Windows;
 namespace Toolbox.Windows.Theme;
 
 /// <summary>
-/// English or Arabic for the Amir Lap window and the tray menu. Text sits next to the code that
+/// English or Arabic for the Imp Lab window and the tray menu. Text sits next to the code that
 /// shows it, as (English, Arabic) pairs. Arabic lays the window out right-to-left; shortcuts,
 /// file names, folders and sizes stay left-to-right inside it.
 /// </summary>

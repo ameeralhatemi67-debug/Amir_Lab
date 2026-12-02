@@ -64,7 +64,7 @@ internal sealed partial class PulseTool
     {
         if (SoundHub.Control is not { } control || Studio is not { } studio)
             return PulseCards.Card(PulseCards.Head("lap-mixer", TileName(PulseTiles.Sound)),
-                PulseCards.Body(Lang.T("Imp Studio is off. Click to turn it on in Amir Lap: every app's volume, right here.", "استوديو إمب متوقف. انقر لتشغيله في أمير لاب: مستوى صوت كل تطبيق، هنا مباشرة.")));
+                PulseCards.Body(Lang.T("Imp Studio is off. Click to turn it on in Imp Lab: every app's volume, right here.", "استوديو إمب متوقف. انقر لتشغيله في إمب لاب: مستوى صوت كل تطبيق، هنا مباشرة.")));
         if (_soundCard is null || _soundCardFor != control)
         {
             _soundCard = new SoundCard(control, studio.Open);

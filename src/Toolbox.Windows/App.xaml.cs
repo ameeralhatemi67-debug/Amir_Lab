@@ -18,7 +18,7 @@ using Toolbox.Windows.Tools;
 namespace Toolbox.Windows;
 
 /// <summary>
-/// Amir Lap: one tray app hosting several tools (File Toolbox first). Each tool can be switched
+/// Imp Lab: one tray app hosting several tools (File Toolbox first). Each tool can be switched
 /// off, has its own shortcuts and settings, and costs nothing while it is off.
 /// </summary>
 public partial class App : Application
@@ -69,7 +69,7 @@ public partial class App : Application
             return;
         }
 
-        // First start after File Toolbox became part of Amir Lap: copy its data over before anything
+        // First start after File Toolbox became part of Imp Lab: copy its data over before anything
         // (the log included) creates the new data folder. The old folder is left as it was.
         int migrated = 0;
         string? migrationError = null;
@@ -83,7 +83,7 @@ public partial class App : Application
                     || Environment.GetEnvironmentVariable("AMIRLAP_DIAG") == "1"
                     || Environment.GetEnvironmentVariable("FILETOOLBOX_DIAG") == "1";
         var diagnostics = new DiagnosticsChannel(diag);
-        Log.Info($"Amir Lap starting (pid {Environment.ProcessId}, diagnostics {(diag ? "on" : "off")}, data {AppPaths.DataDir}).");
+        Log.Info($"Imp Lab starting (pid {Environment.ProcessId}, diagnostics {(diag ? "on" : "off")}, data {AppPaths.DataDir}).");
         if (migrated > 0) Log.Info($"Copied {migrated} file(s) of File Toolbox data from {AppPaths.LegacyDataDir}.");
         if (migrationError is not null) Log.Warn($"File Toolbox data could not be copied over: {migrationError}");
 
@@ -112,8 +112,8 @@ public partial class App : Application
         _channel = new InstanceChannel();
         _channel.Start(args => Dispatcher.BeginInvoke(() => HandleArguments(args, fromAnotherInstance: true)));
 
-        _tray = new TrayIcon(AppIcon.CreateTrayIcon(ThemeResources.Current.Accent), "Amir Lap");
-        _tray.SetLanguage(Lang.T("Amir Lap", "أمير لاب"), Lang.IsArabic);
+        _tray = new TrayIcon(AppIcon.CreateTrayIcon(ThemeResources.Current.Accent), "Imp Lab");
+        _tray.SetLanguage(Lang.T("Imp Lab", "إمب لاب"), Lang.IsArabic);
         _tray.PrimaryAction = OnTrayClick;
         _tools.Changed += RefreshTrayMenu;
         _host.Runner.JobFinished += _ => Dispatcher.BeginInvoke(RefreshTrayMenu);
@@ -132,7 +132,7 @@ public partial class App : Application
         if (_host is not null)
         {
             _host.Shutdown();
-            Log.Info("Amir Lap exiting.");
+            Log.Info("Imp Lab exiting.");
         }
         _instanceMutex?.Dispose();
         base.OnExit(e);
@@ -172,7 +172,7 @@ public partial class App : Application
             ShowPalette(); // File Toolbox's window directly (scripts, the QA harness)
             return;
         }
-        // The installer starts Amir Lap with one of these when it is done: say so, plainly.
+        // The installer starts Imp Lab with one of these when it is done: say so, plainly.
         if (args.Any(a => a is "--installed" or "--updated"))
         {
             ShowWelcome(updated: args.Contains("--updated"));
@@ -250,7 +250,7 @@ public partial class App : Application
         else ShowHome();
     }
 
-    /// <summary>Opens the Amir Lap window, on a page (a tool id, "dashboard" or "general").</summary>
+    /// <summary>Opens the Imp Lab window, on a page (a tool id, "dashboard" or "general").</summary>
     internal static void ShowHome(string? page = null)
     {
         var app = (App)Current;
@@ -270,7 +270,7 @@ public partial class App : Application
         Foreground.Activate(app._home);
     }
 
-    /// <summary>Minimizes the Amir Lap window (before a screen capture started from it).</summary>
+    /// <summary>Minimizes the Imp Lab window (before a screen capture started from it).</summary>
     internal static void MinimizeHome()
     {
         if (((App)Current)._home is { } home) home.WindowState = WindowState.Minimized;
@@ -317,7 +317,7 @@ public partial class App : Application
         Foreground.Activate(app._palette);
     }
 
-    /// <summary>File Toolbox's settings now live on its page in the Amir Lap window.</summary>
+    /// <summary>File Toolbox's settings now live on its page in the Imp Lab window.</summary>
     internal static void ShowSettings() => ShowHome(FileToolboxTool.ToolId);
 
     internal static void ShowHistory()
@@ -356,7 +356,7 @@ public partial class App : Application
     private void RefreshTrayMenu()
     {
         if (_tray is null || _tools is null) return;
-        var items = new List<TrayItem> { new(Lang.T("Open Amir Lap", "فتح أمير لاب"), () => ShowHome(), Bold: true), TrayItem.Separator };
+        var items = new List<TrayItem> { new(Lang.T("Open Imp Lab", "فتح إمب لاب"), () => ShowHome(), Bold: true), TrayItem.Separator };
         foreach (var tool in _tools.Tools)
         {
             if (_tools.IsEnabled(tool))
@@ -377,7 +377,7 @@ public partial class App : Application
             }
         }
         items.Add(TrayItem.Separator);
-        items.Add(new TrayItem(Lang.T("Quit Amir Lap", "إنهاء أمير لاب"), Quit));
+        items.Add(new TrayItem(Lang.T("Quit Imp Lab", "إنهاء إمب لاب"), Quit));
         _tray.SetMenu(items);
     }
 
@@ -388,7 +388,7 @@ public partial class App : Application
     }
 
     /// <summary>
-    /// Applies theme, accent, glass, language and motion (from Amir Lap's settings and Windows'
+    /// Applies theme, accent, glass, language and motion (from Imp Lab's settings and Windows'
     /// own). Cheap when nothing that shows changed; otherwise every window updates and the Amir
     /// Lap window is rebuilt in place, keeping its page.
     /// </summary>
@@ -409,7 +409,7 @@ public partial class App : Application
         if (first) return;
 
         _tray?.SetIcon(AppIcon.CreateTrayIcon(ThemeResources.Current.Accent));
-        _tray?.SetLanguage(Lang.T("Amir Lap", "أمير لاب"), Lang.IsArabic);
+        _tray?.SetLanguage(Lang.T("Imp Lab", "إمب لاب"), Lang.IsArabic);
         RefreshTrayMenu();
         // After the click that changed it has finished, so the control is not replaced mid-event.
         if (_home is { } home) Dispatcher.BeginInvoke(() => home.Rebuild(spinThemeIcon: themeFlipped), DispatcherPriority.Background);
@@ -419,7 +419,7 @@ public partial class App : Application
     private void ShowTrayHintOnce()
     {
         if (_quitting || Dispatcher.HasShutdownStarted || _tray is null || _host.Settings.Current.TrayHintShown) return;
-        _tray.ShowBalloon(Lang.T("Amir Lap is still running", "ما زال أمير لاب يعمل"),
+        _tray.ShowBalloon(Lang.T("Imp Lab is still running", "ما زال إمب لاب يعمل"),
             Lang.T("Your tools and shortcuts keep working. Open it again from the notification area.", "أدواتك واختصاراتك تعمل كالمعتاد. افتحه مجددًا من منطقة الإشعارات."));
         var next = _host.Settings.Current.Clone();
         next.TrayHintShown = true;

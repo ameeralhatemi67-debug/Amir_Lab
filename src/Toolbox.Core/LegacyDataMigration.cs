@@ -1,7 +1,7 @@
 namespace Toolbox.Core;
 
 /// <summary>
-/// One-time copy of File Toolbox's user data into Amir Lap's data folder, on the first start after
+/// One-time copy of File Toolbox's user data into Imp Lab's data folder, on the first start after
 /// the rename. Only what the user made is carried over (settings, history, recipes, brand styles);
 /// logs, diagnostics and temporary bookkeeping are not. The old folder is left untouched, so going
 /// back to an older build loses nothing.

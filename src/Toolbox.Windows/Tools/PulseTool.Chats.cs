@@ -33,7 +33,7 @@ internal sealed partial class PulseTool
         _chats.Changed += _ => UpdateChatsTile();
         UpdateChatsTile();
         // Claude Code and Codex open and direct chats from their own sessions through this line
-        // (Amir Lap's command line and its MCP server). The owner allows each chat in the window.
+        // (Imp Lab's command line and its MCP server). The owner allows each chat in the window.
         var door = new ChatDoor(_chats, a => dispatcher.BeginInvoke(a), ProgramFor, id => dispatcher.BeginInvoke(() => OpenChats(id)));
         _chatPipe = new ChatPipeServer(door.HandleAsync);
         _chatPipe.Start();

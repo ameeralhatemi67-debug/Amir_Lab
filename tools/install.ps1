@@ -1,19 +1,19 @@
 <#
 .SYNOPSIS
-    Installs Amir Lap for the current user (no administrator rights needed).
+    Installs Imp Lab for the current user (no administrator rights needed).
 
 .DESCRIPTION
     - Copies the published AmirLap folder to %LOCALAPPDATA%\Programs\AmirLap
       (a running copy is asked to quit first; an update keeps your settings).
     - Adds a Start Menu shortcut and an entry in Settings > Apps > Installed apps.
-    - Replaces File Toolbox (this app before it became a tool inside Amir Lap) if it is installed:
+    - Replaces File Toolbox (this app before it became a tool inside Imp Lab) if it is installed:
       its program folder, Start Menu shortcut and Installed apps entry are removed. Its settings,
-      history and recipes stay where they are; Amir Lap copies them over the first time it starts.
+      history and recipes stay where they are; Imp Lab copies them over the first time it starts.
     - If the Explorer menu, "Send to" or start-with-Windows were switched on for another copy
-      (File Toolbox included), they are pointed at the installed Amir Lap.
-    Nothing is switched on that was not on before: integrations are opt-in in Amir Lap's settings.
+      (File Toolbox included), they are pointed at the installed Imp Lab.
+    Nothing is switched on that was not on before: integrations are opt-in in Imp Lab's settings.
 
-    Run from Explorer ("Run with PowerShell"), it shows each step as it goes, starts Amir Lap when
+    Run from Explorer ("Run with PowerShell"), it shows each step as it goes, starts Imp Lab when
     it is done (which then says it is installed, where it lives and what to try), and closes after a
     short countdown. If something goes wrong, the window stays open with the reason. Before this,
     the window flashed and closed with nothing else on screen, and people ran it again and again.
@@ -29,11 +29,11 @@ param(
     # Folder holding AmirLap.exe (the published app). Default: the AmirLap folder next to this script.
     [string]$Source,
     [string]$Destination = (Join-Path $env:LOCALAPPDATA 'Programs\AmirLap'),
-    # With -Quiet: start Amir Lap when done. (Without -Quiet it is always started, with its welcome.)
+    # With -Quiet: start Imp Lab when done. (Without -Quiet it is always started, with its welcome.)
     [switch]$Launch,
     # For scripts and tests: plain output, errors thrown, no countdown, no welcome window.
     [switch]$Quiet,
-    # Set by "Install Amir Lap.cmd": that window waits for a key when something goes wrong, so this one need not.
+    # Set by "Install Imp Lab.cmd": that window waits for a key when something goes wrong, so this one need not.
     [switch]$Launcher,
     # The following exist so the installer can be tested without touching the real Start Menu and registry.
     [string]$StartMenuDir = [Environment]::GetFolderPath('Programs'),
@@ -108,7 +108,7 @@ function Stop-CommandLine([string]$folder) {
     $ftb = [IO.Path]::GetFullPath((Join-Path $folder 'ftb.exe'))
     $running = @(Get-Process ftb -ErrorAction SilentlyContinue | Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path) -eq $ftb })
     if ($running.Count -eq 0) { return 0 }
-    if (-not $friendly) { Write-Host "Closing $($running.Count) copies of Amir Lap's command line (used by Claude Code or Codex)..." }
+    if (-not $friendly) { Write-Host "Closing $($running.Count) copies of Imp Lab's command line (used by Claude Code or Codex)..." }
     $running | Stop-Process -Force -ErrorAction SilentlyContinue
     $deadline = (Get-Date).AddSeconds(10)
     while ((Get-Process ftb -ErrorAction SilentlyContinue | Where-Object { $_.Path -and [IO.Path]::GetFullPath($_.Path) -eq $ftb }) -and (Get-Date) -lt $deadline) { Start-Sleep -Milliseconds 200 }
@@ -127,7 +127,7 @@ function Install-AmirLap {
     $versions = @(Get-ChildItem $Source -File | Where-Object { $_.Name -match '^(AmirLap\.(exe|dll)|ftb\.(exe|dll)|Toolbox\..+\.dll)$' } |
         ForEach-Object { $_.VersionInfo.ProductVersion } | Sort-Object -Unique)
     if ($versions.Count -gt 1) {
-        throw "The folder '$Source' mixes files from two versions of Amir Lap ($($versions -join ' and ')). That happens when a new zip is extracted over an old folder. Delete the old folder, then extract the new zip again (right-click it, then Extract All) into a new place."
+        throw "The folder '$Source' mixes files from two versions of Imp Lab ($($versions -join ' and ')). That happens when a new zip is extracted over an old folder. Delete the old folder, then extract the new zip again (right-click it, then Extract All) into a new place."
     }
     $dest = [IO.Path]::GetFullPath($Destination)
     $exe = Join-Path $dest 'AmirLap.exe'
@@ -136,22 +136,22 @@ function Install-AmirLap {
 
     # Mirroring deletes files the source does not have, so only ever mirror into an empty folder or an earlier install.
     if ((Test-Path $dest) -and (Get-ChildItem $dest -Force | Select-Object -First 1) -and -not (Test-Path $exe)) {
-        throw "'$dest' already contains other files and no Amir Lap installation. Choose an empty folder."
+        throw "'$dest' already contains other files and no Imp Lab installation. Choose an empty folder."
     }
     $wasInstalled = Test-Path $exe
 
     if ($friendly) {
-        $Host.UI.RawUI.WindowTitle = 'Installing Amir Lap'
+        $Host.UI.RawUI.WindowTitle = 'Installing Imp Lab'
         Write-Host ''
-        Write-Host '  Amir Lap' -ForegroundColor Cyan -NoNewline
+        Write-Host '  Imp Lab' -ForegroundColor Cyan -NoNewline
         Write-Host ("  {0} {1}, for you only (no administrator rights needed)" -f $(if ($wasInstalled) { 'updating to' } else { 'installing' }), $newVersion)
         Write-Host ''
     }
 
-    Step 'Closing Amir Lap if it is running'
-    $closed = Stop-Running 'AmirLap' 'Amir Lap'
+    Step 'Closing Imp Lab if it is running'
+    $closed = Stop-Running 'AmirLap' 'Imp Lab'
     $closedLegacy = Stop-Running 'FileToolbox' 'File Toolbox'
-    # Claude Code and Codex keep Amir Lap's command line running as their chat tools (ftb mcp). Its
+    # Claude Code and Codex keep Imp Lab's command line running as their chat tools (ftb mcp). Its
     # program files are in use while it runs, so the copy below would fail: close those copies too.
     $closedChat = Stop-CommandLine $dest
     Done $(if ($closed -or $closedLegacy -or $closedChat -gt 0) { 'done' } else { 'not running' })
@@ -173,7 +173,7 @@ function Install-AmirLap {
     New-Item -ItemType Directory -Force $StartMenuDir | Out-Null
     $shell = New-Object -ComObject WScript.Shell
     $notes = @()
-    if ($closedChat -gt 0) { $notes += "Claude Code or Codex was using Amir Lap's chat tools (the pulse MCP server); they were closed for the update. In a session that is still open, reconnect them (Claude Code: /mcp), or start a new session." }
+    if ($closedChat -gt 0) { $notes += "Claude Code or Codex was using Imp Lab's chat tools (the pulse MCP server); they were closed for the update. In a session that is still open, reconnect them (Claude Code: /mcp), or start a new session." }
     try {
         # Replace File Toolbox: its program files, shortcut and Installed apps entry (never its user data).
         $replaced = @()
@@ -191,10 +191,12 @@ function Install-AmirLap {
             Remove-Item $LegacyUninstallKey -Recurse -Force
             $replaced += 'Installed apps entry'
         }
-        if ($replaced.Count -gt 0) { $notes += "Replaced File Toolbox ($($replaced -join ', ')). Its settings and recipes are kept and copied into Amir Lap when it starts." }
+        if ($replaced.Count -gt 0) { $notes += "Replaced File Toolbox ($($replaced -join ', ')). Its settings and recipes are kept and copied into Imp Lab when it starts." }
 
-        # Start Menu shortcut.
-        $link = $shell.CreateShortcut((Join-Path $StartMenuDir 'Amir Lap.lnk'))
+        # Start Menu shortcut (an install from before the rename has one named 'Amir Lap').
+        $oldLink = Join-Path $StartMenuDir 'Amir Lap.lnk'
+        if (Test-Path $oldLink) { Remove-Item $oldLink -Force }
+        $link = $shell.CreateShortcut((Join-Path $StartMenuDir 'Imp Lab.lnk'))
         $link.TargetPath = $exe
         $link.WorkingDirectory = $dest
         $link.IconLocation = "$exe,0"
@@ -214,7 +216,7 @@ function Install-AmirLap {
                 }
             }
         }
-        # Start with Windows: File Toolbox used the value name "FileToolbox"; Amir Lap uses "AmirLap".
+        # Start with Windows: File Toolbox used the value name "FileToolbox"; Imp Lab uses "AmirLap".
         $legacyRun = (Get-ItemProperty $RunKey -Name FileToolbox -ErrorAction SilentlyContinue).FileToolbox
         $currentRun = (Get-ItemProperty $RunKey -Name AmirLap -ErrorAction SilentlyContinue).AmirLap
         if (($legacyRun -match $ours) -or ($currentRun -and $currentRun -notlike "*$exe*")) {
@@ -240,9 +242,9 @@ function Install-AmirLap {
     $sizeKb = [int]((Get-ChildItem $dest -Recurse -File | Measure-Object Length -Sum).Sum / 1KB)
     New-Item -Path $UninstallKey -Force | Out-Null
     $values = @{
-        DisplayName     = 'Amir Lap'
+        DisplayName     = 'Imp Lab'
         DisplayVersion  = $version
-        Publisher       = 'Amir Lap'
+        Publisher       = 'Imp Lab'
         InstallLocation = $dest
         DisplayIcon     = "$exe,0"
         UninstallString = "powershell.exe -NoProfile -ExecutionPolicy Bypass -File `"$uninstallScript`""
@@ -257,7 +259,7 @@ function Install-AmirLap {
     foreach ($note in $notes) { Say "  $note" 'DarkGray' }
 
     if (-not $friendly) {
-        Write-Host "Amir Lap $version is installed in $dest."
+        Write-Host "Imp Lab $version is installed in $dest."
         Write-Host 'Start it from the Start Menu. It lives in the notification area; right-click its icon for every tool.'
         if ($Launch) { Start-Process -FilePath $exe }
         return
@@ -266,7 +268,7 @@ function Install-AmirLap {
     # Started with a word for it, so it opens its welcome: installed (or updated), where it lives, what to try.
     Start-Process -FilePath $exe -ArgumentList $(if ($wasInstalled) { '--updated' } else { '--installed' })
     Write-Host ''
-    Write-Host ("  Amir Lap {0} is {1}." -f $version, $(if ($wasInstalled) { 'updated' } else { 'installed' })) -ForegroundColor Green
+    Write-Host ("  Imp Lab {0} is {1}." -f $version, $(if ($wasInstalled) { 'updated' } else { 'installed' })) -ForegroundColor Green
     Write-Host '  It is starting now and opens a welcome window. Afterwards it lives in the'
     Write-Host '  notification area, by the clock (bottom right), and in the Start Menu.'
     Write-Host ''
@@ -281,7 +283,7 @@ catch {
     if (-not $friendly) { throw }
     Write-Host ''
     Write-Host ''
-    Write-Host '  Amir Lap could not be installed.' -ForegroundColor Red
+    Write-Host '  Imp Lab could not be installed.' -ForegroundColor Red
     Write-Host ("  " + $_.Exception.Message) -ForegroundColor Red
     Write-Host ''
     Write-Host '  Fix the above and run the installer again.'

@@ -5,9 +5,9 @@ namespace Toolbox.Core.Pulse;
 
 /// <summary>
 /// Connects Pulse to Claude Code on this PC, only when the user asks: adds a status line and a few
-/// hooks to Claude Code's own settings (~/.claude/settings.json) that run Amir Lap, which writes what
-/// they report to a file in Amir Lap's data folder. Everything else in the settings is kept as it
-/// was; an existing status line keeps working (Amir Lap runs it and shows its text) and comes back
+/// hooks to Claude Code's own settings (~/.claude/settings.json) that run Imp Lab, which writes what
+/// they report to a file in Imp Lab's data folder. Everything else in the settings is kept as it
+/// was; an existing status line keeps working (Imp Lab runs it and shows its text) and comes back
 /// when the connection is removed. A copy of the settings from before the first connection is kept.
 /// </summary>
 public sealed class ClaudeCodeConnection
@@ -48,13 +48,13 @@ public sealed class ClaudeCodeConnection
     /// <summary>Forward slashes and quotes work the same in Git Bash, cmd and PowerShell, which Claude Code may use.</summary>
     public string Command(string arg) => "\"" + ExePath.Replace('\\', '/') + "\" " + arg;
 
-    /// <summary>True when the status line is Amir Lap's.</summary>
+    /// <summary>True when the status line is Imp Lab's.</summary>
     public bool IsLinked => StatusCommandOf(Load()) is { } c && c.Contains(StatusArg, StringComparison.Ordinal);
 
-    /// <summary>True when the connection points at another copy of Amir Lap (it was moved or reinstalled elsewhere).</summary>
+    /// <summary>True when the connection points at another copy of Imp Lab (it was moved or reinstalled elsewhere).</summary>
     public bool NeedsRefresh => StatusCommandOf(Load()) is { } c && c.Contains(StatusArg, StringComparison.Ordinal) && c != Command(StatusArg);
 
-    /// <summary>The status line that was there before Pulse, if any (Amir Lap runs it and shows its text).</summary>
+    /// <summary>The status line that was there before Pulse, if any (Imp Lab runs it and shows its text).</summary>
     public string? PreviousStatusCommand
     {
         get

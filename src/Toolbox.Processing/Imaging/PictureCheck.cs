@@ -70,7 +70,7 @@ public sealed record PictureDiff(
 /// <item><see cref="Diff"/>: what changed between two versions, and how much changed outside the
 /// part that was meant to change, with a heat map.</item>
 /// </list>
-/// Both work on files alone (no Amir Lap window needed). Their pictures go to a folder of their own,
+/// Both work on files alone (no Imp Lab window needed). Their pictures go to a folder of their own,
 /// never next to the work.
 /// </summary>
 public static class PictureCheck
