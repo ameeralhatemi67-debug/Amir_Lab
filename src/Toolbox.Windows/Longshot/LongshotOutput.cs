@@ -19,12 +19,41 @@ internal static class LongshotOutput
         return bitmap;
     }
 
+    /// <summary>
+    /// Scales with Lanczos (sharp when making it smaller). Falls back to WPF's scaler if the image library
+    /// can't take it, so a copy is never lost over this.
+    /// </summary>
     internal static BitmapSource Resize(BitmapSource bitmap, int width, int height)
     {
         if (width == bitmap.PixelWidth && height == bitmap.PixelHeight) return bitmap;
+        try
+        {
+            var lanczos = ResizeLanczos(bitmap, width, height);
+            if (lanczos is not null) return lanczos;
+        }
+        catch (Exception ex) when (ex is not OutOfMemoryException)
+        {
+            Toolbox.Core.Diagnostics.Log.Warn($"Lanczos resize unavailable, using the basic scaler: {ex.Message}");
+        }
         var scaled = new TransformedBitmap(bitmap, new ScaleTransform((double)width / bitmap.PixelWidth, (double)height / bitmap.PixelHeight));
         scaled.Freeze();
         return scaled;
+    }
+
+    private static BitmapSource? ResizeLanczos(BitmapSource bitmap, int width, int height)
+    {
+        BitmapSource source = bitmap.Format == PixelFormats.Bgr32 ? bitmap : new FormatConvertedBitmap(bitmap, PixelFormats.Bgr32, null, 0);
+        int w = source.PixelWidth, h = source.PixelHeight;
+        var pixels = new byte[w * h * 4];
+        source.CopyPixels(pixels, w * 4, 0);
+        using var image = NetVips.Image.NewFromMemory(pixels, w, h, 4, NetVips.Enums.BandFormat.Uchar);
+        using var colour = image.ExtractBand(0, 3); // the fourth byte is padding, not transparency
+        using var scaled = colour.Resize((double)width / w, kernel: NetVips.Enums.Kernel.Lanczos3, vscale: (double)height / h);
+        if (scaled.Width != width || scaled.Height != height) return null;
+        var bytes = scaled.WriteToMemory<byte>();
+        var result = BitmapSource.Create(width, height, 96, 96, PixelFormats.Bgr24, null, bytes, width * 3);
+        result.Freeze();
+        return result;
     }
 
     /// <summary>A free name like "Longshot 2026-11-08 143012.png" (a number is added if it exists).</summary>

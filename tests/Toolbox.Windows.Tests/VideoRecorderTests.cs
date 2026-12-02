@@ -1,6 +1,7 @@
 using System.IO;
 using System.Windows.Media;
 using System.Windows.Media.Imaging;
+using Toolbox.Windows.Longshot;
 using Toolbox.Windows.Longshot.Video;
 
 namespace Toolbox.Windows.Tests;
@@ -64,13 +65,13 @@ public sealed class VideoRecorderTests : IDisposable
     {
         var path = Path.Combine(_dir, "scaled.mp4");
         using var recorder = new ScreenRecorder(new Frames(320, 240), path,
-            new RecordingOptions(Fps: 20, WidthPercent: 50, HeightPercent: 75, BitratePercent: 50));
+            new RecordingOptions(Fps: 20, WidthPercent: 50, HeightPercent: CaptureQuality.ShrinkHeightMore, BitratePercent: 50));
         await recorder.StartAsync();
         await Task.Delay(650);
         var result = await recorder.StopAsync();
-        Assert.Equal((160, 180), (result.Width, result.Height));
+        Assert.Equal((226, 120), (result.Width, result.Height)); // 50% of the height, the square root of that of the width
         var frame = await VideoFiles.FrameAsync(path, TimeSpan.FromMilliseconds(250));
-        Assert.Equal((160, 180), (frame.PixelWidth, frame.PixelHeight));
+        Assert.Equal((226, 120), (frame.PixelWidth, frame.PixelHeight));
         Near(Pixel(frame, 0.5, 0.2), 255, 0, 0, "top is still red");
         Near(Pixel(frame, 0.5, 0.8), 0, 255, 0, "bottom is still green");
 
@@ -79,6 +80,17 @@ public sealed class VideoRecorderTests : IDisposable
         var resized = await VideoFiles.FrameAsync(copy, TimeSpan.FromMilliseconds(250));
         Assert.Equal((320, 360), (resized.PixelWidth, resized.PixelHeight));
         Assert.Equal(Toolbox.Core.Inputs.FileKind.Mp4, Toolbox.Core.Inputs.FileProbe.Probe(copy).Kind);
+    }
+
+    [Fact]
+    public async Task A_width_limit_keeps_the_proportions_and_even_sizes()
+    {
+        var path = Path.Combine(_dir, "limited.mp4");
+        using var recorder = new ScreenRecorder(new Frames(320, 240), path, new RecordingOptions(Fps: 20, LimitWidth: 201));
+        await recorder.StartAsync();
+        await Task.Delay(450);
+        var result = await recorder.StopAsync();
+        Assert.Equal((200, 150), (result.Width, result.Height));
     }
 
     [Fact]

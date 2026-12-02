@@ -11,7 +11,7 @@ using Windows.Media.Transcoding;
 namespace Toolbox.Windows.Longshot.Video;
 
 /// <summary>How a recording is made.</summary>
-internal sealed record RecordingOptions(int Fps = 30, bool Cursor = true, bool Clicks = true, int WidthPercent = 100, int HeightPercent = 0, int BitratePercent = 100);
+internal sealed record RecordingOptions(int Fps = 30, bool Cursor = true, bool Clicks = true, int WidthPercent = 100, int HeightPercent = 0, int BitratePercent = 100, int LimitWidth = 0);
 
 /// <summary>What a finished recording is: the file, its size in pixels and how long it is.</summary>
 internal sealed record RecordingResult(string Path, int Width, int Height, TimeSpan Duration, int Frames, int Dropped);
@@ -54,7 +54,7 @@ internal sealed partial class ScreenRecorder : IDisposable
         _path = path;
         _frameTime = TimeSpan.FromSeconds(1.0 / Math.Clamp(options.Fps, 5, 60));
         _frameBytes = grabber.Width * grabber.Height * 4;
-        (_outputWidth, _outputHeight) = CaptureQuality.Size(grabber.Width, grabber.Height, options.WidthPercent, options.HeightPercent, video: true);
+        (_outputWidth, _outputHeight) = CaptureQuality.Plan(grabber.Width, grabber.Height, options.WidthPercent, options.HeightPercent, options.LimitWidth, video: true);
         _row = new byte[grabber.Width * 4];
     }
 
