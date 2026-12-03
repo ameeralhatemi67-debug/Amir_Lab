@@ -19,12 +19,17 @@ public sealed class HolderItem
 
     public DateTimeOffset AddedAt { get; set; }
 
-    // Stored now, used by the next wave.
+    /// <summary>A line the owner wrote about this file.</summary>
     public string? Note { get; set; }
 
+    /// <summary>Colour tags: keys from <see cref="HolderTagColours"/>.</summary>
     public List<string> Tags { get; set; } = [];
 
+    /// <summary>"Valid to": the day the file stops being valid (a visa, a contract).</summary>
     public DateOnly? Expires { get; set; }
+
+    /// <summary>The last day the expiry reminder was shown for this file (one reminder per file per day).</summary>
+    public DateOnly? RemindedOn { get; set; }
 
     public bool HasIdentity => VolumeSerial.Length > 0 && FileId.Length > 0;
 }

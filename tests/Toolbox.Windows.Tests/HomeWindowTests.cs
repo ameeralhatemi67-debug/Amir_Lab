@@ -113,6 +113,7 @@ public partial class HomeWindowTests
             CheckRealFrame(host, registry);
             CheckRealDock();
             CheckHolderFlow();
+            CheckHolderExtras();
             CheckLongshotFlow(host, longshot);
             CheckLongshotTargets(host, longshot);
             CheckLongshotNested(host, longshot);

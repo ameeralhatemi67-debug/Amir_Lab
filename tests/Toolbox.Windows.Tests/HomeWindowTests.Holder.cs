@@ -33,15 +33,35 @@ public partial class HomeWindowTests
             var panel = new HolderPanel(store);
             var travel = store.CreateSet(Lang.T("Travel · London", "سفر · لندن"));
             store.Add(travel, HolderFiles(dir));
+            var today = HolderService.Today();
+            travel.Items[0].Note = Lang.T("Boarding pass, gate opens at 9", "بطاقة الصعود، تفتح البوابة 9");
+            travel.Items[0].Tags = ["blue", "red"];
+            travel.Items[0].Expires = today.AddDays(12);
+            travel.Items[1].Expires = today.AddDays(-3);
+            travel.Items[2].Expires = today.AddDays(200);
+            travel.Items[2].Tags = ["green"];
             store.CreateSet(Lang.T("Research · Sleep", "بحث · النوم"));
             store.SetCurrent(travel);
-            System.IO.File.Delete(System.IO.Path.Combine(dir, "beta.txt"));
-            System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "gamma.txt"), " and a lot more");
+            HolderRetry(() => System.IO.File.Delete(System.IO.Path.Combine(dir, "beta.txt")));
+            HolderRetry(() => System.IO.File.AppendAllText(System.IO.Path.Combine(dir, "gamma.txt"), " and a lot more"));
             panel.Refresh();
             panel.List.SelectedIndex = 0;
 
             Assert.Equal(4, panel.List.Items.Count);
             Assert.Equal(Lang.IsArabic ? "تم اختيار 1" : "1 file picked", panel.PickedText);
+            // The extras show: tag dots, the note, and a date chip on each dated row.
+            var first = (ListBoxItem)panel.List.Items[0];
+            Assert.Equal(2, Descendants<System.Windows.Shapes.Ellipse>(first).Count());
+            Assert.Contains(Descendants<TextBlock>(first), t => t.Text == travel.Items[0].Note);
+            for (int i = 0; i < 3; i++)
+            {
+                var date = travel.Items[i].Expires!.Value;
+                var chip = HolderText.ExpiryChip(HolderExpiry.Of(date, today), date);
+                Assert.Contains(Descendants<TextBlock>((ListBoxItem)panel.List.Items[i]), t => t.Text == chip);
+            }
+            Assert.Equal(3, panel.List.Items.Cast<ListBoxItem>().Count(r => ((HolderItem)r.Tag).Expires is not null));
+            Assert.Equal(8, panel.FooterButtons.Count);
+            Assert.All(panel.FooterButtons, b => Assert.True(b.IsEnabled));
             var content = (FrameworkElement)panel.Content;
             panel.Content = null;
             var frame = new Border
@@ -86,7 +106,7 @@ public partial class HomeWindowTests
             panel.List.SelectAll();
             Assert.Equal(4, panel.Picked.Count);
             Assert.Equal("4 files picked", panel.PickedText);
-            System.IO.File.Delete(System.IO.Path.Combine(dir, "beta.txt"));
+            HolderRetry(() => System.IO.File.Delete(System.IO.Path.Combine(dir, "beta.txt")));
             var payload = HolderPayload.Of(panel.Picked, store);
             Assert.Equal(1, payload.Missing);
             Assert.Equal(3, ((string[])payload.Data!.GetData(DataFormats.FileDrop)!).Length);
@@ -158,6 +178,210 @@ public partial class HomeWindowTests
         }
         finally
         {
+            try { System.IO.Directory.Delete(dir, recursive: true); } catch (System.IO.IOException) { }
+        }
+    }
+
+    /// <summary>The row icons are read on a background thread and can hold a file for a moment: try again briefly.</summary>
+    private static void HolderRetry(Action action)
+    {
+        for (int attempt = 0; ; attempt++)
+        {
+            try { action(); return; }
+            catch (System.IO.IOException) when (attempt < 40) { Thread.Sleep(50); }
+        }
+    }
+
+    private static ListBoxItem HolderRow(HolderPanel panel, string name) =>
+        panel.List.Items.Cast<ListBoxItem>().First(i => ((HolderItem)i.Tag).Path.EndsWith(name, StringComparison.OrdinalIgnoreCase));
+
+    private static void HolderPick(HolderPanel panel, params string[] names)
+    {
+        panel.List.SelectedItems.Clear();
+        foreach (var name in names) HolderRow(panel, name).IsSelected = true;
+    }
+
+    private static string HolderOrder(HolderStore store) => string.Join(",", store.Current!.Items.Select(i => System.IO.Path.GetFileNameWithoutExtension(i.Path)));
+
+    private static void ClickButton(DependencyObject root, string text) =>
+        Descendants<Button>(root).First(b => b.Content as string == text).RaiseEvent(new RoutedEventArgs(ButtonBase.ClickEvent));
+
+    /// <summary>
+    /// The panel's extras with a real store and fake outside actions: right-click menu, colours, note, date
+    /// picker and chips, order (Alt+arrows and drops), footer actions, copy to folder, print asking, and the
+    /// search inside PDFs (found with its page, replaced by a newer search).
+    /// </summary>
+    private static void CheckHolderExtras()
+    {
+        Lang.Set("en");
+        var today = new DateOnly(2027, 1, 10);
+        HolderService.Today = () => today;
+        var dir = HolderFolder();
+        try
+        {
+            for (int i = 1; i <= 6; i++) System.IO.File.WriteAllText(System.IO.Path.Combine(dir, $"p{i}.txt"), "p" + i);
+            var dataFile = System.IO.Path.Combine(dir, "data", "holder.json");
+            var store = new HolderStore(dataFile, new WindowsFileIdentity());
+            var panel = new HolderPanel(store);
+            List<string> shared = [], onePdf = [], fit = [], printed = [];
+            var folder = System.IO.Path.Combine(dir, "out folder");
+            panel.Actions = new HolderActions
+            {
+                Share = p => shared.AddRange(p),
+                OnePdf = p => { onePdf.AddRange(p); return "joined"; },
+                FitSize = p => fit.AddRange(p),
+                Print = printed.Add,
+                PickFolder = () => folder,
+            };
+            panel.AddFiles(HolderFiles(dir));
+            panel.Refresh();
+            Assert.Equal("alpha,beta,gamma,docs", HolderOrder(store));
+            Assert.All(panel.FooterButtons, b => Assert.False(b.IsEnabled)); // nothing picked
+
+            // Right-click menu: note, tags (six colours), expiry, show, take out.
+            HolderPick(panel, "alpha.txt");
+            var menu = panel.BuildMenu();
+            var headers = menu.Items.OfType<MenuItem>().Select(m => (string)m.Header).ToList();
+            Assert.Equal(["Open", "Note…", "Tags", "Expiry…", "Show in folder", "Take out"], headers);
+            var tagMenu = menu.Items.OfType<MenuItem>().First(m => (string)m.Header == "Tags");
+            Assert.Equal(6, tagMenu.Items.Count);
+            tagMenu.Items.OfType<MenuItem>().First(m => (string)m.Header == "Blue").RaiseEvent(new RoutedEventArgs(MenuItem.ClickEvent));
+            Assert.Equal(["blue"], store.Current!.Items[0].Tags);
+            Assert.Single(Descendants<System.Windows.Shapes.Ellipse>(HolderRow(panel, "alpha.txt")));
+            Assert.True(panel.BuildMenu().Items.OfType<MenuItem>().First(m => (string)m.Header == "Tags").Items.OfType<MenuItem>().First(m => (string)m.Header == "Blue").IsChecked);
+            panel.ToggleTag("blue");
+            Assert.Empty(store.Current.Items[0].Tags);
+
+            // Note: shown on the row, found by the name search, cleared by saving nothing.
+            panel.BeginNote();
+            Assert.True(panel.StripOpen);
+            Descendants<TextBox>(panel.Strip).First().Text = "renew before the trip";
+            ClickButton(panel.Strip, "Save");
+            Assert.False(panel.StripOpen);
+            Assert.Equal("renew before the trip", store.Current.Items[0].Note);
+            Assert.Contains(Descendants<TextBlock>(HolderRow(panel, "alpha.txt")), t => t.Text == "renew before the trip");
+            panel.Search.Text = "the trip";
+            Assert.Single(panel.List.Items);
+            panel.Search.Text = "";
+            Assert.Equal(4, panel.List.Items.Count);
+
+            // Date picker: a day sets "Valid to"; the chip is amber within 30 days and red once past.
+            HolderPick(panel, "alpha.txt");
+            panel.BeginExpiry();
+            var picker = Descendants<HolderDatePicker>(panel.Strip).First();
+            Assert.Equal(new DateOnly(2027, 1, 1), picker.Shown);
+            picker.ShowMonth(1);
+            Assert.Equal(new DateOnly(2027, 2, 1), picker.Shown);
+            picker.Pick(today.AddDays(12));
+            Assert.False(panel.StripOpen);
+            Assert.Equal(today.AddDays(12), store.Current.Items[0].Expires);
+            Border ChipOf(string name) => Descendants<Border>(HolderRow(panel, name)).First(b => b.Child is TextBlock t && (t.Text.StartsWith("Expire") || t.Text.StartsWith("Valid")));
+            Assert.Equal("Expires in 12 days", ((TextBlock)ChipOf("alpha.txt").Child).Text);
+            Assert.Same(Application.Current.Resources["Brush.Warning"], ChipOf("alpha.txt").BorderBrush);
+            HolderPick(panel, "beta.txt");
+            panel.BeginExpiry();
+            Descendants<HolderDatePicker>(panel.Strip).First().Pick(today.AddDays(-3));
+            Assert.Equal("Expired 3 days ago", ((TextBlock)ChipOf("beta.txt").Child).Text);
+            Assert.Same(Application.Current.Resources["Brush.Danger"], ChipOf("beta.txt").BorderBrush);
+            HolderPick(panel, "gamma.txt");
+            panel.BeginExpiry();
+            Descendants<HolderDatePicker>(panel.Strip).First().Pick(today.AddDays(200));
+            Assert.StartsWith("Valid to ", ((TextBlock)ChipOf("gamma.txt").Child).Text);
+            HolderPick(panel, "gamma.txt");
+            panel.BeginExpiry();
+            ClickButton(panel.Strip, "No date");
+            Assert.Null(store.Current.Items[2].Expires);
+
+            // Order: Alt+Up/Down and drops move the picked files; the order is saved.
+            HolderPick(panel, "gamma.txt");
+            panel.MovePicked(-1);
+            Assert.Equal("alpha,gamma,beta,docs", HolderOrder(store));
+            Assert.Equal("gamma", System.IO.Path.GetFileNameWithoutExtension(panel.Picked.Single().Path)); // still picked
+            panel.MovePicked(1);
+            panel.MovePicked(1);
+            Assert.Equal("alpha,beta,docs,gamma", HolderOrder(store));
+            panel.MovePicked(1);
+            Assert.Equal("alpha,beta,docs,gamma", HolderOrder(store));
+            HolderPick(panel, "docs");
+            Assert.True(panel.MoveBefore(store.Current.Items[0]));
+            Assert.Equal("docs,alpha,beta,gamma", HolderOrder(store));
+            Assert.Equal("docs,alpha,beta,gamma", string.Join(",", HolderStore.Load(dataFile, new WindowsFileIdentity()).Current!.Items.Select(i => System.IO.Path.GetFileNameWithoutExtension(i.Path))));
+            Assert.Equal(["docs", "alpha", "beta", "gamma"], panel.List.Items.Cast<ListBoxItem>().Select(r => System.IO.Path.GetFileNameWithoutExtension(((HolderItem)r.Tag).Path)));
+            panel.Search.Text = "a";
+            HolderPick(panel, "alpha.txt");
+            panel.MovePicked(1);
+            Assert.False(panel.CanReorder, "no reordering while a search hides part of the list");
+            Assert.Equal("docs,alpha,beta,gamma", HolderOrder(store));
+            panel.Search.Text = "";
+
+            // Footer actions get the picked files, in list order.
+            HolderPick(panel, "gamma.txt", "alpha.txt");
+            panel.SendPicked();
+            panel.MakeOnePdf();
+            Assert.Equal("joined", panel.NoteText);
+            panel.FitSize();
+            Assert.Equal(["alpha.txt", "gamma.txt"], shared.Select(System.IO.Path.GetFileName));
+            Assert.Equal(["alpha.txt", "gamma.txt"], onePdf.Select(System.IO.Path.GetFileName));
+            Assert.Equal(onePdf, fit);
+
+            // Copy to folder: nothing is overwritten.
+            panel.CopyToFolder();
+            Assert.Equal("Copied 2 files to out folder.", panel.NoteText);
+            panel.CopyToFolder();
+            Assert.Equal(["alpha (2).txt", "alpha.txt", "gamma (2).txt", "gamma.txt"], System.IO.Directory.GetFiles(folder).Select(System.IO.Path.GetFileName).Order(StringComparer.Ordinal).ToArray());
+            Assert.Equal("alpha", System.IO.File.ReadAllText(System.IO.Path.Combine(folder, "alpha (2).txt")));
+
+            // Print: up to five at once, more asks first.
+            panel.PrintPicked();
+            Assert.Equal(2, printed.Count);
+            panel.AddFiles(Enumerable.Range(1, 6).Select(i => System.IO.Path.Combine(dir, $"p{i}.txt")));
+            panel.Refresh();
+            panel.List.SelectAll();
+            panel.PrintPicked();
+            Assert.Equal(2, printed.Count);
+            Assert.True(panel.StripOpen);
+            ClickButton(panel.Strip, "Print them");
+            Assert.False(panel.StripOpen);
+            Assert.Equal(2 + 9, printed.Count); // the folder is not printed
+            Assert.DoesNotContain(printed, p => System.IO.Directory.Exists(p));
+
+            // Search inside PDFs: found with its page; a newer search replaces the older one.
+            var contract = HolderTestSupport.Pdf(System.IO.Path.Combine(dir, "Contract.pdf"), "Introduction and parties", "Termination notice: thirty days in writing.");
+            panel.AddFiles([contract]);
+            panel.SetMode(true);
+            Assert.True(panel.InsidePdfs);
+            Assert.Equal(Visibility.Collapsed, panel.List.Visibility);
+            Assert.Equal(Visibility.Visible, panel.Hits.Visibility);
+            panel.Search.Text = "termination";
+            var search = panel.SearchInsideNow();
+            Pump(() => search.IsCompleted, "the search inside PDFs");
+            DoEvents();
+            Assert.Single(panel.Hits.Items);
+            var hit = (PdfHit)((ListBoxItem)panel.Hits.Items[0]).Tag;
+            Assert.Equal(2, hit.Page);
+            Assert.Equal(contract, hit.Path);
+            Assert.Contains(Descendants<TextBlock>((ListBoxItem)panel.Hits.Items[0]), t => t.Text.StartsWith("p. 2: ") && t.Text.Contains("Termination notice"));
+            panel.Search.Text = "introduction";
+            var first = panel.SearchInsideNow();
+            panel.Search.Text = "writing";
+            var second = panel.SearchInsideNow();
+            Pump(() => first.IsCompleted && second.IsCompleted, "the newer search");
+            DoEvents();
+            Assert.Single(panel.Hits.Items);
+            Assert.Equal(2, ((PdfHit)((ListBoxItem)panel.Hits.Items[0]).Tag).Page);
+            panel.Search.Text = "zebra";
+            var none = panel.SearchInsideNow();
+            Pump(() => none.IsCompleted, "a search with no match");
+            DoEvents();
+            Assert.Empty(panel.Hits.Items);
+            panel.SetMode(false);
+            Assert.False(panel.InsidePdfs);
+            Assert.Equal(Visibility.Visible, panel.List.Visibility);
+            panel.Close();
+        }
+        finally
+        {
+            HolderService.Reset();
             try { System.IO.Directory.Delete(dir, recursive: true); } catch (System.IO.IOException) { }
         }
     }

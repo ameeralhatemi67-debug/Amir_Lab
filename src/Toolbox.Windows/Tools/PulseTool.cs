@@ -7,6 +7,7 @@ using System.Windows.Threading;
 using Toolbox.Core.Diagnostics;
 using Toolbox.Core.Pulse;
 using Toolbox.Core.Settings;
+using Toolbox.Windows.Holder;
 using Toolbox.Windows.Home;
 using Toolbox.Windows.Pulse;
 using Toolbox.Windows.Shell;
@@ -41,6 +42,7 @@ internal sealed partial class PulseTool : ToolModule
         Commands =
         [
             new ToolCommand("toggleDock", "Show or hide the dock", null, ToggleDock) { TitleAr = "إظهار الشريط أو إخفاؤه" },
+            new ToolCommand("holdSelection", "Add the selected files to the Holder", null, HolderService.KeepExplorerSelection) { TitleAr = "إضافة الملفات المحددة إلى الحافظة" },
         ];
         _clock.Tick += (_, _) => Tick();
     }
@@ -87,6 +89,7 @@ internal sealed partial class PulseTool : ToolModule
         _host.Settings.Changed += OnSettingsChanged;
         _monitor.Start();
         _clock.Start();
+        StartHolder();
 
         // Imp Lab was moved or reinstalled elsewhere: point Claude Code at this copy.
         try
@@ -111,7 +114,7 @@ internal sealed partial class PulseTool : ToolModule
         _dock?.Close();
         _dock = null;
         _note?.Close();
-        CloseHolder();
+        StopHolder();
         _colours?.Close();
     }
 

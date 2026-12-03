@@ -6,6 +6,7 @@ using System.Windows.Shapes;
 using Toolbox.Core.Pulse;
 using Toolbox.Windows.Home;
 using Toolbox.Windows.Pulse;
+using Toolbox.Windows.Shell;
 using Toolbox.Windows.Theme;
 
 namespace Toolbox.Windows.Tools;
@@ -296,6 +297,15 @@ internal sealed partial class PulseTool
             Edit(p => p.LinkTarget = dialog.FileName);
         }, ghost: true).With(b => b.Margin = new Thickness(8, 0, 0, 0)));
         page.Stacked(TileName(PulseTiles.Link), linkRow, Lang.T("A program, file, folder or web address (https://…).", "برنامج أو ملف أو مجلد أو عنوان ويب (https://…)."));
+
+        // ---- file holder ----
+        page.Section(Lang.T("File Holder", "حافظة الملفات"));
+        page.Card();
+        page.Toggle(Lang.T("Add \"Add to Holder\" to Explorer's right-click menu", "إضافة «إضافة إلى الحافظة» إلى قائمة النقر بزر الماوس الأيمن في المستكشف"), ShellIntegration.IsHolderMenuRegistered(), on => ShellIntegration.SetHolderMenu(on),
+            Lang.T("For files and folders. On Windows 11 it appears under \"Show more options\".", "للملفات والمجلدات. في ويندوز 11 تظهر ضمن «عرض المزيد من الخيارات»."));
+        page.Toggle(Lang.T("Add the Holder to \"Send to\"", "إضافة الحافظة إلى «إرسال إلى»"), ShellIntegration.IsSendToHolderRegistered(), on => ShellIntegration.SetSendToHolder(on));
+        page.Note(Lang.T("Shortcut \"Add the selected files to the Holder\": pick it in the shortcuts above. With files picked in a File Explorer window it keeps them; with none picked it opens the Holder. It has no key until you set one.",
+            "الاختصار «إضافة الملفات المحددة إلى الحافظة»: اختره في الاختصارات أعلاه. مع ملفات محددة في نافذة مستكشف الملفات يحفظها؛ وبدون تحديد يفتح الحافظة. لا مفتاح له حتى تضبطه."));
 
         // ---- privacy ----
         page.Section(Lang.T("Privacy", "الخصوصية"));
