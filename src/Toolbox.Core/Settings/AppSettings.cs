@@ -155,6 +155,8 @@ public sealed class LongshotSettings
     /// <summary>Zero scales the full stitched height in proportion to the width.</summary>
     public int ImageHeightPercent { get; set; }
     public int ImageJpegQuality { get; set; } = 92;
+    /// <summary>Never wider than this many pixels for pictures (0 = no limit).</summary>
+    public int ImageLimitWidth { get; set; }
 
     /// <summary>Seconds to wait for the delayed-capture shortcut.</summary>
     public int DelaySeconds { get; set; } = 3;
@@ -167,6 +169,8 @@ public sealed class LongshotSettings
     public int VideoWidthPercent { get; set; } = 100;
     /// <summary>Zero scales the frame height in proportion to the width.</summary>
     public int VideoHeightPercent { get; set; }
+    /// <summary>Never wider than this many pixels for recordings (0 = no limit).</summary>
+    public int VideoLimitWidth { get; set; }
     public int VideoBitratePercent { get; set; } = 100;
 
     /// <summary>Draw the pointer into recordings.</summary>

@@ -119,7 +119,7 @@ internal sealed class VideoPanel : Window
     {
         _area = area;
         var settings = _settings();
-        var (width, height) = CaptureQuality.Plan(area.Width & ~1, area.Height & ~1, settings.VideoWidthPercent, settings.VideoHeightPercent, CaptureQuality.VideoLimitWidth, video: true);
+        var (width, height) = CaptureQuality.Plan(area.Width & ~1, area.Height & ~1, settings.VideoWidthPercent, settings.VideoHeightPercent, settings.VideoLimitWidth, video: true);
         _info.Text = $"{width:N0} × {height:N0} px · {settings.VideoFps} fps";
     }
 

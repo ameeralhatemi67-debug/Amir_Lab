@@ -409,7 +409,9 @@ public partial class App : Application
             }
         }
         items.Add(TrayItem.Separator);
-        items.Add(RecentMenu.Build(RecentOutputs(), ShellActions.Open, path => ShellActions.Reveal([path]), _host.History.Clear));
+        items.Add(RecentMenu.Build(RecentOutputs(), ShellActions.Open, path => ShellActions.Reveal([path]), _host.History.Clear,
+            confirm: question => System.Windows.MessageBox.Show(question, Lang.T("Imp Lab", "إمب لاب"), System.Windows.MessageBoxButton.YesNo, System.Windows.MessageBoxImage.Question,
+                System.Windows.MessageBoxResult.No, Lang.IsArabic ? System.Windows.MessageBoxOptions.RightAlign | System.Windows.MessageBoxOptions.RtlReading : System.Windows.MessageBoxOptions.None) == System.Windows.MessageBoxResult.Yes));
         string sheetKey = _host.Settings.Current.ShortcutSheetShortcut ?? "";
         items.Add(new TrayItem(Lang.T("Shortcuts…", "الاختصارات…"), ShowShortcuts, Shortcut: sheetKey.Length > 0 && _sheetHotkey?.State == HotkeyState.Active ? sheetKey : null));
         items.Add(TrayItem.Separator);

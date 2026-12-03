@@ -122,6 +122,11 @@ internal sealed class VideoResultWindow : GlassWindow
         Add(personal);
         Add(SettingsPage.Button(Lang.T("Open", "فتح"), () => Process.Start(new ProcessStartInfo(_lastSaved) { UseShellExecute = true })));
         Add(SettingsPage.Button(Lang.T("Show in folder", "إظهار في المجلد"), () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{_lastSaved}\"") { UseShellExecute = true })));
+        Add(SettingsPage.Button(Lang.T("Keep in Holder", "حفظ في الحافظة"), () =>
+        {
+            if (File.Exists(_lastSaved)) Holder.HolderService.Keep([_lastSaved]);
+            else Say(Lang.T("The file is no longer there.", "الملف لم يعد موجودًا."));
+        }));
         Grid.SetRow(bar, 4);
         root.Children.Add(bar);
 

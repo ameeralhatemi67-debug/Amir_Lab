@@ -1,11 +1,17 @@
 using System.Diagnostics;
 using Toolbox.Core.Actions;
 using Toolbox.Core.Diagnostics;
+using Toolbox.Core;
 using Toolbox.Core.Inputs;
+using Toolbox.Core.Output;
+using Toolbox.Processing.Pdf;
 using Toolbox.Windows.Shell;
 using Toolbox.Windows.Theme;
 
 namespace Toolbox.Windows.Holder;
+
+/// <summary>What "One PDF" made: a line to show, and the file when one was made.</summary>
+internal sealed record OnePdfOutcome(string Line, string? Path = null);
 
 /// <summary>
 /// What the panel's footer hands the picked files to. Each one is a plain delegate so the real thing
@@ -17,8 +23,12 @@ internal sealed class HolderActions
     public Action<IReadOnlyList<string>> Share { get; set; } = paths =>
         ShareService.Share(paths, null, (title, message) => HolderService.Notify(title, message, 0));
 
-    /// <summary>One PDF from the files, in the order given. Returns a line to show, or null.</summary>
-    public Func<IReadOnlyList<string>, string?> OnePdf { get; set; } = OnePdfDefault;
+    /// <summary>One PDF from the files (PDFs and pictures), in the order given. Returns what to say, and the new file when there is one.</summary>
+    public Func<IReadOnlyList<string>, OnePdfOutcome> OnePdf { get; set; } = OnePdfDefault;
+
+    /// <summary>Opens a PDF at a page (1-based): the viewer, scrolled there.</summary>
+    public Action<string, int> OpenAtPage { get; set; } = (path, page) =>
+        Viewer.ViewerWindow.Open([path], Viewer.ViewerStart.Preview, App.Actions, null, page);
 
     /// <summary>"Fit a size": File Toolbox's quick resize window for the files.</summary>
     public Action<IReadOnlyList<string>> FitSize { get; set; } = paths =>
@@ -30,20 +40,53 @@ internal sealed class HolderActions
     /// <summary>Asks for a folder; null when cancelled.</summary>
     public Func<string?> PickFolder { get; set; } = PickFolderDefault;
 
-    private static string? OnePdfDefault(IReadOnlyList<string> paths)
+    /// <summary>
+    /// Joins PDFs and pictures into one verified PDF beside the first file (the fallback folder when that one can't be written to),
+    /// named "&lt;first name&gt; Joined.pdf" and never over another file.
+    /// </summary>
+    internal static OnePdfOutcome OnePdfDefault(IReadOnlyList<string> paths)
     {
-        var probed = FileProbe.ProbeAll(paths);
-        var images = CapabilityMap.Get(CapabilityMap.Ids.ImagesToPdf);
-        if (probed.All(p => p.IsUsable && images.Inputs.Contains(p.Kind)))
+        string name = OutputNamer.Compose("{name}{suffix}", new NameParts(IOPath.GetFileNameWithoutExtension(paths[0]), " Joined", ".pdf"));
+        string folder = IOPath.GetDirectoryName(paths[0]) ?? "";
+        try
         {
-            // Pictures: File Toolbox makes the PDF itself, in the list order.
-            App.Actions?.Dispatch(CapabilityMap.Ids.ImagesToPdf, paths, null, new ActionOptions { ["order"] = "given" });
-            return null;
+            return Done(JoinInto(paths, folder, name));
         }
-        // File Toolbox cannot join PDFs or mixed files yet: put them in its window to pick what to do.
-        App.ShowPalette(paths, CapabilityMap.Ids.ImagesToPdf);
-        return Lang.T("File Toolbox can only join pictures into one PDF for now. Its window has the files, in this order.",
-                      "يستطيع File Toolbox ضمّ الصور فقط في ملف PDF واحد حاليًا. نافذته تحوي الملفات بهذا الترتيب.");
+        catch (Exception ex) when (ex is UnauthorizedAccessException or IOException)
+        {
+            try { return Done(JoinInto(paths, new OutputPolicy().FallbackFolder, name)); }
+            catch (Exception inner) when (inner is UnauthorizedAccessException or IOException)
+            {
+                return new OnePdfOutcome(Lang.T($"Could not save the PDF: {inner.Message}", $"تعذّر حفظ ملف PDF: {inner.Message}"));
+            }
+            catch (ProcessingException inner) { return new OnePdfOutcome(inner.Message); }
+        }
+        catch (ProcessingException ex)
+        {
+            return new OnePdfOutcome(ex.Message);
+        }
+
+        static OnePdfOutcome Done(PdfJoinResult result)
+        {
+            var line = Lang.T(result.Pages == 1 ? $"Made {IOPath.GetFileName(result.Path)} (1 page)." : $"Made {IOPath.GetFileName(result.Path)} ({result.Pages} pages).",
+                result.Pages == 1 ? $"أُنشئ {IOPath.GetFileName(result.Path)} (صفحة واحدة)." : $"أُنشئ {IOPath.GetFileName(result.Path)} ({result.Pages} صفحات).");
+            if (result.Skipped.Count > 0)
+                line += " " + Lang.T($"Left out: {string.Join("; ", result.Skipped)}.", $"تُركت: {string.Join("؛ ", result.Skipped)}.");
+            return new OnePdfOutcome(line, result.Path);
+        }
+    }
+
+    /// <summary>Joins into <paramref name="folder"/> under <paramref name="name"/>, or "name (2)", "name (3)"... when taken.</summary>
+    private static PdfJoinResult JoinInto(IReadOnlyList<string> paths, string folder, string name)
+    {
+        Directory.CreateDirectory(folder);
+        for (int i = 1; ; i++)
+        {
+            string output = IOPath.Combine(folder, OutputNamer.WithCollisionIndex(name, i));
+            if (File.Exists(output)) continue;
+            try { return PdfJoin.Join(paths, output); }
+            catch (IOException) when (File.Exists(output)) { } // taken a moment ago: the next name
+        }
     }
 
     private static void PrintDefault(string path)

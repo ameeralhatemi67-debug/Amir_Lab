@@ -34,9 +34,9 @@ internal static class RecentMenu
 
     /// <summary>
     /// The sub-menu. A click opens the file; Shift-click or right-click shows it in its folder.
-    /// "Clear" is added only when the caller can clear (it empties the history).
+    /// "Clear" is added only when the caller can clear (it empties the history, so <paramref name="confirm"/> is asked first).
     /// </summary>
-    public static TrayItem Build(IReadOnlyList<RecentOutput> items, Action<string> open, Action<string> showInFolder, Action? clear, DateTimeOffset? now = null)
+    public static TrayItem Build(IReadOnlyList<RecentOutput> items, Action<string> open, Action<string> showInFolder, Action? clear, DateTimeOffset? now = null, Func<string, bool>? confirm = null)
     {
         var at = now ?? DateTimeOffset.Now;
         var children = new List<TrayItem>();
@@ -53,10 +53,16 @@ internal static class RecentMenu
         if (clear is not null && items.Count > 0)
         {
             children.Add(TrayItem.Separator);
-            children.Add(new TrayItem(Lang.T("Clear recent results", "مسح النتائج الأخيرة"), clear));
+            children.Add(new TrayItem(Lang.T("Clear recent results", "مسح النتائج الأخيرة"), () =>
+            {
+                if (confirm is null || confirm(ClearQuestion)) clear();
+            }));
         }
         return new TrayItem(Lang.T("Recent", "الأحدث"), Children: children);
     }
+
+    /// <summary>What the tray asks before clearing: the list is the History, so both go.</summary>
+    internal static string ClearQuestion => Lang.T("This also clears History. Clear?", "هذا يمسح السجل أيضًا. مسح؟");
 
     /// <summary>The file name, shortened in the middle when long, with "&amp;" doubled so the menu shows it.</summary>
     internal static string Label(string path)

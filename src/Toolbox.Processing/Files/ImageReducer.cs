@@ -42,10 +42,10 @@ public static class ImageReducer
 
     private static ReductionResult ReduceStill(ProbedFile input, long target, string output, CancellationToken cancel)
     {
-        if (input.Kind == FileKind.Bmp)
-            return ReducePng(new Frames(LoadBmp(input.Path)), target, output, "Saved as PNG: it holds the same picture in far less space than BMP", ".png", cancel);
-
         using var loaded = ImageLoader.Load(input);
+        if (input.Kind == FileKind.Bmp)
+            return ReducePng(new Frames(loaded.Image.Copy()), target, output, "Saved as PNG: it holds the same picture in far less space than BMP", ".png", cancel);
+
         var settings = new EncodeSettings { KeepMetadata = false };
         switch (input.Kind)
         {
@@ -58,16 +58,6 @@ public static class ImageReducer
             default:
                 return ReduceTiff(new Frames(loaded.Image.Copy()), target, output, cancel);
         }
-    }
-
-    /// <summary>The bundled libvips cannot read BMP, so Windows-independent SkiaSharp decodes it (opaque RGB).</summary>
-    private static Image LoadBmp(string path)
-    {
-        using var decoded = SkiaSharp.SKBitmap.Decode(path)
-            ?? throw new ProcessingException("The BMP picture could not be read. It may be damaged or use an unsupported variant.");
-        using var rgba = decoded.Copy(SkiaSharp.SKColorType.Rgba8888);
-        var image = Image.NewFromMemoryCopy<byte>(rgba.GetPixelSpan().ToArray(), rgba.Width, rgba.Height, 4, Enums.BandFormat.Uchar);
-        using (image) return image.ExtractBand(0, n: 3).Copy(interpretation: Enums.Interpretation.Srgb);
     }
 
     private static ReductionResult Lossy(Image image, FileKind kind, long target, string output, EncodeSettings settings, string? leadNote, string? extension, CancellationToken cancel)

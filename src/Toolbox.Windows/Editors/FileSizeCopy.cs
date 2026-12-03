@@ -128,7 +128,7 @@ internal static class FileSizeCopy
             var bitrate = (uint)Math.Clamp(target * 7.4 / duration - (info.HasAudio ? 200_000 : 0), 64_000, 40_000_000);
             double scale = Math.Min(1, Math.Sqrt((double)bitrate / CaptureQuality.VideoBitrate(info.Width, info.Height, fps, 100)));
             var (width, height) = CaptureQuality.Size(info.Width, info.Height, Math.Clamp((int)Math.Round(scale * 100), 25, 100), 0, video: true);
-            await VideoFiles.ResizeAsync(source, info, width, height, 100, candidate, progress, targetBitrate: bitrate);
+            await VideoFiles.ResizeAsync(source, info, width, height, 100, candidate, progress, targetBitrate: bitrate, cancel: cancel);
             cancel.ThrowIfCancellationRequested();
             var notes = new List<string>();
             if (!extension.Equals(".mp4", StringComparison.OrdinalIgnoreCase)) notes.Add("Saved as MP4");

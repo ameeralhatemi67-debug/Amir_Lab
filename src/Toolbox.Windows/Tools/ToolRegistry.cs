@@ -108,13 +108,16 @@ internal sealed class ToolRegistry : IDisposable
         else shortcuts[command.Id] = text;
     });
 
-    /// <summary>The title of another command (any tool, on or off) that already uses this chord.</summary>
+    /// <summary>The title of another command (any tool, on or off, or the shortcut sheet) that already uses this chord.</summary>
     public string? UsedByAnotherCommand(KeyChord chord, ToolModule tool, ToolCommand command)
     {
         foreach (var t in Tools)
             foreach (var c in t.Commands)
                 if (!(t == tool && c == command) && ChordOf(t, c) == chord)
                     return t == tool ? c.Label : $"{t.Name}: {c.Label}";
+        // The shortcut sheet's own shortcut belongs to the app, not to a tool, so it is read from the settings.
+        if (KeyChord.TryParse(_settings.Current.ShortcutSheetShortcut ?? "", out var sheet) && sheet == chord)
+            return Theme.Lang.T("the shortcut sheet", "قائمة الاختصارات");
         return null;
     }
 

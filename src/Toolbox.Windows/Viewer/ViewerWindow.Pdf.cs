@@ -71,6 +71,11 @@ internal sealed partial class ViewerWindow
             if (state.Zoom > 0) _view.SetZoom(state.Zoom);
             _view.SetPosition(state.Page - 1, state.Offset);
         }
+        if (_startPage > 0)
+        {
+            _view.GoTo(Math.Min(_startPage, _pdf.PageCount) - 1, record: false);
+            _startPage = 0;
+        }
         _toolbar.Content = PdfToolbar();
         SetEdit(Lang.T("Edit", "تعديل"), true);
         ShowPage(_view.Current);

@@ -243,55 +243,8 @@ internal sealed class QuickResizeWindow : GlassWindow
         return text;
     }
 
-    /// <summary>The note in the current language (the processing layers write English; the common ones have an Arabic form).</summary>
-    internal static string NoteText(string note)
-    {
-        if (!Lang.IsArabic) return note;
-        return string.Join(" · ", note.Split(" · ").Select(ArabicPart));
-    }
-
-    private static readonly (string Pattern, string Arabic)[] ArabicNotes =
-    [
-        (@"^Already under the limit.*$", "الملف ضمن الحد أصلًا فنُسخ كما هو"),
-        (@"^Saved as ZIP.*$", "حُفظ بصيغة ZIP مع بقاء المحتوى كما هو"),
-        (@"^Saved as PNG.*$", "حُفظ بصيغة PNG لأنها أصغر بكثير من BMP"),
-        (@"^Saved as JPG: HEIC.*$", "حُفظ بصيغة JPG لأن HEIC لا يمكن كتابته هنا"),
-        (@"^Saved as MP4$", "حُفظ بصيغة MP4"),
-        (@"^Saved as (M4A|MP3) at (\d+) kbps, the lowest quality allowed$", "حُفظ بصيغة $1 بمعدل $2 كيلوبت/ث وهو أدنى جودة مسموحة"),
-        (@"^Saved as (M4A|MP3) at (\d+) kbps$", "حُفظ بصيغة $1 بمعدل $2 كيلوبت/ث"),
-        (@"^Quality (\d+)$", "الجودة $1"),
-        (@"^Resized to (\d+) × (\d+) px$", "غُيّر الحجم إلى $1 × $2 بكسل"),
-        (@"^Colours reduced a lot$", "خُفّضت الألوان كثيرًا"),
-        (@"^Colours reduced$", "خُفّضت الألوان"),
-        (@"^Maximum PNG compression$", "أقصى ضغط لـ PNG"),
-        (@"^Deflate compression$", "ضغط Deflate"),
-        (@"^JPEG inside the TIFF \(quality (\d+)\)$", "ضغط JPEG داخل TIFF (الجودة $1)"),
-        (@"^Re-saved with tighter GIF compression$", "أُعيد حفظه بضغط GIF أشد"),
-        (@"^Frames compared and trimmed$", "قُورنت الإطارات وقُصّت"),
-        (@"^Fewer colours$", "ألوان أقل"),
-        (@"^Far fewer colours$", "ألوان أقل بكثير"),
-        (@"^Very few colours$", "ألوان قليلة جدًا"),
-        (@"^animation kept$", "بقيت الحركة"),
-        (@"^sound kept$", "بقي الصوت"),
-        (@"^no sound in the original$", "لا صوت في الأصل"),
-        (@"^this is as small as it gets without ruining the picture$", "هذا أصغر ما يمكن دون إفساد الصورة"),
-        (@"^Windows can't decode this video here$", "لا يستطيع ويندوز فك ترميز هذا الفيديو هنا"),
-        (@"^Windows can't decode this audio here\.?$", "لا يستطيع ويندوز فك ترميز هذا الصوت هنا"),
-        (@"^Signed PDFs are kept unchanged\.?$", "ملفات PDF الموقّعة تبقى دون تغيير"),
-        (@"^The original size was kept$", "بقي الحجم الأصلي"),
-        (@"^It was already about as small as this type can be.*$", "هو أصلًا بأصغر ما يمكن لهذا النوع فبقي الحجم الأصلي"),
-        (@"^This file type can't be reduced in place\.?$", "لا يمكن تصغير هذا النوع بصيغته الأصلية"),
-    ];
-
-    private static string ArabicPart(string part)
-    {
-        foreach (var (pattern, arabic) in ArabicNotes)
-        {
-            var match = Regex.Match(part, pattern);
-            if (match.Success) return match.Result(arabic);
-        }
-        return part;
-    }
+    /// <summary>The note in the current language (the processing layers write English; <see cref="ReductionNotes"/> has the Arabic).</summary>
+    internal static string NoteText(string note) => Lang.IsArabic ? ReductionNotes.Arabic(note) : note;
 
     private TextBlock Result(string text)
     {
