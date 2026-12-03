@@ -80,6 +80,27 @@ set AMIRLAP_SNAPSHOT_DIR=%TEMP%\amirlap-pages
 dotnet test tests/Toolbox.Windows.Tests --filter HomeWindowTests
 ```
 
+- **Imp Lab 0.10.0 tests** (3 Dec 2026). None of them uses the real screen except where said.
+  - `HolderStoreTests` (Core): sets and items survive a save and load; a damaged `holder.json` is kept aside and the Holder starts empty; the same file added twice stays one reference; Take out leaves the file; renaming and deleting sets; a file saved through a temporary file is still found by its path; deleted means Missing and rewritten means Changed; a file is followed by its identity when the path is gone; **Find it** matches name and size in the old folder tree.
+  - `HolderExtrasTests` (Core): Keep with or without a set name (current set, case-insensitive, new sets); reordering (before another, to the end, Alt+arrows stop at the edge); note, colours and expiry round trip; a colour toggles on for all unless all have it; reminders (files due within 30 days, once per day, soonest first); Copy to folder never overwrites and numbers clashes; folders are copied with their contents and never into themselves.
+  - `HolderIdentityTests` (Windows, real files and folders on disk): a file's identity leads back to it; a renamed and moved file, and a moved folder, are followed; a save through a temporary file keeps the reference; a deleted file stays missing; a changed file says so; a drag carries only files that exist.
+  - `HolderServiceTests` (Windows): the `--hold` command line and its round trip; the Explorer verb is one flat entry for files and folders and comes off cleanly, and File Toolbox's own entry is left alone (a throwaway registry branch); the Send to shortcut in a folder given by the test; search inside PDFs (a word with its page number and the words around it, one report per page, a broken file skipped, cancelling between pages, one-line snippets); Keep (adds, dedupes, targets named sets, says what it did, in Arabic too); reminder sentences and the summary after three; the Explorer selection with no window is empty.
+  - `HomeWindowTests.Holder` (Windows, off-screen): `CheckHolderFlow` (the panel with a real store: picking, search, take out, sets, drag data, drops, Find it) and `CheckHolderExtras` (right-click menu, colours, note, date picker and chips, order, footer actions, Copy to folder, Print asking, search inside PDFs), with snapshots in light, dark, English and Arabic.
+  - `HomeWindowTests.QuickResize` and `FileSizeCopyTests` (Windows): the Resize window off-screen in all four looks; then the copies it makes: text and unrecognised files, pictures that get smaller and say what was done, a failure that becomes a reason, and a WAV that becomes a smaller M4A or MP3 when Windows can encode it.
+  - `OfficeReducerTests` (Processing): a DOCX with two photos shrinks and keeps every name; a PNG with transparency stays a PNG; PPTX pictures under `ppt/media`; ODT keeps `mimetype` first and stored; EPUB images shrink; an easy target stops at the lossless repack; a middle target is met with less damage than the smallest possible; a hopeless target returns the smallest and caps the edge; a zip without pictures is only repacked and a damaged file gets a reason.
+  - `PdfReducerTests` (Processing): RGB and grey JPEGs and Flate pictures shrink and the pages stay; 1-bit, indexed, CMYK, masks and Decode arrays are left untouched; a soft-mask picture is not converted but its owner is; a signed PDF is refused with a reason; a garbage file gets a reason, not an exception; easy targets keep the pictures and hard ones go down the ladder; a large photo is downsampled on the last steps; PNG predictor reversal round-trips every filter type.
+  - `ImageReducerTests` (Processing): JPEG by quality; PNG photos still decode; PNG transparency kept; BMP becomes PNG and says so; an animated GIF keeps every frame; TIFF gets smaller; HEIC is refused with a reason when it cannot be read, and saved as JPG when it can; a corrupt picture gives a reason.
+  - `LongshotQualityTests` (Windows): full-size resize and the JPEG quality asked for; keep proportions; the square-root width for **Shrink height more**; no stretching above 100%; a width limit only scales down; video sizes are even and inside limits; huge outputs are clamped to what the encoders take; the size estimate stays within a sane band of the real file; Lanczos gives the exact size and keeps colours; the read-outs use plain units. `HomeWindowTests.LongshotResolution` draws the flyout for pictures and videos in light, dark, English and Arabic.
+  - `SettingsTransferTests` (Core): settings, recipes and brand styles round-trip; history, chats, logs and the window's place are never exported; a newer file is refused; the preview counts what changes by area; importing the same file changes nothing; applying backs up first; only the last few backups are kept; file names that could escape the folder are ignored; a readable file is written.
+  - `HomeWindowTests.QualityOfLife` (Windows, off-screen): the shortcut sheet, the settings import, the tray's Recent menu and the window's remembered place, in every look.
+
+### Known flaky tests
+
+Both are known to fail now and then. Run the failing one again by itself before looking for a cause.
+
+- `CaptureSessionTests.Virtual_screen_covers_the_primary_monitor` depends on the screen the PC has at that moment (monitors, scaling, a remote session). It can fail in another environment without any code change.
+- `Records_upright_in_time_then_trims_and_makes_a_gif` (in `VideoRecorderTests`) is timing-based. A busy machine, for example while other tests run, can push it over its limit.
+
 ### Real-drag harness
 
 The harness moves the **real mouse and keyboard** for a few seconds per scenario, so keep hands off while it runs.
@@ -148,7 +169,7 @@ This generates large fixtures and runs each heavy operation in its own process (
 
 ## Manual checklist (owner)
 
-Install by right-clicking `artifacts/publish/install.ps1` > Run with PowerShell (as people do from the zip): a window shows four steps, Amir Lap opens its welcome, and the window closes after a countdown. Scripts use `install.ps1 -Quiet -Launch`. Or run the Debug build. The app sits in the notification area. Then:
+Install by right-clicking `artifacts/publish/install.ps1` > Run with PowerShell (as people do from the zip): a window shows four steps, Imp Lab opens its welcome, and the window closes after a countdown. Scripts use `install.ps1 -Quiet -Launch`. Or run the Debug build. The app sits in the notification area. Then:
 
 0. **Installing from the zip:** extract the release zip, right-click install.ps1 > Run with PowerShell. You should see the steps with "done", then the welcome (installed or updated, where it lives, what to try). Run it with a file in use to see an error stay on screen.
 1. Drag a PDF from File Explorer, tap **Shift** mid-drag → the wheel appears at the pointer. Drop on **JPG**.
@@ -177,3 +198,10 @@ Install by right-clicking `artifacts/publish/install.ps1` > Run with PowerShell 
     7. Press **Stop** while one of them works.
     8. On the board, press the terminal button: the same session opens in Claude Code.
 18. Uninstall from Settings > Apps > Installed apps → the shortcut, the folder and any Explorer entries are gone; your results are still where they were saved.
+19. **Imp Lab name and install (0.10.0):** extract the zip and double-click **Install Imp Lab**. The window, the welcome, the tray and the Start Menu shortcut say Imp Lab (and إمب لاب in Arabic), Installed apps shows Imp Lab, and the old "Amir Lap" shortcut is gone. Your settings and history are still there.
+20. **Resize:** from File Toolbox, resize a real Word or PowerPoint file with pictures, a scanned PDF and a photo PDF, a PNG screenshot, a few MP3 or M4A files, and a HEIC photo, each to 1 MB or less. Check each line ("Target met · 4.8 MB → 1.9 MB" or the reason), open every result and look for damage, and check the original is unchanged. Try Cancel on a big file.
+21. **Longshot resolution:** take a long screenshot, press **Quality** and try the Resolution flyout at 50%, with **Shrink height more**, above 100% and with **Limit width**. Check the read-out against the saved file. Do the same for a video (720p, 480p).
+22. **File Holder:** make a set, add files by dropping on the tile, from Explorer's right-click **Add to Holder** and from Send to. Drag two files out into an email or a chat. Rename a file and move another to a different folder on the same drive: both should still be found. Delete one: it says Missing, and **Find it** looks for it. Try search (also **Inside PDFs**), a note, a colour tag, an expiry date a few days away (a reminder should appear the next day), Open all, Copy to folder, Send or share, Fit a size and Print. Say what feels wrong. **One PDF** does not join PDFs yet.
+23. **Shortcuts sheet:** tray **Shortcuts…** and the keyboard button in the title bar. A tool that is switched off should be grey, and a click should go to its page.
+24. **Back up and move:** in General, export your settings, change one, import the file back (read the preview first), and look for the `settings.backup-…` file.
+25. **Tray:** point at the icon (the tooltip names the tools that are on); make a file with File Toolbox and look in **Recent**; click it, then Shift-click another. Close and open the window: it should come back where it was, on the same page.

@@ -3,7 +3,7 @@
 States: **Working** (implemented and verified, with the evidence named), **Partial** (some of it works; the gaps are listed), **Blocked** (cannot proceed without something), **Future** (not started).
 A capability listed in the seed or the capability map is not working until this table says so.
 
-_Last updated: 8 Nov 2026 — Amir Lap phases 1 and 2 complete: the multi-tool shell, File Toolbox as tool #1 and Longshot as tool #2; the window redesigned in glass (light/dark, English/Arabic). M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
+_Last updated: 3 Dec 2026 — Imp Lab 0.10.0: the visible rename to Imp Lab, File Holder, Resize v2, Longshot resolution and everyday features (see "Imp Lab 0.10.0" below). Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
 
 ## Amir Lap shell (phase 1)
 
@@ -126,6 +126,67 @@ _Last updated: 8 Nov 2026 — Amir Lap phases 1 and 2 complete: the multi-tool s
 | Hotkeys for the app in front, level bar on screen | **Partial** | Built; the foreground lookup and the bar need a live try (in a game too). |
 | The dock card that can be used (stays under the pointer, sliders work), wheel over the Sound tile | **Partial** | Built; needs a live try with the real mouse. |
 | Switching the main output | **Partial** | Available on this PC (`ftb sound`); not switched in a test, so the owner's setup stays as it is. |
+
+## Imp Lab 0.10.0 (3 Dec 2026)
+
+Built on branch `imp-lab/team` by a team of Sonnet agents directed by Claude, with Fable 5.2 advising ([DECISIONS.md](DECISIONS.md#how-imp-lab-0100-was-built-3-dec-2026)). **None of this has been used live by the owner yet.** Windows were checked off-screen through snapshots, and the engines on generated files. Full suite after the wave 1 merges: Core 251, Windows 186, Processing 177, all passing (the Holder work added tests after that count; see [TESTING.md](TESTING.md)).
+
+### The name
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Visible name "Imp Lab" / "إمب لاب": window, tray, welcome, installer window, Start Menu shortcut `Imp Lab.lnk` (the old `Amir Lap.lnk` is removed), Installed apps name and publisher, the agents' prompts in chat rules and the MCP server | **Working** (checked off-screen) | `Brand` constant in Toolbox.Core; `HomeWindowTests` snapshots. Not installed over the owner's real copy yet. |
+| Installer launcher renamed `tools/Install Imp Lab.cmd` | **Working** | Renamed in the repo and the zip layout. Run from an extracted zip by the owner: not yet. |
+| Program file, data folder, Run value, mutex and pipe, `AMIRLAP_*` variables, registry key names, namespaces | Unchanged on purpose | Renaming them is "Imp Lab, step 2" in the [roadmap](ROADMAP.md). |
+
+### File Toolbox: Resize v2
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Resize split into one reducer per kind of file (Office, PDF, pictures) behind one result type that says what was produced or why not | **Working** | `OfficeReducerTests`, `PdfReducerTests`, `ImageReducerTests`, `FileSizeCopyTests`. |
+| Word, PowerPoint, Excel, OpenDocument and EPUB: lossless repack, then pictures re-encoded as JPEG (quality 82 down to 42), then the long edge cut (2400 down to 1000), stopping at the first copy that fits, otherwise the smallest. Names, extensions and order are kept; `mimetype` stays first and stored | **Working** | `OfficeReducerTests` on generated files (docx, pptx, odt, epub, a zip without pictures, a damaged file). Not tried on the owner's real documents. |
+| PDF: JPEG (RGB, grey, ICC with 1 or 3 channels) and Flate 8-bit RGB or grey pictures (including PNG predictors) re-encoded as JPEG when they look like photos; the page count is checked | **Working** | `PdfReducerTests` (19 tests across the Office and PDF reducers). Not tried on the owner's real PDFs. |
+| PDF pictures left alone: 1-bit, indexed, CMYK, JPX, image masks, colour-key masks, Decode arrays, soft masks | **Working** (by design) | `PdfReducerTests`: they stay as they were. A picture that only has a soft mask is not converted, but the file around it still is. |
+| Signed PDFs | Refused, with a reason | `PdfReducerTests`: resizing would break the signature. |
+| PNG: better compression, then a palette (dithered, transparency kept), then smaller size. BMP becomes PNG. Animated GIF and WebP keep their frames. TIFF: deflate, then JPEG inside TIFF, then smaller size. HEIC becomes JPG, with a note | **Working** | `ImageReducerTests`. HEIC needs Windows' codecs; without them it is refused with a reason. |
+| Audio (mp3, m4a, aac, wav, wma, flac, ogg, oga, opus) becomes M4A or MP3 at a bitrate that fits (32 to 320 kbps) | **Partial** | `FileSizeCopyTests` makes a WAV smaller when Windows can encode it. It uses Windows' own transcoder, so it depends on this PC's codecs. The other formats are not tried in a test. |
+| Video | Reasons only | The window says why a video is not resized here. Videos are resized in Longshot's own flyout. |
+| Every failure is a plain reason, never an exception on screen | **Working** | `FileSizeCopyTests`, `ImageReducerTests` (corrupt picture, damaged file). The reasons are in English; Arabic is being finished. |
+| Resize window: presets 500 KB to 25 MB, progress, Cancel, lines like "Target met · 4.8 MB → 1.9 MB" with reasons, Show in folder, Show all | **Working** (checked off-screen) | `HomeWindowTests.QuickResize` renders it in light, dark, English and Arabic; snapshots reviewed. |
+
+### Longshot: resolution
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Quality opens one Resolution flyout (from the capture panel, the video panel and the screenshot result) in place of separate width and height menus | **Working** (checked off-screen) | `HomeWindowTests.LongshotResolution`: snapshots for pictures and videos in light, dark, English and Arabic. |
+| Pictures 25 to 200%; Shape: **Keep proportions** (default) or **Shrink height more** (width follows the square root of the height scale; note "Text gets flatter"); above 100% always proportional with the note "Bigger, no extra detail"; **Limit width** | **Working** | `LongshotQualityTests` (the proportional and square-root maths, no stretching above 100%, a width limit never enlarges). |
+| Warning above 16 384 px tall; live read-out such as "1 440 × 18 200 px · about 4.2 MB" | **Working** | `LongshotQualityTests` (output clamped to what the encoders take; the estimate stays within a sane band of the real file). |
+| Smooth resizing (Lanczos3) | **Working** | `LongshotQualityTests`: exact size, colours kept. |
+| Video: Original, 1080p, 720p, 480p and a percent; sizes kept even | **Working** (checked off-screen) | `LongshotQualityTests` (even sizes inside limits), `HomeWindowTests.LongshotResolution`, and the Video resize window's presets. A real recording resized live: not yet. |
+| Result window strings in Arabic | **Working** (checked off-screen) | Snapshots in Arabic. |
+| A saved width limit, cancelling a video mid-file | Being finished | Not part of this release's evidence. |
+
+### Imp Lab window and tray: quality of life
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Shortcut sheet: tray **Shortcuts…**, a keyboard button in the title bar, an optional shortcut of its own (General); grouped by tool, tools that are off are greyed, a click goes to that tool's page | **Working** (checked off-screen) | `HomeWindowTests.QualityOfLife` (`Shortcut_sheet_settings_import_and_recent_menu_work_in_every_look`), snapshots in all four looks. Opening it with the real shortcut: not yet. |
+| Settings export and import in General, **Back up and move**: settings, recipes and brand styles; not history, chats or the Holder. A preview of what changes, a confirmation, then a backup `settings.backup-<stamp>.json` first (the last 5 are kept); a newer or damaged file is refused | **Working** | `SettingsTransferTests` (round trip, what is never exported, newer file refused, the same import changes nothing, backups kept and pruned, file names that could escape the folder ignored). The file pickers on the real screen: not yet. |
+| Tray **Recent** submenu: the last 8 outputs; a click opens, Shift or right-click shows in the folder; **Clear recent** | **Working** (checked off-screen) | `HomeWindowTests.QualityOfLife`. A confirmation for Clear recent is being finished. |
+| Tray tooltip names the tools that are on | **Working** | `HomeWindowTests.QualityOfLife`. |
+| The window remembers its size, place, maximized state and last page | **Working** | `HomeWindowTests.QualityOfLife` (window place). Not tried across a real restart on a second monitor. |
+
+### File Holder (Pulse tile)
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Named sets of file references in `holder.json` (app data folder): versioned, written atomically; a damaged file is kept as `.bad` and the Holder starts empty. Nothing is copied or moved | **Working** | `HolderStoreTests`. |
+| Finding a file again: by path, then by its NTFS file ID on the same volume (moves, renames and folder moves are followed; a save through a temporary file is found by its path) | **Working** | `HolderIdentityTests` on real files and folders; `HolderStoreTests`. Other volumes and network drives are not followed by ID. |
+| **Missing** and **Find it** (the old folder tree, Documents, Downloads, Desktop, by name and size, then a picker); a **Changed** note by size and time | **Working** | `HolderStoreTests` (missing, changed, find by name and size), `HolderIdentityTests`. There is no folder watcher: a file is checked when the panel shows it. |
+| Panel beside the dock: set tabs (new, rename, delete), search by name and note, **Inside PDFs** with hits such as "p. 4: …" (cancellable, a broken PDF skipped), Ctrl/Shift multi-select, drag out (copy only), Ctrl+C, Delete takes a file out of the set, reorder by drag or Alt+Up/Down | **Working** (checked off-screen) | `HomeWindowTests.Holder` (`CheckHolderFlow`, `CheckHolderExtras`) with a real store, snapshots reviewed; `HolderServiceTests` (PDF search), `HolderExtrasTests` (order). Dragging out into another real app: not yet. |
+| Actions: Show in folder, Open all, Take out, Send or share, Copy to folder (never overwrites; clashes are numbered; folders are copied whole, not into themselves), One PDF, Fit a size (opens Resize), Print | **Partial** | Copy to folder and the rest are tested with fake outside actions (`HolderExtrasTests`, `HomeWindowTests.Holder`). **One PDF** does not yet join PDFs for real (being finished). Print, Send or share and Open all were not used on a real printer, share sheet or many windows. |
+| Right-click: Note, colour Tags (a colour toggles on for all selected unless all have it), Expiry (the chip is amber within 30 days, red past) and a daily Pulse toast reminder (once per file per day; more than three end in one summary; English and Arabic) | **Working** (toast: **Partial**) | `HolderExtrasTests`, `HolderServiceTests` (reminder wording). The toast on the real screen: not yet. |
+| Ways in: drop on the tile or panel; Explorer **Add to Holder** and Send to > **Imp Lab Holder** (one switch in Pulse > File Holder); `--hold <files>` (forwarded to the running app); an optional global shortcut that adds the files selected in Explorer; **Keep in Holder** on File Toolbox's result toast | **Working** (live: **Partial**) | `HolderServiceTests` (the command line, the Explorer entry added and removed cleanly, the File Toolbox entry left alone, the Send to shortcut in a given folder, "keep" naming the set, the empty Explorer selection). The real Explorer menu, Send to and shortcut: not yet. **Keep in Holder** on Longshot results is being finished. |
 
 ## Desktop interaction
 

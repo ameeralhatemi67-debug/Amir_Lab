@@ -634,3 +634,58 @@ The second half of idea 2: blur for videos. As agreed, **keys are the data and a
   - with Google's **Quick Share for Windows** installed, starts it with the files the same way its own Explorer menu entry does (`nearby_share.exe --files-from=context-menu <files>`, found in its menu handler). This is not a documented interface, so a Quick Share update could change it; if starting it fails, the next option is used;
   - otherwise opens **Windows' share sheet** (Nearby sharing, Phone Link, apps that accept files), using the documented `IDataTransferManagerInterop` desktop pattern.
   Amir Lap itself sends nothing: the user picks the device or app, which does the sending. The network guard tests still pass.
+
+## How Imp Lab 0.10.0 was built (3 Dec 2026)
+
+- **The owner's request (3 Dec):** a new name, a file resizer that works for every type, one resolution control in Longshot, a file Holder, and a few everyday features, in one release.
+- **Method:** Claude directed. Fable 5.2 was a read-only advisor: it reviewed designs and plans and wrote no code. A team of Sonnet agents did the building, each in its own git worktree, and each branch was merged into `imp-lab/team` by the director after its tests passed.
+- **Wave 0 first.** Before the parallel work, one pass made the seams the others would need: the visible rename, the `Brand` constant, the Holder tile's place in Pulse, and the split of the resizer into `OfficeReducer`, `PdfReducer` and `ImageReducer` behind `FileReduction`, which returns `ReductionResult(Produced, Reason)`. Agents then worked on different files and met only at those seams.
+- **File ownership.** Each agent was told which files it owned. Docs were written by one agent that did not touch `src/` or `tests/`, and code agents did not edit the docs. The Majlis plan files were left alone.
+- **Honest states.** No new window has been used live by the owner. The docs say "checked off-screen" or "not yet used live" wherever that is the whole truth.
+- **Version:** 0.10.0 is the first release called Imp Lab. 0.9.2 and 0.9.3 had been proposed as Imp Majlis checkpoints; those checkpoints will take later numbers.
+
+## The name Imp Lab, step 1 (3 Dec 2026)
+
+- **Decision:** everything a person sees says Imp Lab (English) or إمب لاب (Arabic): the window, tray, welcome, installer window, the Start Menu shortcut `Imp Lab.lnk`, the Installed apps name and publisher, and what the agents are told in chat rules and the MCP server.
+- **Left as it was, on purpose:** `AmirLap.exe`, the data folder, the Run value, the mutex and pipe, `AMIRLAP_*` variables, registry key names and the code's namespaces. Changing them moves user data and breaks entries that point at them (Explorer menu, Send to, start with Windows). That is step 2, with its own test. The installer launcher is the one file name that changed: `tools/Install Imp Lab.cmd`.
+- **Cleanup:** the installer removes the old `Amir Lap.lnk` so there is one shortcut.
+
+## File Holder: design choices (3 Dec 2026)
+
+- **References, not copies.** A set is a list of paths and notes. Nothing is copied, moved or deleted unless the user drags a file out, copies it, or sends it. Taking a file out of a set never touches the file. This is also why the drag out is **copy only**: a Move from the panel could take a file from its folder by accident.
+- **Finding a file again: path first, then file ID.** The path is checked first, so a file saved through a temporary file and renamed back is still found. If the path is gone, the NTFS file ID on the same volume follows moves, renames and moved folders. Other volumes and network drives are found only by path and **Find it**.
+- **Find it** searches the old folder tree, Documents, Downloads and Desktop by name and size, and then offers a picker.
+- **No folder watcher.** A file's state is read when it is looked at (for example when the panel shows it), not followed continuously. A watcher on every folder would cost memory and handles for little gain.
+- **`holder.json` is separate from settings.** It has its own version and is written atomically. A damaged file is kept as `.bad` and the Holder starts empty rather than failing. Settings export and import leave the Holder out, because a set is full of paths that mean nothing on another PC.
+- **Ways in** are all opt-in or on a click: dropping, Explorer's **Add to Holder** and Send to > **Imp Lab Holder** (one switch), the `--hold` argument, an optional global shortcut, **Keep in Holder** on File Toolbox's result.
+- **Expiry and tags** are the user's own: a date with a chip (amber within 30 days, red past) and a daily Pulse toast, once per file per day, with one summary when more than three are due.
+- **Replaces** the earlier "File Shelf" idea. A private set and "Pick from Holder" in Open windows stay ideas.
+
+## Longshot resolution (3 Dec 2026)
+
+- **One control** replaces the separate width and height menus: Quality opens a Resolution flyout in the capture panel, the video panel and the screenshot result.
+- **Proportional by default.** Lowering the percent scales width and height the same, so nothing is squashed.
+- **The owner's mode is an option, not the default.** The owner's idea was that lowering the resolution should shrink height more than width, since a long page is the problem. **Shrink height more** does this: width = √(height scale) when lowering. Text then gets flatter, and the flyout says so ("Text gets flatter").
+- **Above 100% always proportional**, with the note "Bigger, no extra detail": enlarging adds pixels, not sharpness. Real detail needs capturing at a higher zoom or DPI, which stays an idea.
+- **Limit width** scales down only, never up. A tall result warns above 16 384 px, which is about what the encoders take, and the read-out shows pixels and an estimated size before saving.
+- **Lanczos3** is used for resizing pictures.
+- **Video** has Original, 1080p, 720p, 480p and a percent, with even sizes. Non-uniform scaling for video beyond the owner's mode is not built.
+
+## Resize to a size: the ladder (3 Dec 2026)
+
+- **Why:** the owner reported that Resize did not work, and not for every type. Before, Office files were only re-zipped and PDFs only handled colour JPEG.
+- **One ladder, stop at the first copy within the target; if none fits, give the smallest:**
+  1. a lossless repack;
+  2. pictures re-encoded as JPEG at quality 82, down to 42;
+  3. the long edge cut to 2400, then down to 1000.
+- **Office and EPUB:** only pictures under `*/media/` (OOXML), `Pictures/` (ODF) and the EPUB's images are touched. Names, extensions and order stay, so no reference inside the file breaks; `mimetype` stays first and stored. A PNG with transparency stays a PNG.
+- **PDF:** DCT RGB, grey and ICC-based pictures with 1 or 3 channels, and 8-bit Flate RGB and grey pictures (including PNG predictors), become JPEG when they look like photographs. The page count is checked after.
+- **What a PDF keeps untouched:** 1-bit pictures, indexed, CMYK, JPX, image masks, colour-key masks, pictures with Decode arrays, and pictures with soft masks. Each of those needs care to avoid changing how the page looks, and a wrong guess is worse than a bigger file. **Signed PDFs are refused with a reason**, because any change breaks the signature.
+- **Pictures:** PNG compression, then a palette (dithered, transparency kept), then scaling. BMP becomes PNG. Animated GIF and WebP keep their frames. TIFF goes deflate, JPEG-in-TIFF, then scale. HEIC is saved as JPG with a note, since HEIC writing is not available.
+- **Audio** is re-encoded to M4A or MP3 at the bitrate that should fit (32 to 320 kbps) with Windows' own transcoder. **Video** is not resized in File Toolbox; the window says why.
+- **No exception reaches the screen.** Every failure is turned into a plain reason shown beside the file.
+
+## Settings export and import (3 Dec 2026)
+
+- **In:** settings, recipes and brand styles. **Out:** history, chats, logs, the window's place and the Holder. They belong to one PC or hold private work, and a Holder set is full of paths that mean nothing elsewhere.
+- **Safe by steps:** a preview counts what would change by area, the user confirms, a backup `settings.backup-<stamp>.json` is written first and the last 5 are kept. Importing the same file twice changes nothing. A file from a newer version, or a damaged one, is refused with a message, and file names inside it that could leave the folder are ignored.
