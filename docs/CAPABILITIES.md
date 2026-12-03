@@ -1,6 +1,6 @@
 # Capability map
 
-Generated from `Toolbox.Core/Actions/CapabilityMap.cs` with `ftb caps --markdown`. Do not edit by hand.
+Generated from `Toolbox.Core/Actions/CapabilityMap.cs` with `ftb caps --markdown`. Do not edit by hand, except the hand-written section at the end (Resize to a size).
 Each entry is a defined operation; the *Meaning* column states exactly what the result contains.
 HEIC input is accepted only when Windows' HEIF and HEVC codecs are installed (checked at runtime by the desktop app).
 Text recognition (OCR) uses the recogniser built into Windows and needs the Arabic and/or English "Optical character recognition" language feature installed in Windows; accuracy is measured in OCR_EVALUATION.md.
@@ -50,3 +50,24 @@ Text recognition (OCR) uses the recogniser built into Windows and needs the Arab
 | **Run recipe**<br>`recipe.run` | PDF, JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, BMP, SVG | same as input | Runs a saved sequence of steps. Intermediate files are temporary and removed; only the final results are saved, then checked against the recipe's requirements. | — | Working |
 | **Run recipe**<br>`recipe.run-combined` | PDF, JPG, PNG, WebP, AVIF, HEIC, TIFF, GIF, BMP, SVG | same as input | Runs a saved sequence of steps. Intermediate files are temporary and removed; only the final results are saved, then checked against the recipe's requirements. | — | Working |
 
+## Resize to a size (File Toolbox, 0.10.0)
+
+Written by hand: this part is not generated from the capability map. It says what **Resize** (fit a file to a size you choose, from 500 KB to 25 MB or your own) does for each kind of file. The original is never changed; the result is a copy, and the window says whether the target was met and what was done, or why not. It stops at the first step that fits, and otherwise keeps the smallest result. Tested on generated files; see IMPLEMENTATION_STATUS.md.
+
+| Type | What Resize does | What it leaves alone or cannot do |
+|---|---|---|
+| **JPG** | Lowers the quality, then the size. | — |
+| **PNG** | Better compression, then a palette (dithered; transparency kept), then a smaller size. | A palette can show banding in photographs. |
+| **BMP** | Saved as PNG, and the note says so. | — |
+| **GIF, WebP (animated)** | Every frame is kept. | — |
+| **TIFF** | Deflate, then JPEG inside the TIFF, then a smaller size. | — |
+| **HEIC** | Saved as JPG, with a note. | Needs Windows' HEIF and HEVC codecs; without them it is refused with a reason. HEIC is not written. |
+| **DOCX, PPTX, XLSX** | Lossless repack, then the pictures under `*/media/` re-encoded (JPEG quality 82 down to 42), then the long edge cut (2400 down to 1000). Names, extensions and order are kept. | Text, tables and charts are not changed. A PNG with transparency stays a PNG. |
+| **ODT, ODP, ODS** | The same, for the pictures under `Pictures/`. `mimetype` stays first and stored. | — |
+| **EPUB** | The same, for its images. | — |
+| **PDF** | Photographs (JPEG RGB, grey and ICC with 1 or 3 channels; Flate 8-bit RGB and grey, with PNG predictors) become smaller JPEGs, in the same steps. The page count is checked. | Left as they are: 1-bit, indexed, CMYK, JPX, image masks, colour-key masks, pictures with Decode arrays and soft masks. A signed PDF is refused with a reason. Text and vector art are not changed. |
+| **Audio:** MP3, M4A, AAC, WAV, WMA, FLAC, OGG, OGA, Opus | Saved as M4A or MP3 at a bitrate that should fit (32 to 320 kbps), with Windows' own transcoder. | Depends on the codecs on this PC. |
+| **Video** | Not resized here; the window says why. | Longshot's own videos are resized from its Resolution flyout (Original, 1080p, 720p, 480p, percent). |
+| **Text and other files** | Text and unrecognised files get a copy whose content is unchanged (they cannot be made smaller by re-encoding). | — |
+
+Longshot's pictures have their own resolution control (25 to 200%, proportional by default); see DECISIONS.md.
