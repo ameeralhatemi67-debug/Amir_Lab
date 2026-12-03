@@ -668,7 +668,7 @@ internal sealed class LongshotCapture
         try
         {
             double scale = ScreenGeometry.MonitorAt(ScreenGeometry.CursorPosition()).Scale;
-            var (width, height) = CaptureQuality.Plan(f.Width, f.Height, settings.ImageWidthPercent, settings.ImageHeightPercent, CaptureQuality.ImageLimitWidth);
+            var (width, height) = CaptureQuality.Plan(f.Width, f.Height, settings.ImageWidthPercent, settings.ImageHeightPercent, settings.ImageLimitWidth);
             double previewScale = Math.Min(1, Math.Min(700 * scale / width, 16000.0 / height));
             var (original, image, preview) = await LongshotOutput.OnStaThread(() =>
             {

@@ -228,7 +228,7 @@ public partial class HomeWindowTests
             panel.Actions = new HolderActions
             {
                 Share = p => shared.AddRange(p),
-                OnePdf = p => { onePdf.AddRange(p); return "joined"; },
+                OnePdf = p => { onePdf.AddRange(p); return new OnePdfOutcome("joined"); },
                 FitSize = p => fit.AddRange(p),
                 Print = printed.Add,
                 PickFolder = () => folder,
@@ -360,6 +360,10 @@ public partial class HomeWindowTests
             var hit = (PdfHit)((ListBoxItem)panel.Hits.Items[0]).Tag;
             Assert.Equal(2, hit.Page);
             Assert.Equal(contract, hit.Path);
+            (string Path, int Page)? opened = null;
+            panel.Actions.OpenAtPage = (path, page) => opened = (path, page);
+            panel.OpenHit(hit);
+            Assert.Equal((contract, 2), opened); // the viewer is told the page
             Assert.Contains(Descendants<TextBlock>((ListBoxItem)panel.Hits.Items[0]), t => t.Text.StartsWith("p. 2: ") && t.Text.Contains("Termination notice"));
             panel.Search.Text = "introduction";
             var first = panel.SearchInsideNow();
@@ -377,6 +381,23 @@ public partial class HomeWindowTests
             panel.SetMode(false);
             Assert.False(panel.InsidePdfs);
             Assert.Equal(Visibility.Visible, panel.List.Visibility);
+
+            // One PDF for real: PDFs and pictures join beside the first file, then it can be shown or kept.
+            panel.Search.Text = "";
+            panel.Actions.OnePdf = HolderActions.OnePdfDefault;
+            HolderPick(panel, "Contract.pdf");
+            panel.MakeOnePdf();
+            var joined = System.IO.Path.Combine(dir, "Contract Joined.pdf");
+            Assert.True(System.IO.File.Exists(joined), panel.NoteText);
+            Assert.Equal(joined, panel.JoinedPath);
+            Assert.True(panel.StripOpen);
+            Assert.DoesNotContain(store.Current!.Items, i => i.Path == joined);
+            panel.KeepJoined();
+            Assert.False(panel.StripOpen);
+            Assert.Contains(store.Current!.Items, i => i.Path == joined);
+            HolderPick(panel, "Contract.pdf");
+            panel.MakeOnePdf();
+            Assert.True(System.IO.File.Exists(System.IO.Path.Combine(dir, "Contract Joined (2).pdf"))); // never over the first
             panel.Close();
         }
         finally

@@ -27,6 +27,8 @@ public sealed class SettingsTransferTests : IDisposable
         s.EditTool("longshot").Enabled = false;
         s.EditTool("fileToolbox").Shortcuts["x"] = "Ctrl+Alt+Y";
         s.Longshot.Format = "jpg";
+        s.Longshot.ImageLimitWidth = 1600;
+        s.Longshot.VideoLimitWidth = 1280;
         s.HomeWindow = new HomeWindowSettings { Left = 10, Top = 20, Width = 900, Height = 700, Page = "general" };
         return s;
     }
@@ -51,6 +53,8 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.False(package.Settings.Tool("longshot").Enabled);
         Assert.Equal("Ctrl+Alt+Y", package.Settings.Tool("fileToolbox").Shortcuts["x"]);
         Assert.Equal("jpg", package.Settings.Longshot.Format);
+        Assert.Equal(1600, package.Settings.Longshot.ImageLimitWidth);
+        Assert.Equal(1280, package.Settings.Longshot.VideoLimitWidth);
         Assert.Equal(2, package.Recipes.Count);
         Assert.Single(package.BrandStyles);
     }
@@ -123,8 +127,8 @@ public sealed class SettingsTransferTests : IDisposable
         Assert.Equal(1, preview.RecipesReplaced);
         Assert.Equal(1, preview.BrandStylesNew);
         Assert.Equal(1, preview.BrandStylesReplaced);
-        // theme, accent, language, jpeg quality, sheet shortcut, longshot off, one shortcut, longshot format
-        Assert.Equal(8, preview.SettingsChanged);
+        // theme, accent, language, jpeg quality, sheet shortcut, longshot off, one shortcut, longshot format, two width limits
+        Assert.Equal(10, preview.SettingsChanged);
         Assert.False(preview.IsEmpty);
     }
 

@@ -16,9 +16,6 @@ public partial class HomeWindowTests
         Brush Desktop() => theme == "dark"
             ? new LinearGradientBrush(Color.FromRgb(0x10, 0x16, 0x2C), Color.FromRgb(0x24, 0x10, 0x22), 30)
             : new LinearGradientBrush(Color.FromRgb(0xD6, 0xE0, 0xF6), Color.FromRgb(0xF4, 0xE4, 0xEC), 30);
-        var previousLimit = (CaptureQuality.ImageLimitWidth, CaptureQuality.VideoLimitWidth);
-        CaptureQuality.ImageLimitWidth = 0;
-        CaptureQuality.VideoLimitWidth = 0;
         try
         {
             // A long picture: 1,440 wide, 18,200 tall.
@@ -77,10 +74,12 @@ public partial class HomeWindowTests
             var old = new LongshotSettings { ImageWidthPercent = 125, ImageHeightPercent = 50 };
             _ = new ResolutionPanel(old, edit => edit(old), video: false, new ResolutionSource(1000, 1000));
             Assert.Equal(0, old.ImageHeightPercent);
+
+            // The width limit lives in the settings (so it is kept between runs) and the panel writes it back.
+            var limited = new LongshotSettings { ImageLimitWidth = 720 };
+            var limitPanel = new ResolutionPanel(limited, edit => edit(limited), video: false, new ResolutionSource(1440, 1000));
+            Assert.StartsWith("720 × 500", limitPanel.ReadoutText);
         }
-        finally
-        {
-            (CaptureQuality.ImageLimitWidth, CaptureQuality.VideoLimitWidth) = previousLimit;
-        }
+        finally { }
     }
 }

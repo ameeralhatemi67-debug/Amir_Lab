@@ -34,6 +34,7 @@ internal sealed class LongshotResultWindow : GlassWindow
             ImageJpegQuality = settings?.ImageJpegQuality ?? 92,
             ImageWidthPercent = settings?.ImageWidthPercent ?? 100,
             ImageHeightPercent = settings?.ImageHeightPercent ?? 0,
+            ImageLimitWidth = settings?.ImageLimitWidth ?? 0,
         };
         Title = $"Longshot · {image.PixelWidth} × {image.PixelHeight}";
         Resizable = true;
@@ -97,6 +98,7 @@ internal sealed class LongshotResultWindow : GlassWindow
         Add(SettingsPage.Button(Lang.T("Save as…", "حفظ باسم…"), () => _ = SaveAs()));
         Add(SettingsPage.Button(Lang.T("Open", "فتح"), () => Process.Start(new ProcessStartInfo(path) { UseShellExecute = true })));
         Add(SettingsPage.Button(Lang.T("Show in folder", "إظهار في المجلد"), () => Process.Start(new ProcessStartInfo("explorer.exe", $"/select,\"{path}\"") { UseShellExecute = true })));
+        Add(SettingsPage.Button(Lang.T("Keep in Holder", "حفظ في الحافظة"), () => KeepInHolder()));
         Grid.SetRow(bar, 2);
         root.Children.Add(bar);
 
@@ -114,7 +116,7 @@ internal sealed class LongshotResultWindow : GlassWindow
     }
 
     private (int Width, int Height) ChosenSize() =>
-        CaptureQuality.Plan(_original.PixelWidth, _original.PixelHeight, _quality.ImageWidthPercent, _quality.ImageHeightPercent, CaptureQuality.ImageLimitWidth);
+        CaptureQuality.Plan(_original.PixelWidth, _original.PixelHeight, _quality.ImageWidthPercent, _quality.ImageHeightPercent, _quality.ImageLimitWidth);
 
     private static string TallNote(int height) => height > CaptureQuality.TallImageLimit
         ? "  " + Lang.T("It is taller than 16 384 px: some viewers can't open it, so split it into parts.", "ارتفاعها أكثر من 16 384 بكسل: قد لا تفتحها بعض البرامج، لذا قسّمها إلى أجزاء.")
@@ -169,6 +171,13 @@ internal sealed class LongshotResultWindow : GlassWindow
             Say(Lang.T($"Couldn't save there: {ex.Message}", $"تعذّر الحفظ هناك: {ex.Message}"));
         }
         finally { _exporting = false; }
+    }
+
+    /// <summary>Puts the saved screenshot into the File Holder.</summary>
+    internal void KeepInHolder()
+    {
+        if (!File.Exists(_path)) { Say(Lang.T("The file is no longer there.", "الملف لم يعد موجودًا.")); return; }
+        Holder.HolderService.Keep([_path]);
     }
 
     private void Say(string text) => _sub.Text = text;

@@ -139,6 +139,28 @@ public class ToolRegistryTests : IDisposable
     });
 
     [Fact]
+    public void The_shortcut_sheets_own_shortcut_is_seen_by_tools_and_the_sheet_sees_theirs() => Sta(() =>
+    {
+        var store = new SettingsStore(_path);
+        var cmd = new ToolCommand("go", "Go", ChordA, () => { });
+        var tool = new FakeTool("fake", cmd);
+        using var registry = new ToolRegistry(store, [tool]);
+        var next = store.Current.Clone();
+        next.ShortcutSheetShortcut = ChordB;
+        store.Save(next);
+
+        // A tool's box: the sheet's chord is taken, the tool's own is not reported against itself.
+        Assert.Equal("the shortcut sheet", registry.UsedByAnotherCommand(KeyChord.Parse(ChordB), tool, cmd));
+        Assert.Null(registry.UsedByAnotherCommand(KeyChord.Parse(ChordA), tool, cmd));
+        Assert.Null(registry.UsedByAnotherCommand(KeyChord.Parse("Ctrl+Alt+Shift+F21"), tool, cmd));
+
+        // The sheet's box: a tool's chord is taken, its own chord is free for itself.
+        var target = ShortcutSheetHotkey.Target(registry, store, live: null);
+        Assert.Equal("Fake fake: Go", target.UsedBy(KeyChord.Parse(ChordA)));
+        Assert.Null(target.UsedBy(KeyChord.Parse(ChordB)));
+    });
+
+    [Fact]
     public void Shortcuts_can_be_changed_switched_off_and_reset() => Sta(() =>
     {
         var store = new SettingsStore(_path);

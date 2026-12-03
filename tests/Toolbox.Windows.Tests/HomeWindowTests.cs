@@ -104,6 +104,7 @@ public partial class HomeWindowTests
                 RenderColour(snapshots, theme, lang);
                 RenderQuickResize(snapshots, theme, lang);
                 RenderHolder(snapshots, theme, lang);
+                CheckQualityOfLife(snapshots, theme, lang, registry);
                 RenderViewer(snapshots, theme, lang, dispatcher);
                 if (lang == "en") RenderBlur(snapshots, theme);
             }

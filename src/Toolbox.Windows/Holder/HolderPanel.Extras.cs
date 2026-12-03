@@ -175,7 +175,40 @@ internal sealed partial class HolderPanel
     {
         var files = PickedFiles(out var payload);
         if (files.Count == 0) { Say(payload.Missing > 0 ? payload.MissingNote() : Lang.T("Pick some files first.", "اختر ملفات أولًا.")); return; }
-        Say(Actions.OnePdf(files) ?? (payload.Missing > 0 ? payload.MissingNote() : ""));
+        var outcome = Actions.OnePdf(files);
+        Say(outcome.Line + (payload.Missing > 0 ? " " + payload.MissingNote() : ""));
+        if (outcome.Path is { } made) OfferJoined(made);
+    }
+
+    /// <summary>After "One PDF": the new file can be shown in its folder or kept in the Holder.</summary>
+    private void OfferJoined(string path)
+    {
+        Button Small(string text, Action click)
+        {
+            var b = SettingsPage.Button(text, click, ghost: true);
+            b.Height = 30;
+            b.Padding = new Thickness(12, 0, 12, 0);
+            b.FontSize = 12.5;
+            b.Margin = new Thickness(6, 0, 0, 0);
+            return b;
+        }
+        var keep = Small(Lang.T("Keep in Holder", "حفظ في الحافظة"), KeepJoined);
+        var show = Small(Lang.T("Show in folder", "إظهار في المجلد"), () => ShellActions.Reveal([path]));
+        var close = Small(Lang.T("Done", "تم"), OnStripEscape);
+        var buttons = new StackPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 8, 0, 0), Children = { close, keep, show } };
+        var text = new TextBlock { Text = IOPath.GetFileName(path), TextWrapping = TextWrapping.Wrap, FontSize = 12.5, ToolTip = path };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
+        OpenStrip(new StackPanel { Children = { text, buttons } });
+        JoinedPath = path;
+    }
+
+    /// <summary>The file "One PDF" made last (for the strip's buttons and tests).</summary>
+    internal string? JoinedPath { get; private set; }
+
+    /// <summary>Keeps the joined PDF in the Holder (the strip's Keep button).</summary>
+    internal void KeepJoined()
+    {
+        if (JoinedPath is { } path) { AddFiles([path]); CloseStrip(); }
     }
 
     internal void FitSize()
@@ -346,10 +379,10 @@ internal sealed partial class HolderPanel
         _empty.Visibility = Visibility.Collapsed;
     }
 
-    /// <summary>Opens the PDF (the viewer cannot be told a page, so it opens at the start).</summary>
+    /// <summary>Opens the PDF in the viewer at the page where the words were found.</summary>
     internal void OpenHit(PdfHit hit)
     {
         if (!File.Exists(hit.Path)) { Say(Lang.T("That file is not there any more.", "هذا الملف لم يعد موجودًا.")); return; }
-        ShellActions.Open(hit.Path);
+        Actions.OpenAtPage(hit.Path, hit.Page);
     }
 }

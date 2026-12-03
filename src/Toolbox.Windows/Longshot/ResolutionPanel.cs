@@ -32,6 +32,7 @@ internal sealed class ResolutionPanel : Border
     private string _format;
     private int _jpeg;
     private int _bitrate;
+    private int _limit;
     private int _version;
     private bool _syncing;
 
@@ -45,6 +46,7 @@ internal sealed class ResolutionPanel : Border
         _format = settings.Format == "jpg" ? "jpg" : "png";
         _jpeg = settings.ImageJpegQuality;
         _bitrate = settings.VideoBitratePercent;
+        _limit = video ? settings.VideoLimitWidth : settings.ImageLimitWidth;
         if (_shape is not (0 or CaptureQuality.ShrinkHeightMore))
         {
             // An old two-scale choice: this control has one scale and two shapes.
@@ -114,7 +116,8 @@ internal sealed class ResolutionPanel : Border
         limit.TextChanged += (_, _) =>
         {
             int value = int.TryParse(limit.Text.Trim(), NumberStyles.None, CultureInfo.InvariantCulture, out int v) ? Math.Clamp(v, 64, 30_000) : 0;
-            if (_video) CaptureQuality.VideoLimitWidth = value; else CaptureQuality.ImageLimitWidth = value;
+            _limit = value;
+            Save(x => { if (_video) x.VideoLimitWidth = value; else x.ImageLimitWidth = value; });
             Refresh();
         };
         DockPanel.SetDock(limit, Dock.Right);
@@ -176,7 +179,7 @@ internal sealed class ResolutionPanel : Border
         Refresh();
     }
 
-    private int CurrentLimit() => _video ? CaptureQuality.VideoLimitWidth : CaptureQuality.ImageLimitWidth;
+    private int CurrentLimit() => _limit;
 
     private void Save(Action<LongshotSettings> edit) => _save(edit);
 

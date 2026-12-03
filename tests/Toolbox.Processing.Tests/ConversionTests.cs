@@ -63,6 +63,19 @@ public sealed class ImageConversionTests : IDisposable
     }
 
     [Fact]
+    public async Task A_bmp_converts_to_png_through_the_normal_path()
+    {
+        using (var photo = Image.NewFromFile(_ws.Png("gradient.png", 120, 80)))
+            Toolbox.Processing.Imaging.BmpWriter.Write(photo, _ws.PathOf("gradient.bmp"));
+        var job = await _ws.Run(Ids.ImageToPng, _ws.PathOf("gradient.bmp"));
+        var item = Assert.Single(job.Items);
+        Assert.True(item.State == JobItemState.Completed, item.Error);
+        var output = Assert.Single(item.Outputs);
+        Assert.EndsWith(".png", output.Path);
+        Assert.Equal((120, 80), (output.Width!.Value, output.Height!.Value));
+    }
+
+    [Fact]
     public async Task Large_image_converts_without_issue()
     {
         var src = _ws.Png("large.png", 8000, 6000);

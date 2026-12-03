@@ -51,6 +51,7 @@ public static class ImageLoader
     {
         VipsRuntime.EnsureInitialized();
         if (file.Kind == FileKind.Heic) return LoadHeic(file);
+        if (file.Kind == FileKind.Bmp) return LoadBmp(file);
 
         Source? source = null;
         Image? image = null;
@@ -81,6 +82,17 @@ public static class ImageLoader
             source?.Dispose();
             throw new ProcessingException($"The image could not be read ({FirstLine(ex.Message)}). It may be damaged or use an unsupported variant.", ex);
         }
+    }
+
+    /// <summary>The bundled libvips cannot read BMP, so SkiaSharp decodes it (opaque RGB, like the other loaders' output).</summary>
+    private static LoadedImage LoadBmp(ProbedFile file)
+    {
+        using var decoded = SkiaSharp.SKBitmap.Decode(file.Path)
+            ?? throw new ProcessingException("The BMP picture could not be read. It may be damaged or use an unsupported variant.");
+        using var rgba = decoded.Copy(SkiaSharp.SKColorType.Rgba8888);
+        using var raw = Image.NewFromMemoryCopy<byte>(rgba.GetPixelSpan().ToArray(), rgba.Width, rgba.Height, 4, Enums.BandFormat.Uchar);
+        var image = raw.ExtractBand(0, n: 3).Copy(interpretation: Enums.Interpretation.Srgb);
+        return new LoadedImage(image, null, []);
     }
 
     private static LoadedImage LoadHeic(ProbedFile file)

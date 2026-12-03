@@ -65,7 +65,7 @@ internal static class VideoFiles
         return new VideoFileInfo(width, height, video.FrameRate.Numerator, video.FrameRate.Denominator, clip.EmbeddedAudioTracks.Count > 0, clip.OriginalDuration);
     }
 
-    public static Task ResizeAsync(string path, VideoFileInfo source, int width, int height, int quality, string output, IProgress<double>? progress = null, uint? targetBitrate = null)
+    public static Task ResizeAsync(string path, VideoFileInfo source, int width, int height, int quality, string output, IProgress<double>? progress = null, uint? targetBitrate = null, CancellationToken cancel = default)
     {
         var profile = MediaEncodingProfile.CreateMp4(VideoEncodingQuality.HD1080p);
         if (!source.HasAudio) profile.Audio = null;
@@ -78,7 +78,7 @@ internal static class VideoFiles
         }
         profile.Video.Bitrate = targetBitrate ?? CaptureQuality.VideoBitrate(width, height,
             (double)profile.Video.FrameRate.Numerator / Math.Max(1, profile.Video.FrameRate.Denominator), quality);
-        return TranscodeAsync(path, output, profile, new MediaTranscoder { HardwareAccelerationEnabled = true, AlwaysReencode = true }, progress);
+        return TranscodeAsync(path, output, profile, new MediaTranscoder { HardwareAccelerationEnabled = true, AlwaysReencode = true }, progress, cancel);
     }
 
     /// <summary>The frame nearest <paramref name="at"/>, as a picture (0 width/height: its own size).</summary>
@@ -133,8 +133,9 @@ internal static class VideoFiles
         await TranscodeAsync(path, output, profile, transcoder, progress);
     }
 
-    private static async Task TranscodeAsync(string path, string output, MediaEncodingProfile profile, MediaTranscoder transcoder, IProgress<double>? progress)
+    private static async Task TranscodeAsync(string path, string output, MediaEncodingProfile profile, MediaTranscoder transcoder, IProgress<double>? progress, CancellationToken cancel = default)
     {
+        cancel.ThrowIfCancellationRequested();
         // Plain streams, as the recorder uses: the StorageFile overload failed with E_POINTER here.
         using var input = new FileStream(path, System.IO.FileMode.Open, System.IO.FileAccess.Read, System.IO.FileShare.Read);
         string temp = output + "." + Guid.NewGuid().ToString("N") + ".tmp";
@@ -148,6 +149,8 @@ internal static class VideoFiles
                 if (!prepared.CanTranscode) throw new InvalidOperationException($"Windows couldn't encode the video copy ({prepared.FailureReason}).");
                 var run = prepared.TranscodeAsync();
                 run.Progress = (_, p) => progress?.Report(p / 100.0);
+                // Cancelling stops the transcoder mid-file; the half-written temp file is deleted below.
+                using var stop = cancel.Register(() => run.Cancel());
                 await run;
             }
             File.Move(temp, output, overwrite: false);

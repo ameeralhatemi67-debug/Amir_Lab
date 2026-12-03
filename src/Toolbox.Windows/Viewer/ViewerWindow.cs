@@ -53,6 +53,7 @@ internal sealed partial class ViewerWindow : GlassWindow
     private readonly Border _header = new();
     private readonly TextBlock _busy = new() { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontSize = 14 };
     private ViewerStart _start;
+    private int _startPage;
     private int _index;
     private string _kindLabel = "";
     private ImageView? _image;
@@ -84,11 +85,12 @@ internal sealed partial class ViewerWindow : GlassWindow
     }
 
     /// <summary>Opens the viewer on files (the wheel's centre, Edit PDF, Sign, Pages).</summary>
-    public static void Open(IReadOnlyList<string> paths, ViewerStart start, ActionDispatcher dispatcher, Native.POINT? anchor)
+    /// <param name="page">A PDF opens at this page (1-based) instead of where it was left; 0 keeps the remembered place.</param>
+    public static void Open(IReadOnlyList<string> paths, ViewerStart start, ActionDispatcher dispatcher, Native.POINT? anchor, int page = 0)
     {
         var existing = paths.Where(File.Exists).ToList();
         if (existing.Count == 0) return;
-        var window = new ViewerWindow(existing, 0, start, dispatcher, anchor);
+        var window = new ViewerWindow(existing, 0, start, dispatcher, anchor) { _startPage = page };
         window.Show();
         Toolbox.Windows.Shell.Foreground.Activate(window);
     }

@@ -16,12 +16,6 @@ internal static partial class CaptureQuality
     /// <summary>Some viewers and upload portals refuse images taller than this.</summary>
     internal const int TallImageLimit = 16_384;
 
-    /// <summary>The optional "Limit width" for images (0 = none). Kept for the session: settings have no field for it.</summary>
-    internal static int ImageLimitWidth { get; set; }
-
-    /// <summary>The optional "Limit width" for videos (0 = none).</summary>
-    internal static int VideoLimitWidth { get; set; }
-
     /// <summary>The scale steps for pictures.</summary>
     internal static readonly int[] ImageSteps = [25, 50, 75, 100, 125, 150, 200];
 

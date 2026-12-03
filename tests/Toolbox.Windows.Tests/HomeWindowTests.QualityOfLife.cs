@@ -17,68 +17,19 @@ namespace Toolbox.Windows.Tests;
 /// </summary>
 public partial class HomeWindowTests
 {
-    [Fact]
-    public void Shortcut_sheet_settings_import_and_recent_menu_work_in_every_look()
-    {
-        Exception? error = null;
-        var thread = new Thread(() =>
-        {
-            try { BuildQualityOfLife(); }
-            catch (Exception e) { error = e; }
-        });
-        thread.SetApartmentState(ApartmentState.STA);
-        thread.Start();
-        thread.Join();
-        if (error is not null) System.Runtime.ExceptionServices.ExceptionDispatchInfo.Capture(error).Throw();
-    }
-
     /// <summary>
-    /// WPF allows one Application per process, and Every_page_and_window_builds_in_light_and_dark makes
-    /// (and shuts down) one. Both tests run one after the other, so this lets the second one create its own.
+    /// Called from BuildAndRender (the one place that owns the app's styles: a process can only have one
+    /// Application). Runs in a data folder of its own, so the settings it saves and imports never touch
+    /// the settings the rest of that run uses.
     /// </summary>
-    private static void AllowNewApplication() =>
-        typeof(Application).GetField("_appCreatedInThisAppDomain", System.Reflection.BindingFlags.NonPublic | System.Reflection.BindingFlags.Static)?.SetValue(null, false);
-
-    private static void BuildQualityOfLife()
+    internal static void CheckQualityOfLife(string? snapshots, string theme, string lang, ToolRegistry registry)
     {
-        SynchronizationContext.SetSynchronizationContext(new System.Windows.Threading.DispatcherSynchronizationContext(System.Windows.Threading.Dispatcher.CurrentDispatcher));
-        var data = System.IO.Path.Combine(System.IO.Path.GetTempPath(), $"amirlap-qol-{Guid.NewGuid():N}");
-        var previous = Environment.GetEnvironmentVariable(AppPaths.DataEnvironmentVariable);
-        var previousClaude = Environment.GetEnvironmentVariable("CLAUDE_CONFIG_DIR");
-        var previousCodex = Environment.GetEnvironmentVariable("CODEX_HOME");
-        Environment.SetEnvironmentVariable(AppPaths.DataEnvironmentVariable, data);
-        Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR", System.IO.Path.Combine(data, "claude"));
-        Environment.SetEnvironmentVariable("CODEX_HOME", System.IO.Path.Combine(data, "codex"));
-        var snapshots = Environment.GetEnvironmentVariable("AMIRLAP_SNAPSHOT_DIR");
-        App? app = null;
-        try
-        {
-            Environment.SetEnvironmentVariable(App.StylesOnlyVariable, "1");
-            AllowNewApplication();
-            app = new App();
-            app.InitializeComponent();
-            var host = new ToolboxHost(new Diagnostics.DiagnosticsChannel(false));
-            var dispatcher = new ActionDispatcher(host, new Jobs.ToastManager(host, _ => { }));
-            using var registry = new ToolRegistry(host.Settings, [new FileToolboxTool(host, dispatcher, new Diagnostics.DiagnosticsChannel(false)), new LongshotTool(host), new PulseTool(host), new ImpStudioTool(host)]); // never applied
-
-            foreach (var (theme, lang) in new[] { ("light", "en"), ("dark", "en"), ("light", "ar"), ("dark", "ar") })
-            {
-                Lang.Set(lang);
-                ThemeResources.Apply(app, theme);
-                RenderQualityOfLife(snapshots, theme, lang, registry);
-            }
-        }
-        finally
-        {
-            Lang.Set("en");
-            Environment.SetEnvironmentVariable(AppPaths.DataEnvironmentVariable, previous);
-            Environment.SetEnvironmentVariable("CLAUDE_CONFIG_DIR", previousClaude);
-            Environment.SetEnvironmentVariable("CODEX_HOME", previousCodex);
-            Environment.SetEnvironmentVariable(App.StylesOnlyVariable, null);
-            app?.Shutdown();
-            AllowNewApplication();
-            try { System.IO.Directory.Delete(data, recursive: true); } catch (System.IO.IOException) { }
-        }
+        var outer = Environment.GetEnvironmentVariable(AppPaths.DataEnvironmentVariable);
+        var inner = System.IO.Path.Combine(AppPaths.DataDir, $"qol-{theme}-{lang}");
+        System.IO.Directory.CreateDirectory(inner);
+        Environment.SetEnvironmentVariable(AppPaths.DataEnvironmentVariable, inner);
+        try { RenderQualityOfLife(snapshots, theme, lang, registry); }
+        finally { Environment.SetEnvironmentVariable(AppPaths.DataEnvironmentVariable, outer); }
     }
 
     private static void RenderQualityOfLife(string? snapshots, string theme, string lang, ToolRegistry registry)
@@ -186,7 +137,17 @@ public partial class HomeWindowTests
         Assert.Equal([recent[0].Path], opened);
         Assert.Equal([recent[1].Path], revealed);
         Assert.Equal(TrayItem.Separator, children[^2]);
-        children[^1].Action!();
+        // Clearing asks first: the list is the History. No keeps it; yes clears.
+        string? asked = null;
+        var asking = RecentMenu.Build(recent, opened.Add, revealed.Add, () => cleared = true, now, confirm: q => { asked = q; return false; });
+        cleared = false;
+        asking.Children![^1].Action!();
+        Assert.Equal(Lang.T("This also clears History. Clear?", "هذا يمسح السجل أيضًا. مسح؟"), asked);
+        Assert.False(cleared);
+        RecentMenu.Build(recent, opened.Add, revealed.Add, () => cleared = true, now, confirm: _ => true).Children![^1].Action!();
+        Assert.True(cleared);
+        cleared = false;
+        children[^1].Action!(); // no way to ask given: clears straight away
         Assert.True(cleared);
 
         // Into a real WinForms menu: one entry per file, tool tips, a click opens.
