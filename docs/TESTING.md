@@ -94,6 +94,9 @@ dotnet test tests/Toolbox.Windows.Tests --filter HomeWindowTests
   - `SettingsTransferTests` (Core): settings, recipes and brand styles round-trip; history, chats, logs and the window's place are never exported; a newer file is refused; the preview counts what changes by area; importing the same file changes nothing; applying backs up first; only the last few backups are kept; file names that could escape the folder are ignored; a readable file is written.
   - `HomeWindowTests.QualityOfLife` (Windows, off-screen): the shortcut sheet, the settings import, the tray's Recent menu and the window's remembered place, in every look.
 
+  - Also from the follow-up pass: `ReductionNotesTests` (resizer notes and reasons in Arabic) and `PdfJoinTests` (One PDF).
+  - `CAPABILITIES.md` ends with a hand-written resize table. `ftb caps --markdown` would drop it, so regenerate with care and keep that section.
+
 ### Known flaky tests
 
 Both are known to fail now and then. Run the failing one again by itself before looking for a cause.
