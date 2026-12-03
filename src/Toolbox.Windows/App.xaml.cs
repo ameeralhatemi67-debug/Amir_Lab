@@ -160,6 +160,13 @@ public partial class App : Application
             Quit();
             return;
         }
+        // "--hold files": keep them in the File Holder (Explorer's "Add to Holder", "Send to"). A second
+        // process got here through the instance channel, so this is also how it forwards to the first.
+        if (Holder.HolderArguments.TryParse(args, out var held, out var heldSet))
+        {
+            Holder.HolderService.KeepSoon(held, heldSet);
+            return;
+        }
         var paths = args.Where(a => !a.StartsWith("--", StringComparison.Ordinal) && (File.Exists(a) || Directory.Exists(a))).ToList();
         if (paths.Count > 0)
         {

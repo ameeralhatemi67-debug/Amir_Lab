@@ -34,7 +34,7 @@ internal sealed class JobToast : GlassWindow
     private readonly TextBlock _status = new() { Style = Res("Text.Caption"), Margin = new Thickness(0, 2, 0, 0) };
     private readonly ProgressBar _progress = new() { Minimum = 0, Maximum = 1, Margin = new Thickness(0, 10, 0, 0) };
     private readonly TextBlock _notes = new() { Style = Res("Text.Caption"), Margin = new Thickness(0, 8, 0, 0), Visibility = Visibility.Collapsed, MaxHeight = 48, TextTrimming = TextTrimming.CharacterEllipsis };
-    private readonly StackPanel _actions = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
+    private readonly WrapPanel _actions = new() { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 10, 0, 0) };
     private readonly Border _chip = new();
     private readonly Path _icon = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
     private bool _finishedRendered;
@@ -179,9 +179,18 @@ internal sealed class JobToast : GlassWindow
             reveal.Click += (_, _) => ShellActions.Reveal(outputs.Select(o => o.Path).ToList());
             var remove = new Button { Content = "Remove", Margin = new Thickness(6, 0, 0, 0), ToolTip = "Move the files this job created to the Recycle Bin (only if they are unchanged)" };
             remove.Click += (_, _) => RemoveOutputs(outputs, remove);
+            var keep = new Button { Content = Lang.T("Keep in Holder", "حفظ في الحافظة"), Margin = new Thickness(6, 0, 0, 0), ToolTip = Lang.T("Keep these files in the File Holder. They stay where they are.", "احفظ هذه الملفات في حافظة الملفات. تبقى في مكانها.") };
+            keep.Click += (_, _) =>
+            {
+                var result = Holder.HolderService.Keep(outputs.Select(o => o.Path), null, notify: false);
+                keep.Content = Lang.T("Kept in ", "حُفظ في ") + result.Set.Name;
+                keep.IsEnabled = false;
+                _autoClose.Stop();
+            };
             _actions.Children.Add(open);
             _actions.Children.Add(reveal);
             _actions.Children.Add(remove);
+            _actions.Children.Add(keep);
         }
         bool details = _job.Items.Count > 1 || failed || _job.Items.Sum(i => i.Notes.Count) > 1;
         if (details)

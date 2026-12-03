@@ -1,4 +1,6 @@
 using System.Windows;
+using System.Windows.Threading;
+using Toolbox.Core.Diagnostics;
 using Toolbox.Core.Holder;
 using Toolbox.Core.Pulse;
 using Toolbox.Windows.Holder;
@@ -14,8 +16,7 @@ namespace Toolbox.Windows.Tools;
 /// </summary>
 internal sealed partial class PulseTool
 {
-    private HolderStore? _holderStore;
-    private HolderPanel? _holderPanel;
+    private DispatcherTimer? _holderReminder;
 
     /// <summary>Files dropped on a dock tile: the Toolbox tile opens the palette, the Holder tile keeps them.</summary>
     private void OnFilesDropped(string id, string[] files)
@@ -24,46 +25,55 @@ internal sealed partial class PulseTool
         else App.ShowPalette(files);
     }
 
-    private HolderStore Holder() => _holderStore ??= HolderStore.Load(HolderStore.DefaultPath, new WindowsFileIdentity());
+    private static HolderStore Holder() => HolderService.Store;
 
     private void HolderDropped(string[] files)
     {
-        if (_holderPanel is { IsLoaded: true } panel)
-        {
-            panel.AddFiles(files);
-        }
-        else
-        {
-            var store = Holder();
-            store.Add(store.EnsureCurrent(Lang.T("My files", "ملفاتي")), files);
-        }
+        HolderService.Keep(files, null, notify: false);
         _dock?.RefreshCard();
     }
 
-    private void HolderClicked()
+    private void StartHolder()
     {
-        if (_holderPanel is not null)
+        HolderService.Placement = TilePlacement;
+        HolderService.Kept += OnHolderKept;
+        // A few seconds after Pulse starts: say which kept files stop being valid soon (once a day each).
+        _holderReminder = new DispatcherTimer(TimeSpan.FromSeconds(6), DispatcherPriority.Background, (_, _) =>
         {
-            _holderPanel.Close();
-            return;
-        }
-        var panel = new HolderPanel(Holder());
-        _holderPanel = panel;
-        panel.Closed += (_, _) => { if (ReferenceEquals(_holderPanel, panel)) _holderPanel = null; };
+            _holderReminder?.Stop();
+            try { HolderService.RemindExpiring(); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Holder: expiry reminders failed: {ex.Message}"); }
+        }, Dispatcher.CurrentDispatcher);
+        _holderReminder.Start();
+    }
+
+    private void StopHolder()
+    {
+        _holderReminder?.Stop();
+        _holderReminder = null;
+        HolderService.Kept -= OnHolderKept;
+        HolderService.Placement = null;
+        HolderService.ClosePanel();
+    }
+
+    private void OnHolderKept() => _dock?.RefreshCard();
+
+    /// <summary>Where the Holder tile is on screen (physical pixels) and which edge the dock is on; null when there is no dock.</summary>
+    private (PixelRect Tile, string Edge)? TilePlacement()
+    {
         if (_dock is { } dock && dock.Tile(PulseTiles.Holder) is { IsLoaded: true } tile && PresentationSource.FromVisual(tile) is { CompositionTarget: { } target })
         {
             var at = tile.PointToScreen(new Point(0, 0));
             var m = target.TransformToDevice;
-            panel.PlaceBeside(new PixelRect((int)at.X, (int)at.Y, (int)(tile.ActualWidth * m.M11), (int)(tile.ActualHeight * m.M22)), dock.Edge);
+            return (new PixelRect((int)at.X, (int)at.Y, (int)(tile.ActualWidth * m.M11), (int)(tile.ActualHeight * m.M22)), dock.Edge);
         }
-        panel.Show();
-        panel.Bring();
+        return null;
     }
 
-    private void CloseHolder()
+    private void HolderClicked()
     {
-        _holderPanel?.Close();
-        _holderPanel = null;
+        var placed = TilePlacement();
+        HolderService.TogglePanel(placed?.Tile, placed?.Edge ?? "right");
     }
 
     /// <summary>Hover card: the current set, how many files it keeps, how many are missing.</summary>

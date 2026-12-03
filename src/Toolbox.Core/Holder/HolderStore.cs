@@ -178,6 +178,109 @@ public sealed class HolderStore
         return removed;
     }
 
+    // ---- ways in -------------------------------------------------------------------------------------
+
+    public readonly record struct KeepResult(HolderSet Set, int Added, int Skipped);
+
+    /// <summary>A set by its name (ignoring case), or null.</summary>
+    public HolderSet? FindSet(string name)
+    {
+        var clean = CleanName(name);
+        return Data.Sets.FirstOrDefault(s => string.Equals(s.Name, clean, StringComparison.CurrentCultureIgnoreCase));
+    }
+
+    /// <summary>
+    /// Keeps files in the named set (made when there is none of that name) or, without a name, in the
+    /// current set (the first use makes <paramref name="defaultName"/>). The set becomes the current one.
+    /// </summary>
+    public KeepResult Keep(IEnumerable<string> paths, string? setName = null, string defaultName = "My files")
+    {
+        var list = paths.ToList();
+        HolderSet set;
+        if (string.IsNullOrWhiteSpace(setName)) set = EnsureCurrent(defaultName);
+        else
+        {
+            set = FindSet(setName) ?? CreateSet(setName);
+            SetCurrent(set);
+        }
+        int added = Add(set, list);
+        return new KeepResult(set, added, list.Count - added);
+    }
+
+    // ---- order ---------------------------------------------------------------------------------------
+
+    /// <summary>
+    /// Moves items (kept in their current relative order) so they sit just before <paramref name="before"/>,
+    /// or at the end when it is null. Returns false when nothing changed.
+    /// </summary>
+    public bool MoveBefore(HolderSet set, IEnumerable<HolderItem> items, HolderItem? before)
+    {
+        var chosen = items.ToHashSet();
+        var moving = set.Items.Where(chosen.Contains).ToList();
+        if (moving.Count == 0 || (before is not null && moving.Contains(before))) return false;
+        var original = set.Items.ToList();
+        set.Items.RemoveAll(moving.Contains);
+        int at = before is null ? set.Items.Count : set.Items.IndexOf(before);
+        if (at < 0) at = set.Items.Count;
+        set.Items.InsertRange(at, moving);
+        if (set.Items.SequenceEqual(original)) return false;
+        Save();
+        return true;
+    }
+
+    /// <summary>Moves items one place up (-1) or down (+1); a block at the edge stays. Returns false when nothing changed.</summary>
+    public bool MoveBy(HolderSet set, IEnumerable<HolderItem> items, int delta)
+    {
+        var chosen = items.ToHashSet();
+        var list = set.Items;
+        bool moved = false;
+        if (delta < 0)
+        {
+            for (int i = 1; i < list.Count; i++)
+                if (chosen.Contains(list[i]) && !chosen.Contains(list[i - 1])) { (list[i], list[i - 1]) = (list[i - 1], list[i]); moved = true; }
+        }
+        else
+        {
+            for (int i = list.Count - 2; i >= 0; i--)
+                if (chosen.Contains(list[i]) && !chosen.Contains(list[i + 1])) { (list[i], list[i + 1]) = (list[i + 1], list[i]); moved = true; }
+        }
+        if (moved) Save();
+        return moved;
+    }
+
+    // ---- notes, colours, dates -----------------------------------------------------------------------
+
+    public void SetNote(IEnumerable<HolderItem> items, string? note)
+    {
+        var clean = string.IsNullOrWhiteSpace(note) ? null : note.Trim();
+        foreach (var item in items) item.Note = clean;
+        Save();
+    }
+
+    /// <summary>Adds the colour to all the items; when they all have it already, takes it off instead.</summary>
+    public void ToggleTag(IReadOnlyCollection<HolderItem> items, string colour)
+    {
+        if (items.Count == 0 || !HolderTagColours.IsKnown(colour)) return;
+        bool all = items.All(i => i.Tags.Contains(colour));
+        foreach (var item in items)
+        {
+            if (all) item.Tags.Remove(colour);
+            else if (!item.Tags.Contains(colour)) item.Tags.Add(colour);
+            item.Tags = [.. HolderTagColours.Keys.Where(item.Tags.Contains)];
+        }
+        Save();
+    }
+
+    public void SetExpires(IEnumerable<HolderItem> items, DateOnly? date)
+    {
+        foreach (var item in items)
+        {
+            item.Expires = date;
+            item.RemindedOn = null;
+        }
+        Save();
+    }
+
     /// <summary>Resolves every item of a set (path first, then identity); saves when something moved. Returns each item's state.</summary>
     public IReadOnlyDictionary<HolderItem, HolderState> ResolveAll(HolderSet set)
     {

@@ -1,5 +1,7 @@
 using System.Collections.Concurrent;
 using System.Collections.Specialized;
+using System.Windows.Shapes;
+using System.Windows.Threading;
 using System.Runtime.InteropServices;
 using System.Windows;
 using System.Windows.Controls;
@@ -25,7 +27,7 @@ namespace Toolbox.Windows.Holder;
 /// (the reference only; the file stays where it is). It is its own window that takes keys, shown beside
 /// the dock, because the dock itself never takes focus.
 /// </summary>
-internal sealed class HolderPanel : GlassWindow
+internal sealed partial class HolderPanel : GlassWindow
 {
     private const int OpenAllAsk = 8;
 
@@ -45,6 +47,19 @@ internal sealed class HolderPanel : GlassWindow
     private readonly Button _show;
     private readonly Button _open;
     private readonly Button _takeOut;
+    private readonly Button _send;
+    private readonly Button _copyTo;
+    private readonly Button _onePdf;
+    private readonly Button _fit;
+    private readonly Button _print;
+    private readonly Button _byName;
+    private readonly Button _insidePdfs;
+    private readonly ListBox _hits = new() { BorderThickness = new Thickness(0), Background = Brushes.Transparent, HorizontalContentAlignment = HorizontalAlignment.Stretch, Visibility = Visibility.Collapsed };
+    private readonly DispatcherTimer _debounce = new() { Interval = TimeSpan.FromMilliseconds(380) };
+    private CancellationTokenSource? _inside;
+    private Task _insideTask = Task.CompletedTask;
+    private bool _insidePdfMode;
+    private string? _insideQuery;
     private IReadOnlyDictionary<HolderItem, HolderState> _states = new Dictionary<HolderItem, HolderState>();
     private bool _dragging;
     private bool _collapseOnUp;
@@ -74,13 +89,25 @@ internal sealed class HolderPanel : GlassWindow
         _open = SettingsPage.Button(Lang.T("Open all", "فتح الكل"), OpenAll);
         _takeOut = SettingsPage.Button(Lang.T("Take out", "إخراج"), TakeOut, ghost: true);
         _takeOut.ToolTip = Lang.T("Removes the reference only. The file stays where it is.", "يزيل المرجع فقط. يبقى الملف في مكانه.");
-        foreach (var b in new[] { _show, _open, _takeOut }) { b.Height = 32; b.Padding = new Thickness(12, 0, 12, 0); b.FontSize = 12.5; b.Margin = new Thickness(6, 0, 0, 0); }
+        _send = SettingsPage.Button(Lang.T("Send or share", "إرسال أو مشاركة"), SendPicked);
+        _send.ToolTip = Lang.T("Send the picked files to a phone, a PC nearby or an app", "أرسل الملفات المختارة إلى هاتف أو حاسوب قريب أو تطبيق");
+        _copyTo = SettingsPage.Button(Lang.T("Copy to folder…", "نسخ إلى مجلد…"), CopyToFolder);
+        _copyTo.ToolTip = Lang.T("Copies the picked files into a folder you choose. Nothing is overwritten.", "ينسخ الملفات المختارة إلى مجلد تختاره. لا يُستبدل شيء.");
+        _onePdf = SettingsPage.Button(Lang.T("One PDF", "ملف PDF واحد"), MakeOnePdf);
+        _onePdf.ToolTip = Lang.T("Join the picked files into one PDF, in the order of the list", "اضمم الملفات المختارة في ملف PDF واحد بترتيب القائمة");
+        _fit = SettingsPage.Button(Lang.T("Fit a size…", "ضبط الحجم…"), FitSize);
+        _fit.ToolTip = Lang.T("Make smaller copies that fit a size limit, for e-mail or a form", "اصنع نسخًا أصغر ضمن حد حجم، للبريد أو لنموذج");
+        _print = SettingsPage.Button(Lang.T("Print", "طباعة"), PrintPicked);
+        foreach (var b in new[] { _show, _open, _takeOut, _send, _copyTo, _onePdf, _fit, _print }) { b.Height = 32; b.Padding = new Thickness(12, 0, 12, 0); b.FontSize = 12.5; b.Margin = new Thickness(6, 0, 0, 0); }
+        _byName = Mode(Lang.T("Names", "الأسماء"), inside: false);
+        _insidePdfs = Mode(Lang.T("Inside PDFs", "داخل ملفات PDF"), inside: true);
+        _debounce.Tick += (_, _) => { _debounce.Stop(); _ = SearchInsideNow(again: false); };
 
         Content = Build();
         WireList();
         Drop += OnDrop;
         DragOver += OnDragOver;
-        Closed += (_, _) => { _finding?.Cancel(); _store.Changed -= OnStoreChanged; };
+        Closed += (_, _) => { _finding?.Cancel(); _inside?.Cancel(); _debounce.Stop(); _store.Changed -= OnStoreChanged; };
         _store.Changed += OnStoreChanged;
         Loaded += (_, _) => { Refresh(); };
         ThemeResources.Changed += RestyleStrip;
@@ -96,13 +123,24 @@ internal sealed class HolderPanel : GlassWindow
     internal HolderSet? Set => _store.Current;
 
     /// <summary>The picked items, in list order.</summary>
-    internal IReadOnlyList<HolderItem> Picked => _list.SelectedItems.OfType<ListBoxItem>().Select(i => (HolderItem)i.Tag).ToList();
+    internal IReadOnlyList<HolderItem> Picked => _list.Items.OfType<ListBoxItem>().Where(i => i.IsSelected).Select(i => (HolderItem)i.Tag).ToList();
 
     internal string NoteText => _note.Visibility == Visibility.Visible ? _note.Text : "";
 
     internal bool StripOpen => _strip.Visibility == Visibility.Visible;
 
     internal string PickedText => _picked.Text;
+
+    /// <summary>What the footer's actions hand files to (replaced in tests).</summary>
+    internal HolderActions Actions { get; set; } = new();
+
+    /// <summary>The list of matches while searching inside PDFs.</summary>
+    internal ListBox Hits => _hits;
+
+    internal bool InsidePdfs => _insidePdfMode;
+
+    /// <summary>The footer's action buttons, for tests.</summary>
+    internal IReadOnlyList<Button> FooterButtons => [_show, _open, _takeOut, _send, _copyTo, _onePdf, _fit, _print];
 
     /// <summary>For tests: the buttons of the open strip (name box, confirm).</summary>
     internal Border Strip => _strip;
@@ -149,12 +187,22 @@ internal sealed class HolderPanel : GlassWindow
             toolRow.Children.Add(b);
         }
         _search.Height = 32;
-        _searchHint.Text = Lang.T("Search by name", "ابحث بالاسم");
+        _searchHint.Text = Lang.T("Search by name or note", "ابحث بالاسم أو الملاحظة");
         _searchHint.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text3");
         _searchHint.FontSize = 12.5;
-        _search.TextChanged += (_, _) => { _searchHint.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed; BuildRows(); };
+        _search.TextChanged += (_, _) =>
+        {
+            _searchHint.Visibility = _search.Text.Length == 0 ? Visibility.Visible : Visibility.Collapsed;
+            if (_insidePdfMode) QueryChangedInside();
+            else BuildRows();
+        };
         toolRow.Children.Add(new Grid { Children = { _search, _searchHint } });
         tools.Children.Add(toolRow);
+        var modeRow = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, -2, 0, 8) };
+        modeRow.Children.Add(_byName);
+        modeRow.Children.Add(_insidePdfs);
+        tools.Children.Add(modeRow);
+        RestyleMode();
         tools.Children.Add(_strip);
         Grid.SetRow(tools, 2);
         root.Children.Add(tools);
@@ -162,10 +210,11 @@ internal sealed class HolderPanel : GlassWindow
 
         // The list, with a message over it when there is nothing to show.
         _list.ItemContainerStyle = ItemStyle();
+        _hits.ItemContainerStyle = ItemStyle();
         _list.SetResourceReference(ForegroundProperty, "Brush.Text");
         ScrollViewer.SetHorizontalScrollBarVisibility(_list, ScrollBarVisibility.Disabled);
         _empty.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text3");
-        var listCard = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(4), Child = new Grid { Children = { _list, _empty } } };
+        var listCard = new Border { CornerRadius = new CornerRadius(14), BorderThickness = new Thickness(1), Padding = new Thickness(4), Child = new Grid { Children = { _list, _hits, _empty } } };
         listCard.SetResourceReference(Border.BackgroundProperty, "Brush.LapCard");
         listCard.SetResourceReference(Border.BorderBrushProperty, "Brush.Line2");
         Grid.SetRow(listCard, 3);
@@ -177,15 +226,20 @@ internal sealed class HolderPanel : GlassWindow
         root.Children.Add(_note);
 
         // Footer: how many are picked, then the actions.
-        var footer = new DockPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var footer = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
+        var first = new DockPanel();
         var buttons = new StackPanel { Orientation = Orientation.Horizontal };
         buttons.Children.Add(_show);
         buttons.Children.Add(_open);
         buttons.Children.Add(_takeOut);
         DockPanel.SetDock(buttons, Dock.Right);
-        footer.Children.Add(buttons);
+        first.Children.Add(buttons);
         _picked.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2");
-        footer.Children.Add(_picked);
+        first.Children.Add(_picked);
+        footer.Children.Add(first);
+        var more = new WrapPanel { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 6, 0, 0) };
+        foreach (var b in new[] { _send, _copyTo, _onePdf, _fit, _print }) { b.Margin = new Thickness(6, 0, 0, 4); more.Children.Add(b); }
+        footer.Children.Add(more);
         Grid.SetRow(footer, 5);
         root.Children.Add(footer);
 
@@ -247,9 +301,15 @@ internal sealed class HolderPanel : GlassWindow
 
     private void PlaceNow()
     {
-        if (_tile is not { } tile) return;
         var hwnd = new WindowInteropHelper(this).Handle;
         if (hwnd == IntPtr.Zero || !Native.GetWindowRect(hwnd, out var rect)) return;
+        if (_tile is not { } tile)
+        {
+            // Opened without a dock tile (the Explorer entry, the shortcut): mid-screen on the pointer's monitor.
+            var area = ScreenGeometry.MonitorAt(ScreenGeometry.CursorPosition()).WorkArea;
+            Native.SetWindowPos(hwnd, IntPtr.Zero, area.Left + Math.Max(0, (area.Right - area.Left - rect.Width) / 2), area.Top + Math.Max(0, (area.Bottom - area.Top - rect.Height) / 2), 0, 0, Native.SWP_NOSIZE | Native.SWP_NOZORDER | Native.SWP_NOACTIVATE);
+            return;
+        }
         var monitor = ScreenGeometry.MonitorAt(new Native.POINT { X = tile.CenterX, Y = tile.CenterY });
         var work = monitor.WorkArea;
         int w = rect.Width, h = rect.Height, gap = (int)(10 * monitor.Scale);
@@ -330,19 +390,21 @@ internal sealed class HolderPanel : GlassWindow
         {
             foreach (var item in set.Items)
             {
-                if (query.Length > 0 && IOPath.GetFileName(item.Path.TrimEnd('\\', '/')).IndexOf(query, StringComparison.CurrentCultureIgnoreCase) < 0) continue;
+                if (!_insidePdfMode && query.Length > 0 && !MatchesQuery(item, query)) continue;
                 var state = _states.TryGetValue(item, out var s) ? s : default;
                 var row = new ListBoxItem { Content = Row(item, state), Tag = item, ToolTip = item.Path };
+                row.ContextMenuOpening += OnRowMenu;
                 _list.Items.Add(row);
                 if (keep.Contains(item)) row.IsSelected = true;
             }
         }
+        if (_insidePdfMode) { UpdateFooter(); ShowInsideState(); return; }
         _empty.Visibility = _list.Items.Count == 0 ? Visibility.Visible : Visibility.Collapsed;
         _empty.Text = set is null
             ? Lang.T("Nothing kept yet. Drop files on the Holder tile, or on this window.", "لا شيء محفوظ بعد. أسقِط ملفات على مربع الحافظة أو على هذه النافذة.")
             : total == 0
                 ? Lang.T("This set is empty. Drop files here to keep them at hand. They stay in their own folders.", "هذه المجموعة فارغة. أسقِط ملفات هنا لتبقى في متناولك. تبقى في مجلداتها.")
-                : Lang.T("No file matches that name.", "لا يوجد ملف بهذا الاسم.");
+                : Lang.T("No file matches that.", "لا يوجد ملف مطابق.");
         UpdateFooter();
     }
 
@@ -368,6 +430,9 @@ internal sealed class HolderPanel : GlassWindow
             .With(t => t.SetResourceReference(TextBlock.ForegroundProperty, state.Status == HolderStatus.Missing ? "Brush.Text3" : "Brush.Text")));
         text.Children.Add(new TextBlock { Text = IOPath.GetDirectoryName(item.Path.TrimEnd('\\', '/')) ?? "", FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, FlowDirection = FlowDirection.LeftToRight, HorizontalAlignment = HorizontalAlignment.Left }
             .With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text3")));
+        if (!string.IsNullOrWhiteSpace(item.Note))
+            text.Children.Add(new TextBlock { Text = item.Note, FontSize = 11.5, FontStyle = FontStyles.Italic, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = item.Note }
+                .With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2")));
         Grid.SetColumn(text, 1);
         grid.Children.Add(text);
 
@@ -377,14 +442,42 @@ internal sealed class HolderPanel : GlassWindow
             HolderStatus.Changed => Chip(Lang.T("Changed ", "تغيّر ") + Lang.Ago(new DateTimeOffset(state.ModifiedUtc, TimeSpan.Zero), DateTimeOffset.Now), "Brush.Success"),
             _ => null,
         };
+        var chips = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        foreach (var colour in item.Tags.Where(HolderTagColours.IsKnown))
+            chips.Children.Add(TagDot(colour));
+        if (item.Expires is { } date)
+        {
+            var info = HolderExpiry.Of(date, HolderService.Today());
+            var expiry = Chip(HolderText.ExpiryChip(info, date), info.State switch { ExpiryState.Past => "Brush.Danger", ExpiryState.Soon => "Brush.Warning", _ => "Brush.Text3" });
+            expiry.ToolTip = Lang.T("Valid to ", "صالح حتى ") + HolderText.Long(date);
+            expiry.Margin = new Thickness(6, 0, 0, 0);
+            chips.Children.Add(expiry);
+        }
         if (chip is not null)
         {
             chip.VerticalAlignment = VerticalAlignment.Center;
-            Grid.SetColumn(chip, 2);
-            grid.Children.Add(chip);
+            chip.Margin = new Thickness(6, 0, 0, 0);
+            chips.Children.Add(chip);
         }
+        Grid.SetColumn(chips, 2);
+        grid.Children.Add(chips);
         return grid;
     }
+
+    private static Ellipse TagDot(string colour) => new()
+    {
+        Width = 11,
+        Height = 11,
+        Margin = new Thickness(2, 0, 2, 0),
+        Fill = new SolidColorBrush((Color)ColorConverter.ConvertFromString(HolderTagColours.Hex(colour))),
+        ToolTip = HolderText.TagName(colour),
+        VerticalAlignment = VerticalAlignment.Center,
+    };
+
+    /// <summary>The words a search looks in: the file's name and its note.</summary>
+    private static bool MatchesQuery(HolderItem item, string query) =>
+        IOPath.GetFileName(item.Path.TrimEnd('\\', '/')).Contains(query, StringComparison.CurrentCultureIgnoreCase)
+        || (item.Note?.Contains(query, StringComparison.CurrentCultureIgnoreCase) ?? false);
 
     private static Border Chip(string text, string brush)
     {
@@ -458,7 +551,7 @@ internal sealed class HolderPanel : GlassWindow
     {
         int n = _list.SelectedItems.Count;
         _picked.Text = Lang.IsArabic ? $"تم اختيار {n}" : n == 1 ? "1 file picked" : $"{n} files picked";
-        _show.IsEnabled = _open.IsEnabled = _takeOut.IsEnabled = n > 0;
+        foreach (var b in FooterButtons) b.IsEnabled = n > 0;
     }
 
     private void Say(string text)
@@ -481,7 +574,9 @@ internal sealed class HolderPanel : GlassWindow
         };
         _list.KeyDown += (_, e) =>
         {
-            if (e.Key == Key.Delete) { e.Handled = true; TakeOut(); }
+            var pressed = e.Key == Key.System ? e.SystemKey : e.Key;
+            if (Keyboard.Modifiers == ModifierKeys.Alt && pressed is Key.Up or Key.Down) { e.Handled = true; MovePicked(pressed == Key.Up ? -1 : 1); }
+            else if (e.Key == Key.Delete) { e.Handled = true; TakeOut(); }
             else if (e.Key == Key.C && Keyboard.Modifiers == ModifierKeys.Control) { e.Handled = true; CopyPicked(); }
             else if (e.Key == Key.Enter) { e.Handled = true; OpenAll(); }
         };
@@ -632,13 +727,21 @@ internal sealed class HolderPanel : GlassWindow
 
     private void OnDragOver(object sender, DragEventArgs e)
     {
-        e.Effects = !_dragging && e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
+        // Our own drag may land back on the list to put the picked files somewhere else in the order.
+        if (_dragging) e.Effects = CanReorder ? DragDropEffects.Copy : DragDropEffects.None;
+        else e.Effects = e.Data.GetDataPresent(DataFormats.FileDrop) ? DragDropEffects.Copy : DragDropEffects.None;
         e.Handled = true;
     }
 
     private void OnDrop(object sender, DragEventArgs e)
     {
-        if (_dragging || e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
+        if (_dragging)
+        {
+            DropOnList(e.GetPosition(_list));
+            e.Handled = true;
+            return;
+        }
+        if (e.Data.GetData(DataFormats.FileDrop) is not string[] files) return;
         AddFiles(files);
         e.Handled = true;
     }
@@ -693,11 +796,11 @@ internal sealed class HolderPanel : GlassWindow
             }, danger: true);
     }
 
-    private void EditName(string initial, string okText, Action<string> done)
+    private void EditName(string initial, string okText, Action<string> done, int maxLength = 60, string? label = null)
     {
         var box = SettingsPage.TextBox(initial);
         box.Height = 32;
-        box.MaxLength = 60;
+        box.MaxLength = maxLength;
         void Commit()
         {
             var text = box.Text;
@@ -726,7 +829,8 @@ internal sealed class HolderPanel : GlassWindow
         row.Children.Add(cancel);
         row.Children.Add(ok);
         row.Children.Add(box);
-        OpenStrip(row);
+        if (label is null) OpenStrip(row);
+        else OpenStrip(new StackPanel { Children = { new TextBlock { Text = label, FontSize = 12, Margin = new Thickness(0, 0, 0, 6), TextTrimming = TextTrimming.CharacterEllipsis }.With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2")), row } });
         box.Focus();
         box.SelectAll();
     }
