@@ -207,9 +207,24 @@ public sealed class PulseChatTests : IDisposable
         Assert.Equal(["exec", "fork", "thread-1", "--json"], fork.Args.Take(4));
 
         chat.Sessions[Agent.Codex] = "thread-2";
+        // A chat saved before rules had versions: the whole rules, once.
+        var old = AgentCommands.Codex("codex.exe", chat, "x", "again");
+        Assert.StartsWith("[The room's rules, as they stand now.", old.Input);
+        Assert.EndsWith("again", old.Input);
+
+        chat.RulesGiven[Agent.Codex] = ChatRules.Preamble(chat, Agent.Codex);
         var next = AgentCommands.Codex("codex.exe", chat, "x", "again");
         Assert.Equal(["exec", "resume", "thread-2", "--json"], next.Args.Take(4));
         Assert.Equal("again", next.Input);
+
+        // A rule changed mid-chat reaches Codex on its next turn: only the lines that changed.
+        chat.Permission = ChatPermission.Read;
+        var changed = AgentCommands.Codex("codex.exe", chat, "x", "look only");
+        Assert.StartsWith("[The room's rules changed since your last turn.]", changed.Input);
+        Assert.Contains("This chat is read-only", changed.Input);
+        Assert.Contains("No longer applies:", changed.Input);
+        Assert.DoesNotContain("You are Codex", changed.Input);
+        Assert.EndsWith("look only", changed.Input);
 
         Assert.Equal("read-only", AgentCommands.CodexSandbox(new ChatInfo { Permission = ChatPermission.Ask }));
     }
@@ -389,7 +404,7 @@ public sealed class PulseChatTests : IDisposable
     private (ChatHub Hub, FakeRunner Runner, ChatFile Chat) Room(int hops = 2)
     {
         var runner = new FakeRunner();
-        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null };
+        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null, CodexSessions = null, Background = false };
         var info = Group(hops: hops);
         info.Folder = Path.Combine(_dir, "project");
         Directory.CreateDirectory(info.Folder);
@@ -493,7 +508,7 @@ public sealed class PulseChatTests : IDisposable
         var front = Path.Combine(chat.Info.Folder!, "public", "images", "shirt", "front.png");
         Directory.CreateDirectory(Path.GetDirectoryName(front)!);
         File.WriteAllBytes(front, [1, 2, 3]);
-        runner.Turns[0].Reply("Here is the front.");
+        runner.Turns[0].Reply("Here is the front.\nSaved: public/images/shirt/front.png");
         var reply = chat.Messages.Last(m => m.Author == Agent.Codex);
         Assert.Equal([front], reply.Images);
 
@@ -509,7 +524,7 @@ public sealed class PulseChatTests : IDisposable
     public void AMissingProgramLeavesANoteInsteadOfATurn()
     {
         var runner = new FakeRunner();
-        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats2")), runner, _ => null, a => a());
+        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats2")), runner, _ => null, a => a()) { Background = false };
         var chat = hub.Create(new ChatInfo { Agents = [Agent.Codex] });
         hub.Send(chat.Info.Id, "hello");
         Assert.Empty(runner.Turns);

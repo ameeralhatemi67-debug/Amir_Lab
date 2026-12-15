@@ -19,7 +19,7 @@ related:
 
 # Imp Majlis Progress
 
-**Last updated:** 2026-11-19
+**Last updated:** 2026-12-15
 
 **Current version:** Version 1 (Image jobs you can trust)
 
@@ -28,6 +28,20 @@ This is Imp Majlis's past. The newest entry is at the top, and reading down goes
 Imp Majlis was called **Pulse chat** until 2026-11-19. Entries before that date use the old name, because that is what the code and the commits say.
 
 ## Version 1
+
+### 2026-12-15 — Checkpoint 1.7 built: every turn on the record (Phases 1.7.1 to 1.7.7)
+
+- **Task reference:** Checkpoint 1.7, at the owner's word "Start with 1.7". Built by Claude on branch `majlis/1.7`. Mid-way the owner said they were presenting: nothing was to open, install or pop up. So nothing was installed or launched, and the window tests (which draw windows) were not run.
+- **The cause, fixed once:** Imp Majlis guessed what happened in a turn from the folder. Now each agent reply carries a `TurnRecord`, filled as the turn runs:
+  - **Who changed what** (`TurnFiles`): a file is the agent's only when its own edits, its reply (`Saved:` lines and paths with folders), its session log or its session's picture folder name it and it really changed. Files that changed in the outputs with no evidence are listed apart ("Not by Codex"), with the other chat when that chat's turn named them. A `Saved:` file that didn't change is flagged. "Saved over" is said only of the agent's own files. Hidden names and the work folder are counted, not shown. Only the outputs (or the folder, when a chat has none) are compared, off the window's thread.
+  - **Times:** asked, started, finished and waited, in `wait`, `read`, the MCP items and the window header (English and Arabic). A request sent while the guest works says it waits in line.
+  - **Activity:** Codex's `item.started` lines and reasoning, Claude's tool uses and thinking, and Codex's own session log for picture generation (read only as it grows, from where the turn began; the line format was read from chat `7f98fa1a76cc`'s log). One line says what the turn is doing; after 15 minutes of silence it says it may be stuck.
+  - **Delivery:** the director is counted as given a message only after the pipe has delivered the answer; a cancelled or abandoned wait gives nothing away. `ftb mcp` lets go of Pulse when a call is cancelled. Unexpected failures in the door, `ftb mcp` and `ftb chat` now answer with an error.
+  - **Rules version:** each agent's last rules are kept (`ChatInfo.RulesGiven`); Codex gets the changed lines on its next turn (and the whole rules once, for chats saved before this).
+  - **Work folder:** `%TEMP%\ImpMajlis\<chat>`, named in the rules, given to Claude with `--add-dir`, deleted with the chat. Hidden work files a turn leaves among the outputs are moved there (not deleted).
+  - **Skill:** wait 900 s; read the activity line before calling a turn stuck; use "Took:" times; check `Saved:` lines and the "Not by" line.
+- **Checked:** `dotnet build FileToolbox.sln` (0 errors); Core tests 371 of 371, including 12 new in `MajlisRecordTests`, and `PulseChatTests` and `PulseDirectorTests` updated so their stand-ins name what they save. The built `ftb mcp` answered an unknown tool, a missing chat and a cancel notice by hand.
+- **Not done:** the install and setup (Task 1.7.7.3), the owner's try, a live run with real Codex (the exact `item.started` lines, and whether its sandbox writes to the work folder), noticing a refused delete in the steps, and the owner's decision on emptying the work folder when a chat closes (Task 0.5.2.9). The thinking level is recorded as empty until Checkpoint 1.8.
 
 ### 2026-11-19 — The second real run reviewed; Checkpoints 1.7 and 1.8 added (Tasks 0.4.1.4, 0.4.1.5, 0.4.2.6)
 

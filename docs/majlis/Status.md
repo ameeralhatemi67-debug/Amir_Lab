@@ -10,7 +10,7 @@ created: 2026-11-19
 updated: 2026-12-15
 status: active
 current_version: "1"
-current_checkpoint: "1.1"
+current_checkpoint: "1.7"
 aliases:
   - Imp Majlis Status
 related:
@@ -26,9 +26,11 @@ related:
 
 **Current version:** Version 1 (Image jobs you can trust)
 
-**Current checkpoint:** Checkpoint 1.1 (Look before you approve), **installed as Amir Lap 0.9.1** on 2026-11-19 (commits `c7ba1e3` and `1981ec2`, pushed to GitHub). The owner's try and the sweep of the other 17 film frames remain. On 2026-11-19 the owner put image jobs first, because he is going back to the promo film's pictures; the plan was reordered for it (see [[projects/ideas/Amir_Lab/docs/majlis/progress|Progress]]).
+**Current checkpoint:** Checkpoint 1.7 (Every turn on the record), **built on 2026-12-15 on branch `majlis/1.7`, not installed yet** (the owner was presenting and asked for nothing to open). Every agent reply now carries a turn record: when it was asked, started and finished; the files the agent's own evidence names and that really changed, apart from files that changed around it (with the other chat when known); claims that didn't happen; work files; tokens; and, while it runs, what it is doing. A cancelled wait loses nothing, a rule changed mid-chat reaches the guest on its next turn, and every request gets an answer. All 371 Core tests pass (12 new in `MajlisRecordTests`); the solution builds; the window tests were not run, to keep the screen free. Details in [[projects/ideas/Amir_Lab/docs/majlis/progress|Progress]].
 
-**2026-12-15:** nothing in Imp Majlis has changed since 0.9.1. Imp Lab 0.10.0 (3 Dec, File Holder, resize v2) and 0.11.0 (15 Dec, Pulse Notes) carry it as it is, and 0.11.0 is the first release since 0.8.0 on GitHub's download link. The release numbers 0.9.2 and 0.9.3 proposed below for Checkpoints 1.7 and 1.8 are taken by time: they would now ship as 0.12.0 or later (Task 0.5.2.1).
+**Before it:** Checkpoint 1.1 (Look before you approve), **installed as Amir Lap 0.9.1** on 2026-11-19 (commits `c7ba1e3` and `1981ec2`, pushed to GitHub). The owner's try and the sweep of the other 17 film frames remain. On 2026-11-19 the owner put image jobs first, because he is going back to the promo film's pictures; the plan was reordered for it (see [[projects/ideas/Amir_Lab/docs/majlis/progress|Progress]]).
+
+**2026-12-15, before 1.7:** nothing in Imp Majlis had changed since 0.9.1. Imp Lab 0.10.0 (3 Dec, File Holder, resize v2) and 0.11.0 (15 Dec, Pulse Notes) carry it as it is, and 0.11.0 is the first release since 0.8.0 on GitHub's download link. The release numbers 0.9.2 and 0.9.3 proposed below for Checkpoints 1.7 and 1.8 are taken by time: they would now ship as 0.12.0 or later (Task 0.5.2.1).
 
 **Added 2026-11-19, after the second real run** (chat `7f98fa1a76cc`, the film's v6 sheets and frames): the director found five bugs, and the logs showed where the time goes. At the owner's word (fix the overall problem, not the one case), they became two general checkpoints that run next, before Checkpoint 1.2: **1.7 Every turn on the record** and **1.8 Faster turns, sharper looks**. This changes the order of Version 1. Nothing of them is built yet.
 
@@ -46,6 +48,8 @@ What 0.9.1 has:
 This file reports the present only. Planned work lives in [[projects/ideas/Amir_Lab/docs/majlis/Roadmap|Roadmap]], and finished work in [[projects/ideas/Amir_Lab/docs/majlis/progress|Progress]].
 
 > [!note] Waiting on the owner
+> - **Install 1.7** (Task 1.7.7.3): merge `majlis/1.7`, release it (proposed 0.12.0), install, and run setup so both agents get the updated skill. Then the owner's try (Task 1.7.7.4): a real job while another session works in the same folder.
+> - **Task 0.5.2.9** is now the one decision 1.7 waits on: empty a chat's work folder when it closes? For now it is kept until the chat is deleted.
 > - **The owner's try** (Task 1.1.6.5): switch theme with a chat open, and run the next image job from a **new** session (sessions open before the install need `/mcp` to get the chat tools back). The second real run used 0.9.1's `look` and `diff` throughout; the theme switch hasn't been reported.
 > - Task 0.5.2.1: how release numbers fit with Imp Studio. 0.9.1 was used for this checkpoint, as proposed; 0.9.2 and 0.9.3 are proposed for Checkpoints 1.7 and 1.8.
 > - Tasks 0.5.2.8 (may the director choose the thinking level per request?) and 0.5.2.9 (the work folder when a chat closes).

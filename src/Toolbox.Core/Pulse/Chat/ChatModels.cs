@@ -160,6 +160,13 @@ public sealed class ChatInfo
     /// <summary>Hand-offs between the agents since the user last wrote.</summary>
     public int Hops { get; set; }
 
+    /// <summary>
+    /// The room's rules each agent was last given, by agent id (the whole text). An agent that saw
+    /// an older version gets the lines that changed on its next turn. Missing for chats saved before
+    /// rules had versions: such an agent gets the whole rules once.
+    /// </summary>
+    public Dictionary<string, string> RulesGiven { get; set; } = [];
+
     /// <summary>An agent waiting for its turn because the limit was reached (null when none).</summary>
     public string? Held { get; set; }
 
@@ -258,11 +265,18 @@ public sealed class ChatMessage
     /// <summary>What the agent did on its way (read, edited, ran).</summary>
     public List<ChatStep> Steps { get; set; } = [];
 
-    /// <summary>Pictures made or changed during this turn (full paths).</summary>
+    /// <summary>
+    /// Pictures this message brings: for an agent's reply, the pictures its turn made or changed
+    /// (a view of <see cref="Turn"/>'s files of the image kind, kept for chats saved before the
+    /// record); for an approval, the picture approved.
+    /// </summary>
     public List<string> Images { get; set; } = [];
 
     /// <summary>Of <see cref="Images"/>, the ones that already existed and were saved over, instead of saved as a new version.</summary>
     public List<string>? Overwrote { get; set; }
+
+    /// <summary>What happened in the turn that wrote this reply (null for other messages and for replies saved before the record).</summary>
+    public TurnRecord? Turn { get; set; }
 
     /// <summary>For a <see cref="ChatKind.Denied"/> card: what was not allowed.</summary>
     public List<DeniedAction> Denied { get; set; } = [];
@@ -289,6 +303,135 @@ public sealed class ChatStep
     public string Kind { get; set; } = "other";
 
     public string Text { get; set; } = "";
+
+    /// <summary>When the agent took the step (missing in chats saved before turns were recorded).</summary>
+    public DateTimeOffset? At { get; set; }
+
+    /// <summary>The file the step wrote, when it names one (full path).</summary>
+    public string? Path { get; set; }
+}
+
+/// <summary>How a turn ended.</summary>
+public static class TurnEnd
+{
+    public const string Done = "done";
+    public const string Stopped = "stopped";
+    public const string Failed = "failed";
+
+    /// <summary>It stopped at something it wasn't allowed to do (a card for the owner).</summary>
+    public const string Refused = "refused";
+}
+
+/// <summary>
+/// What one agent turn did, recorded as it happened rather than guessed afterwards: the messages it
+/// answered, its times, the model it ran with, how it ended, the files it changed and the files that
+/// changed around it, and its tokens. Kept on the agent's reply. Named the way Version 2's Requests,
+/// Events and Items will be, so they grow from it.
+/// </summary>
+public sealed class TurnRecord
+{
+    /// <summary>The messages the turn answered (their ids).</summary>
+    public List<string> Answered { get; set; } = [];
+
+    /// <summary>When the request was put in line (the turn waited when another was running).</summary>
+    public DateTimeOffset Queued { get; set; }
+
+    public DateTimeOffset Started { get; set; }
+
+    /// <summary>When the agent's program ended (null while it works).</summary>
+    public DateTimeOffset? Finished { get; set; }
+
+    /// <summary>The model it ran with (an alias or id), or empty for the agent's own default.</summary>
+    public string Model { get; set; } = "";
+
+    /// <summary>The thinking level it ran with, or empty for the agent's own setting.</summary>
+    public string Effort { get; set; } = "";
+
+    /// <summary><see cref="TurnEnd"/>, once it ended.</summary>
+    public string? Ended { get; set; }
+
+    /// <summary>The files the evidence names and that really changed, and the ones that changed around the turn.</summary>
+    public List<TurnFile> Files { get; set; } = [];
+
+    /// <summary>Files the reply says it saved that didn't change during the turn.</summary>
+    public List<string> NamedNotChanged { get; set; } = [];
+
+    /// <summary>Work files the turn left (hidden or scratch files): counted, not shown as outputs.</summary>
+    public int WorkFiles { get; set; }
+
+    /// <summary>Work files Pulse moved out of the outputs into the chat's work folder after the turn.</summary>
+    public List<string> MovedToWork { get; set; } = [];
+
+    /// <summary>Tokens the agent reported (null when it didn't).</summary>
+    public long? TokensIn { get; set; }
+
+    public long? TokensOut { get; set; }
+
+    /// <summary>What the turn is doing right now (while it works), or what it did last.</summary>
+    public TurnActivity? Activity { get; set; }
+
+    /// <summary>How long it waited in line before starting.</summary>
+    public TimeSpan Waited => Started > Queued ? Started - Queued : TimeSpan.Zero;
+
+    /// <summary>How long it ran (so far, while it works).</summary>
+    public TimeSpan Took(DateTimeOffset now) => (Finished ?? now) - Started;
+
+    /// <summary>The agent's own files of this turn (what it made or changed, by the evidence).</summary>
+    public IEnumerable<TurnFile> Own => Files.Where(f => f.By == TurnFile.ByAgent);
+
+    /// <summary>Files that changed during the turn that no evidence names.</summary>
+    public IEnumerable<TurnFile> Around => Files.Where(f => f.By == TurnFile.ByAround);
+}
+
+/// <summary>One file a turn touched, or that changed around it.</summary>
+public sealed class TurnFile
+{
+    /// <summary>The agent of the turn changed it: the evidence names it and it really changed.</summary>
+    public const string ByAgent = "agent";
+
+    /// <summary>It changed during the turn, but no evidence names it.</summary>
+    public const string ByAround = "around";
+
+    public string Path { get; set; } = "";
+
+    /// <summary>image, or file.</summary>
+    public string Kind { get; set; } = "file";
+
+    /// <summary>created, changed or deleted.</summary>
+    public string Change { get; set; } = "changed";
+
+    /// <summary><see cref="ByAgent"/> or <see cref="ByAround"/>.</summary>
+    public string By { get; set; } = ByAgent;
+
+    /// <summary>What names it: tool (the agent's own edit), reply (its reply names the path), log (its session log), folder.</summary>
+    public List<string> Evidence { get; set; } = [];
+
+    /// <summary>For a file that changed around the turn: the other chat whose turn named it, when known.</summary>
+    public string? OtherChat { get; set; }
+
+    /// <summary>It already existed and was saved over instead of saved as a new version.</summary>
+    public bool Overwrote { get; set; }
+
+    public bool IsImage => Kind == "image";
+}
+
+/// <summary>What a running turn is doing: one kind of moment, since when, and its counts so far.</summary>
+public sealed class TurnActivity
+{
+    /// <summary>thinking, reading, editing, running, generating, searching, checking or waiting.</summary>
+    public string Kind { get; set; } = "thinking";
+
+    /// <summary>What it is, said plainly (a command, a file), or empty.</summary>
+    public string Text { get; set; } = "";
+
+    /// <summary>When this moment began.</summary>
+    public DateTimeOffset Since { get; set; }
+
+    /// <summary>When anything last happened (a step, a line of text, a log entry).</summary>
+    public DateTimeOffset Last { get; set; }
+
+    /// <summary>Pictures the agent generated so far in this turn.</summary>
+    public int Pictures { get; set; }
 }
 
 /// <summary>Something an agent wanted to do and was not allowed to.</summary>

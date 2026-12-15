@@ -52,7 +52,7 @@ public sealed class PulseDirectorTests : IDisposable
     private (ChatHub Hub, FakeRunner Runner, string Folder) Hub()
     {
         var runner = new FakeRunner();
-        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null };
+        var hub = new ChatHub(new ChatStore(Path.Combine(_dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null, CodexSessions = null, Background = false };
         var folder = Path.Combine(_dir, "project");
         Directory.CreateDirectory(folder);
         return (hub, runner, folder);
@@ -329,7 +329,7 @@ public sealed class PulseDirectorTests : IDisposable
             await Task.Delay(150);
             Directory.CreateDirectory(Path.GetDirectoryName(frame)!);
             File.WriteAllBytes(frame, [1, 2, 3]);
-            runner.Turns[0].Reply("Frame 1 is ready.");
+            runner.Turns[0].Reply("Frame 1 is ready.\nSaved: 01.png");
         });
         var reply = await Ask(door, new { op = "wait", chat = id, me.@as, me.session, timeout = 10 });
         Assert.Equal("reply", reply["state"]!.GetValue<string>());

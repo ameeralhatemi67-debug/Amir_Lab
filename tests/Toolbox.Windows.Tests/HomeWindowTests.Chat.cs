@@ -41,7 +41,7 @@ public partial class HomeWindowTests
         var pictures = System.IO.Path.Combine(folder, "public", "garments");
         System.IO.Directory.CreateDirectory(pictures);
         var runner = new StillRunner();
-        var hub = new ChatHub(new ChatStore(System.IO.Path.Combine(dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null };
+        var hub = new ChatHub(new ChatStore(System.IO.Path.Combine(dir, "chats")), runner, a => a + ".exe", a => a()) { CodexPictures = null, CodexSessions = null, Background = false };
         try
         {
             var shirts = new[] { ("linen-shirt", Color.FromRgb(0xE9, 0xDD, 0xC6)), ("black-hoodie", Color.FromRgb(0x2A, 0x2A, 0x30)), ("wide-trousers", Color.FromRgb(0x8C, 0x9B, 0x7C)), ("denim-jacket", Color.FromRgb(0x5C, 0x7E, 0xB2)) }
@@ -82,7 +82,13 @@ public partial class HomeWindowTests
                 Steps = [new() { Kind = "read", Text = "Read brand-notes.md" }, new() { Kind = "edit", Text = "Wrote garments.json" }, new() { Kind = "edit", Text = "Wrote src/Gallery.tsx" }, new() { Kind = "run", Text = "Ran npm run build" }],
             });
             m.Add(new ChatMessage { Author = Agent.Claude, At = at.AddMinutes(3), To = Agent.Codex, Text = "@codex `garments.json` is ready with 9 garments. Start with the front views, so the owner can approve the style before you make backs and sides." });
-            m.Add(new ChatMessage { Author = Agent.Codex, At = at.AddMinutes(6), Text = "Fronts for the first four are ready. Pictures use limits 3–5× faster than text, so I'll wait for your OK on the style.", Images = shirts, Steps = [new() { Kind = "image", Text = "Made a picture" }, new() { Kind = "edit", Text = "Created public/garments/linen-shirt/front.png" }] });
+            m.Add(new ChatMessage { Author = Agent.Codex, At = at.AddMinutes(6), Text = "Fronts for the first four are ready. Pictures use limits 3–5× faster than text, so I'll wait for your OK on the style.", Images = shirts, Steps = [new() { Kind = "image", Text = "Made a picture" }, new() { Kind = "edit", Text = "Created public/garments/linen-shirt/front.png" }],
+                Turn = new TurnRecord
+                {
+                    Queued = at.AddMinutes(1), Started = at.AddMinutes(2), Finished = at.AddMinutes(6), Ended = TurnEnd.Done, TokensIn = 42_000, TokensOut = 3_100,
+                    Files = [new TurnFile { Path = System.IO.Path.Combine(dir, "project", "public", "screenshot.png"), Kind = "image", Change = "created", By = TurnFile.ByAround, OtherChat = "7f98fa1a76cc" }],
+                    NamedNotChanged = [System.IO.Path.Combine(dir, "project", "public", "garments", "linen-shirt", "back.png")],
+                } });
             hub.Approve(gallery.Info.Id, shirts[0], Agent.Codex, true);
             m.Add(new ChatMessage { Author = ChatAuthor.Pulse, Kind = ChatKind.Denied, About = Agent.Claude, State = CardState.Open, At = at.AddMinutes(7), Denied = [new() { Tool = "Bash", Summary = "Run npm install framer-motion", Rule = "Bash(npm install framer-motion)", AlwaysRule = "Bash(npm install:*)" }] });
             m.Add(new ChatMessage { Author = ChatAuthor.Pulse, Kind = ChatKind.Limit, About = Agent.Codex, State = CardState.Open, At = at.AddMinutes(8), Text = "4" });
@@ -180,7 +186,7 @@ public partial class HomeWindowTests
     private static void CheckChatRebuild(string? snapshots, Application app)
     {
         var dir = System.IO.Path.Combine(System.IO.Path.GetTempPath(), "amirlap-chatrebuild-" + Guid.NewGuid().ToString("N"));
-        var hub = new ChatHub(new ChatStore(System.IO.Path.Combine(dir, "chats")), new StillRunner(), a => a + ".exe", a => a()) { CodexPictures = null };
+        var hub = new ChatHub(new ChatStore(System.IO.Path.Combine(dir, "chats")), new StillRunner(), a => a + ".exe", a => a()) { CodexPictures = null, CodexSessions = null, Background = false };
         try
         {
             var chat = hub.Create(new ChatInfo { Title = "Theme switch", Agents = [Agent.Codex], Permission = ChatPermission.Read });

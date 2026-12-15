@@ -44,7 +44,22 @@ public sealed class ChatDoor
         _codexHome = codexHome;
     }
 
+    /// <summary>
+    /// An answer, and what to do once it has really reached the caller: the director is counted as
+    /// given a message only then, so a wait that was cancelled or abandoned gives nothing away.
+    /// </summary>
+    public sealed record Reply(string Json, Func<Task>? Delivered);
+
+    /// <summary>Answers a request as if it reached the caller at once (in-process callers and tests).</summary>
     public async Task<string> HandleAsync(string line, CancellationToken token = default)
+    {
+        var reply = await RespondAsync(line, token).ConfigureAwait(false);
+        if (reply.Delivered is { } delivered) await delivered().ConfigureAwait(false);
+        return reply.Json;
+    }
+
+    /// <summary>Answers a request; the caller runs <see cref="Reply.Delivered"/> once the answer has reached the other side.</summary>
+    public async Task<Reply> RespondAsync(string line, CancellationToken token = default)
     {
         JsonObject req;
         try
@@ -53,21 +68,32 @@ public sealed class ChatDoor
         }
         catch (JsonException)
         {
-            return Fail("Pulse expected one line of JSON.").ToJsonString();
+            return new Reply(Fail("Pulse expected one line of JSON.").ToJsonString(), null);
         }
-        JsonObject answer = Str(req, "op") switch
+        try
         {
-            "ping" => new JsonObject { ["ok"] = true, ["state"] = "ready", ["text"] = "Pulse is ready." },
-            "models" => Models(req),
-            "open" => await Open(req).ConfigureAwait(false),
-            "say" => await Say(req).ConfigureAwait(false),
-            "wait" => await Wait(req, token).ConfigureAwait(false),
-            "read" => await OnHub(() => Read(req)).ConfigureAwait(false),
-            "list" => await OnHub(() => List(req)).ConfigureAwait(false),
-            "close" => await OnHub(() => Close(req)).ConfigureAwait(false),
-            var op => Fail($"Pulse doesn't know '{op}'. Use open, say, wait, read, list, close or models."),
-        };
-        return answer.ToJsonString();
+            Func<Task>? delivered = null;
+            JsonObject answer;
+            switch (Str(req, "op"))
+            {
+                case "ping": answer = new JsonObject { ["ok"] = true, ["state"] = "ready", ["text"] = "Pulse is ready." }; break;
+                case "models": answer = Models(req); break;
+                case "open": answer = await Open(req).ConfigureAwait(false); break;
+                case "say": answer = await Say(req).ConfigureAwait(false); break;
+                case "wait": (answer, delivered) = await Wait(req, token).ConfigureAwait(false); break;
+                case "read": answer = await OnHub(() => Read(req)).ConfigureAwait(false); break;
+                case "list": answer = await OnHub(() => List(req)).ConfigureAwait(false); break;
+                case "close": answer = await OnHub(() => Close(req)).ConfigureAwait(false); break;
+                case var op: answer = Fail($"Pulse doesn't know '{op}'. Use open, say, wait, read, list, close or models."); break;
+            }
+            return new Reply(answer.ToJsonString(), delivered);
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            // Every request gets an answer, even one that went wrong in a way nobody expected.
+            Toolbox.Core.Diagnostics.Log.Error("Pulse chat door could not answer a request", ex);
+            return new Reply(Fail($"Pulse couldn't answer that ({ex.GetType().Name}: {ex.Message}). Try again; if it keeps happening, tell the owner.").ToJsonString(), null);
+        }
     }
 
     // ---- open ------------------------------------------------------------------------------------
@@ -145,8 +171,10 @@ public sealed class ChatDoor
         var text = Str(req, "text") ?? "";
         var info = chat!.Info;
         var guest = Agent.Name(info.Guest ?? Agent.Other(info.Director));
+        bool busy = _hub.WorkingIn(info.Id) is not null;
         return _hub.Direct(info.Id, text) switch
         {
+            DirectResult.Sent when busy => Ok(chat, "queued", $"Sent. {guest} is still on its current turn, so this waits in line behind it, keeping the time you sent it. Next: wait (you'll get both replies)."),
             DirectResult.Sent => Ok(chat, "sent", $"Sent to {guest}. Next: wait for its reply."),
             DirectResult.WaitingForOwner when info.Consent == ChatConsent.Open => Ok(chat, "waiting_for_owner", $"Saved. {guest} starts once the owner allows this chat in Pulse. Next: wait."),
             DirectResult.WaitingForOwner => Ok(chat, "needs_owner", $"Saved, but you have sent {info.DirectorTurns} messages without the owner, so Pulse waits for the owner to let you go on. Tell the owner, then wait."),
@@ -158,7 +186,7 @@ public sealed class ChatDoor
 
     // ---- wait --------------------------------------------------------------------------------------
 
-    private async Task<JsonObject> Wait(JsonObject req, CancellationToken token)
+    private async Task<(JsonObject, Func<Task>?)> Wait(JsonObject req, CancellationToken token)
     {
         int seconds = Math.Clamp(Int(req, "timeout") ?? 45, 1, MaxWaitSeconds);
         var ready = new TaskCompletionSource(TaskCreationOptions.RunContinuationsAsynchronously);
@@ -167,27 +195,43 @@ public sealed class ChatDoor
         {
             if (id is not null && (changed == id || changed.Length == 0) && Ready(id)) ready.TrySetResult();
         }
-        var early = await OnHub<JsonObject?>(() =>
+        var early = await OnHub<(JsonObject, List<string>)?>(() =>
         {
-            if (Mine(req, out var chat, allowGone: true) is { } problem) return problem;
+            if (Mine(req, out var chat, allowGone: true) is { } problem) return (problem, []);
             id = chat!.Info.Id;
             if (Ready(id)) return Answer(id, timedOut: false);
             _hub.Changed += OnChanged;
             _hub.MarkDirectorWaiting(id, true);
             return null;
         }).ConfigureAwait(false);
-        if (early is not null) return early;
+        if (early is { } now) return (now.Item1, Deliver(id, now.Item2, token));
         try
         {
             await Task.WhenAny(ready.Task, Task.Delay(TimeSpan.FromSeconds(seconds), token)).ConfigureAwait(false);
         }
         catch (OperationCanceledException) { }
-        return await OnHub(() =>
+        var (answer, given) = await OnHub(() =>
         {
             _hub.Changed -= OnChanged;
             _hub.MarkDirectorWaiting(id!, false);
             return Answer(id!, timedOut: !ready.Task.IsCompleted);
         }).ConfigureAwait(false);
+        return (answer, Deliver(id, given, token));
+    }
+
+    /// <summary>Marks messages as given to the director, to be run once the answer holding them has reached it. A cancelled wait gives nothing.</summary>
+    private Func<Task>? Deliver(string? id, List<string> given, CancellationToken token)
+    {
+        if (id is null || given.Count == 0 || token.IsCancellationRequested) return null;
+        return () => OnHub(() =>
+        {
+            if (_hub.Get(id) is not { } chat) return 0;
+            int n = 0;
+            foreach (var m in chat.Messages)
+                if (!m.ToldDirector && given.Contains(m.Id)) { m.ToldDirector = true; n++; }
+            if (n > 0) _hub.Persist(chat);
+            return n;
+        });
     }
 
     /// <summary>Something for the director: the chat ended, or there is news (and the guest is done, or the owner or Pulse spoke).</summary>
@@ -204,22 +248,43 @@ public sealed class ChatDoor
     private static List<ChatMessage> Fresh(ChatFile chat) =>
         chat.Messages.Where(m => !m.ToldDirector && !m.Working && m.Author != chat.Info.Director).ToList();
 
-    private JsonObject Answer(string id, bool timedOut)
+    /// <summary>What's new for the director, and the messages it holds (marked as given only once delivered).</summary>
+    private (JsonObject, List<string>) Answer(string id, bool timedOut)
     {
-        if (_hub.Get(id) is not { } chat) return new JsonObject { ["ok"] = true, ["chat"] = id, ["state"] = "closed", ["text"] = "This chat was deleted in Pulse." };
+        if (_hub.Get(id) is not { } chat) return (new JsonObject { ["ok"] = true, ["chat"] = id, ["state"] = "closed", ["text"] = "This chat was deleted in Pulse." }, []);
         var info = chat.Info;
         var fresh = Fresh(chat);
-        foreach (var m in fresh) m.ToldDirector = true;
         info.DirectorSeen = DateTimeOffset.UtcNow;
-        if (fresh.Count > 0) _hub.Persist(chat);
         var state = StateOf(chat, fresh);
         var sb = new StringBuilder();
         foreach (var m in fresh) Describe(sb, chat, m);
         if (fresh.Count == 0) sb.Append(timedOut ? "Nothing new yet.\n" : "");
+        if (_hub.WorkingReply(id) is { } working) sb.Append(ChatRules.ActivityLine(working.Author, working, DateTimeOffset.UtcNow)).Append('\n');
         sb.Append(Next(chat, state));
         var answer = Ok(chat, state, sb.ToString().TrimEnd());
         answer["items"] = Items(chat, fresh);
-        return answer;
+        if (_hub.WorkingReply(id) is { } w) answer["working"] = Working(w);
+        return (answer, fresh.Select(m => m.Id).ToList());
+    }
+
+    private static JsonObject Working(ChatMessage reply)
+    {
+        var now = DateTimeOffset.UtcNow;
+        var o = new JsonObject { ["agent"] = reply.Author, ["steps"] = reply.Steps.Count(s => s.Kind != "say"), ["text"] = ChatRules.ActivityLine(reply.Author, reply, now) };
+        if (reply.Turn is { } t)
+        {
+            o["started"] = t.Started.ToString("o", CultureInfo.InvariantCulture);
+            o["working_seconds"] = (int)t.Took(now).TotalSeconds;
+            if (t.Activity is { } a)
+            {
+                o["doing"] = a.Kind;
+                o["doing_seconds"] = (int)(now - a.Since).TotalSeconds;
+                o["quiet_seconds"] = (int)(now - a.Last).TotalSeconds;
+                o["pictures"] = a.Pictures;
+            }
+            o["maybe_stuck"] = ChatRules.Quiet(t, now) is not null;
+        }
+        return o;
     }
 
     private string StateOf(ChatFile chat, List<ChatMessage> fresh)
@@ -246,9 +311,13 @@ public sealed class ChatDoor
         var guest = Agent.Name(info.Guest ?? Agent.Other(info.Director));
         return state switch
         {
+            "reply" when chat.Messages.LastOrDefault(m => m.Author == info.Guest && m.Kind == ChatKind.Text) is { Error: { } error } && error != "Stopped." =>
+                $"Next: {guest} ended without finishing ({error}). Ask again with say, or tell the owner.",
             "reply" or "idle" => $"Next: your turn. Send the next request with say, or close the chat when the work is done.",
             "owner" => $"Next: the owner wrote in Pulse ({guest} sees it too). The owner's word comes first: answer or adjust with say, then wait.",
-            "working" => $"Next: {guest} is still working. Wait again.",
+            "working" when _hub.WorkingReply(info.Id)?.Turn is { } turn && ChatRules.Quiet(turn, DateTimeOffset.UtcNow) is { } quiet =>
+                $"Next: {guest} has shown no sign of activity for {ChatRules.Span(quiet)}. It may be stuck: wait once more, or tell the owner, who can stop it in Pulse.",
+            "working" => $"Next: {guest} is still working (a picture turn can take half an hour). Wait again.",
             "needs_owner" => $"Next: waiting for the owner in Pulse ({OwnerReason(chat)}). Tell the owner, then wait again.",
             "declined" => "The owner didn't allow this chat.",
             "closed" => "This chat is closed.",
@@ -281,6 +350,7 @@ public sealed class ChatDoor
         var info = chat.Info;
         sb.Append(info.Title).Append(" · ").Append(Agent.Name(info.Guest ?? info.Agents.FirstOrDefault() ?? "")).Append(" in ").Append(info.Folder ?? "a quick chat").Append('\n');
         foreach (var m in shown) Describe(sb, chat, m, you: Str(req, "as"));
+        if (_hub.WorkingReply(id) is { } working) sb.Append(ChatRules.ActivityLine(working.Author, working, DateTimeOffset.UtcNow)).Append('\n');
         var state = info.DirectorOutside ? StateOf(chat, []) : info.IsDirected ? Gone(info) : "owner_directs";
         var answer = Ok(chat, state, sb.ToString().TrimEnd());
         answer["items"] = Items(chat, shown);
@@ -395,12 +465,40 @@ public sealed class ChatDoor
         var text = m.Text.Trim();
         sb.Append(at).Append(who).Append(": ").Append(text.Length > 0 ? text : m.Error is { } e ? "(stopped: " + e + ")" : "(no answer)").Append('\n');
         if (text.Length > 0 && m.Error is { } error) sb.Append("  (stopped: ").Append(error).Append(")\n");
+        var turn = m.IsAgent ? m.Turn : null;
+        if (turn is not null) sb.Append("  Took: ").Append(ChatRules.TimesOf(turn, DateTimeOffset.UtcNow)).Append('\n');
         if (m.Images.Count > 0) sb.Append("  Pictures: ").Append(ChatRules.PictureList(info, m.Images)).Append('\n');
         if (m.Overwrote is { Count: > 0 } over)
             sb.Append("  Saved over an earlier version (not a new one): ").Append(ChatRules.PictureList(info, over)).Append(". Check nothing approved was lost.\n");
         if (m.Author == info.Guest && m.Images.Count > 0)
             sb.Append("  Before you approve: open each picture with look (whole and every part) and hunt for faults; after an edit, measure it with diff.\n");
-        if (m.Steps.Count(s => s.Kind == "edit") is > 0 and var edits) sb.Append("  Changed ").Append(edits).Append(edits == 1 ? " file" : " files").Append(": ")
+        if (turn is not null)
+        {
+            var name = Agent.Name(m.Author);
+            var files = turn.Own.Where(f => !f.IsImage).ToList();
+            if (files.Count > 0) sb.Append("  Changed ").Append(files.Count).Append(files.Count == 1 ? " file: " : " files: ")
+                .Append(string.Join(", ", files.Take(12).Select(f => ChatRules.Relative(info, f.Path) + (f.Change == "changed" ? "" : " (" + f.Change + ")")))).Append(files.Count > 12 ? $", and {files.Count - 12} more" : "").Append('\n');
+            var around = turn.Around.ToList();
+            if (around.Count > 0)
+            {
+                sb.Append("  Not by ").Append(name).Append(": ").Append(around.Count).Append(around.Count == 1 ? " file" : " files")
+                  .Append(" changed in the folder during this turn with nothing to say ").Append(name).Append(" made ").Append(around.Count == 1 ? "it" : "them").Append(": ");
+                foreach (var group in around.GroupBy(f => f.OtherChat).Take(4))
+                {
+                    var paths = group.Select(f => f.Path).ToList();
+                    sb.Append(ChatRules.PictureList(info, paths, 8)).Append(group.Key is { } other ? $" (by chat {other})" : "").Append("; ");
+                }
+                sb.Length -= 2;
+                sb.Append(". Don't credit ").Append(name).Append(" with these.\n");
+            }
+            if (turn.NamedNotChanged.Count > 0)
+                sb.Append("  Named, but not changed this turn: ").Append(string.Join(", ", turn.NamedNotChanged.Take(8).Select(p => ChatRules.Relative(info, p)))).Append(". Check they were really saved.\n");
+            if (turn.MovedToWork.Count > 0)
+                sb.Append("  Pulse moved ").Append(turn.MovedToWork.Count).Append(turn.MovedToWork.Count == 1 ? " work file" : " work files").Append(" out of the outputs into the chat's work folder.\n");
+            else if (turn.WorkFiles > 0)
+                sb.Append("  Work files (not outputs): ").Append(turn.WorkFiles).Append('\n');
+        }
+        else if (m.Steps.Count(s => s.Kind == "edit") is > 0 and var edits) sb.Append("  Changed ").Append(edits).Append(edits == 1 ? " file" : " files").Append(": ")
             .Append(string.Join(", ", m.Steps.Where(s => s.Kind == "edit").Select(s => s.Text).Distinct().Take(12))).Append('\n');
     }
 
@@ -420,6 +518,25 @@ public sealed class ChatDoor
             if (m.State is { } state) item["state"] = state;
             if (m.Error is { } error) item["error"] = error;
             if (m.Images.Count > 0) item["pictures"] = new JsonArray(m.Images.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray());
+            if (m.IsAgent && m.Turn is { } t)
+            {
+                item["queued"] = t.Queued.ToString("o", CultureInfo.InvariantCulture);
+                item["started"] = t.Started.ToString("o", CultureInfo.InvariantCulture);
+                if (t.Finished is { } end)
+                {
+                    item["finished"] = end.ToString("o", CultureInfo.InvariantCulture);
+                    item["took_seconds"] = (int)(end - t.Started).TotalSeconds;
+                }
+                item["waited_seconds"] = (int)t.Waited.TotalSeconds;
+                if (t.Ended is { } ended) item["ended"] = ended;
+                if (t.Model.Length > 0) item["model"] = t.Model;
+                item["files"] = new JsonArray(t.Own.Select(f => (JsonNode)new JsonObject { ["path"] = f.Path, ["kind"] = f.Kind, ["change"] = f.Change, ["evidence"] = string.Join(",", f.Evidence) }).ToArray());
+                if (t.Around.Any()) item["not_by_it"] = new JsonArray(t.Around.Select(f => (JsonNode)new JsonObject { ["path"] = f.Path, ["change"] = f.Change, ["chat"] = f.OtherChat }).ToArray());
+                if (t.NamedNotChanged.Count > 0) item["named_not_changed"] = new JsonArray(t.NamedNotChanged.Select(p => (JsonNode)JsonValue.Create(p)!).ToArray());
+                if (t.WorkFiles > 0) item["work_files"] = t.WorkFiles;
+                if (t.TokensIn is { } tin) item["tokens_in"] = tin;
+                if (t.TokensOut is { } tout) item["tokens_out"] = tout;
+            }
             array.Add(item);
         }
         return array;

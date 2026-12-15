@@ -13,6 +13,9 @@ namespace Toolbox.Cli;
 internal static class McpServer
 {
     private static readonly object WriteLock = new();
+
+    /// <summary>Tool calls still running, by request id, so a cancelled call can let go of Pulse (which then knows its answer never arrived).</summary>
+    private static readonly System.Collections.Concurrent.ConcurrentDictionary<string, CancellationTokenSource> Calls = new();
     private static string? _client;
 
     public static int Run()
@@ -33,16 +36,33 @@ internal static class McpServer
             if (msg is null) continue;
             // Tool calls can wait a long time: each runs on its own so pings and other calls aren't
             // held up. Everything else (initialize first of all) is answered in order, right away.
+            if (msg["method"]?.GetValue<string>() == "notifications/cancelled")
+            {
+                if (msg["params"]?["requestId"]?.ToJsonString() is { } cancelled && Calls.TryGetValue(cancelled, out var call)) call.Cancel();
+                continue;
+            }
             if (msg["method"]?.GetValue<string>() != "tools/call")
             {
                 if (Handle(msg) is { } now) Write(output, now);
                 continue;
             }
             pending.RemoveAll(t => t.IsCompleted);
+            var key = msg["id"]?.ToJsonString() ?? "";
+            var cts = new CancellationTokenSource();
+            Calls[key] = cts;
             pending.Add(Task.Run(() =>
             {
-                var reply = Handle(msg);
-                if (reply is not null) Write(output, reply);
+                try
+                {
+                    var reply = Handle(msg, cts.Token);
+                    // A cancelled call gets no answer (the client has stopped listening for it).
+                    if (reply is not null && !cts.IsCancellationRequested) Write(output, reply);
+                }
+                finally
+                {
+                    Calls.TryRemove(key, out _);
+                    cts.Dispose();
+                }
             }));
         }
         Task.WaitAll([.. pending], TimeSpan.FromSeconds(5));
@@ -54,7 +74,7 @@ internal static class McpServer
         lock (WriteLock) output.WriteLine(reply.ToJsonString());
     }
 
-    internal static JsonObject? Handle(JsonObject msg)
+    internal static JsonObject? Handle(JsonObject msg, CancellationToken cancel = default)
     {
         var id = msg["id"]?.DeepClone();
         var method = msg["method"]?.GetValue<string>();
@@ -67,13 +87,18 @@ internal static class McpServer
                 "initialize" => Result(id, Initialize(p)),
                 "ping" => Result(id, new JsonObject()),
                 "tools/list" => Result(id, new JsonObject { ["tools"] = Tools() }),
-                "tools/call" => Result(id, Call(p)),
+                "tools/call" => Result(id, Call(p, cancel)),
                 _ => Error(id, -32601, $"Method not found: {method}"),
             };
         }
         catch (Exception ex) when (ex is InvalidOperationException or FormatException or System.Text.Json.JsonException)
         {
             return Error(id, -32602, ex.Message);
+        }
+        catch (Exception ex)
+        {
+            // Every request gets an answer, even one that went wrong in a way nobody expected.
+            return Result(id, Text($"Imp Lab's MCP server couldn't answer that ({ex.GetType().Name}: {ex.Message}). Try again; if it keeps happening, tell the user.", error: true));
         }
     }
 
@@ -183,7 +208,7 @@ internal static class McpServer
         }
     }
 
-    private static JsonObject Call(JsonObject? p)
+    private static JsonObject Call(JsonObject? p, CancellationToken cancel = default)
     {
         var name = p?["name"]?.GetValue<string>() ?? "";
         var args = p?["arguments"] as JsonObject ?? new JsonObject();
@@ -236,7 +261,8 @@ internal static class McpServer
             default:
                 return Text($"Unknown tool {name}.", error: true);
         }
-        var answer = ChatPipe.Ask(req.ToJsonString(), TimeSpan.FromSeconds(wait));
+        var answer = ChatPipe.Ask(req.ToJsonString(), TimeSpan.FromSeconds(wait), cancel: cancel);
+        if (answer is null && cancel.IsCancellationRequested) return Text("Cancelled.", error: true);
         if (answer is null) return Text("Pulse isn't answering. Imp Lab must be running with Pulse on. Tell the user.", error: true);
         var node = JsonNode.Parse(answer) as JsonObject;
         var text = node?["text"]?.GetValue<string>() ?? answer;

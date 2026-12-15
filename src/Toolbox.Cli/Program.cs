@@ -45,6 +45,11 @@ internal static class Program
         {
             return Fail(ex.Message);
         }
+        catch (Exception ex) when (args[0].ToLowerInvariant() is "chat" or "mcp")
+        {
+            // A chat command always answers, even when something went wrong that nobody expected.
+            return Fail($"{ex.GetType().Name}: {ex.Message}");
+        }
 
         try
         {

@@ -182,6 +182,12 @@ public static class AgentCommands
             args.Add("--add-dir");
             args.Add(notes);
         }
+        // The chat's work folder (scripts, test renders) is outside the project: let Claude write there.
+        if (chat.Permission != ChatPermission.Read)
+        {
+            args.Add("--add-dir");
+            args.Add(ChatRules.WorkFolder(chat));
+        }
         args.Add("--append-system-prompt");
         args.Add(ChatRules.Preamble(chat, Agent.Claude));
         var denied = DeniedRules(chat, Agent.Claude);
@@ -241,7 +247,10 @@ public static class AgentCommands
         if (!HasCodeModeHost(exe)) args.AddRange(["-c", "features.code_mode_host=false"]);
         if (chat.ModelOf(Agent.Codex) is { Length: > 0 } model) args.AddRange(["-c", $"model=\"{model.Replace("\"", "", StringComparison.Ordinal)}\""]);
         args.Add("-");
-        var input = first ? ChatRules.Preamble(chat, Agent.Codex) + "\n\n---\n\n" + prompt : prompt;
+        // Codex is given the room's rules in its first message; a later turn gets what changed since.
+        var rules = ChatRules.Preamble(chat, Agent.Codex);
+        var update = first ? null : ChatRules.RulesUpdate(chat.RulesGiven.GetValueOrDefault(Agent.Codex), rules);
+        var input = first ? rules + "\n\n---\n\n" + prompt : update is null ? prompt : update + "\n\n---\n\n" + prompt;
         return new AgentLaunch(Agent.Codex, exe, args, workDir, input) { Env = EnvFor(chat) };
     }
 

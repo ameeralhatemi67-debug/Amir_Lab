@@ -371,7 +371,8 @@ internal static class ChatViews
             chip.Child = ChatLook.Text(Lang.T($"to {Agent.Name(to)}", $"إلى {Agent.Name(to)}"), 10.5, "Brush.Text2", FontWeights.SemiBold);
             head.Children.Add(chip);
         }
-        var when = ChatLook.Text(m.Working ? Lang.T("working…", "يعمل…") : ChatLook.Time(m.At), 11, "Brush.Text3");
+        var when = ChatLook.Text(m.Working ? Lang.T("working…", "يعمل…") : m.Turn is { Finished: not null } done ? Times(done) : ChatLook.Time(m.At), 11, "Brush.Text3");
+        if (m.Turn is { } record && !m.Working) when.ToolTip = TimesTip(record);
         when.Margin = new Thickness(8, 0, 0, 0);
         when.VerticalAlignment = VerticalAlignment.Center;
         head.Children.Add(when);
@@ -384,10 +385,23 @@ internal static class ChatViews
         body.Children.Add(head);
 
         if (m.Text.Length > 0) body.Children.Add(ChatText.Render(m.Text));
-        else if (m.Working)
+        if (m.Working)
         {
-            var last = m.Steps.LastOrDefault(s => s.Kind != "say");
-            body.Children.Add(ChatLook.Text(last is null ? Lang.T("Starting…", "يبدأ…") : last.Text + "…", 12.5, "Brush.Text3"));
+            if (m.Turn is { } running)
+            {
+                // What the turn is doing right now, so a long picture turn never looks stuck (and a stuck one says so).
+                var now = DateTimeOffset.UtcNow;
+                bool quiet = ChatRules.Quiet(running, now) is not null;
+                var line = ChatLook.Text(ActivityLine(m, running, now), 12, quiet ? "Brush.Text" : "Brush.Text3");
+                if (quiet) line.Foreground = ChatLook.AmberInk;
+                line.Margin = new Thickness(0, m.Text.Length > 0 ? 4 : 0, 0, 0);
+                body.Children.Add(line);
+            }
+            else if (m.Text.Length == 0)
+            {
+                var last = m.Steps.LastOrDefault(s => s.Kind != "say");
+                body.Children.Add(ChatLook.Text(last is null ? Lang.T("Starting…", "يبدأ…") : last.Text + "…", 12.5, "Brush.Text3"));
+            }
         }
         if (m.Error is { } error && !(m.Working))
         {
@@ -426,9 +440,116 @@ internal static class ChatViews
         }
 
         if (m.Images.Count > 0) body.Children.Add(Pictures(chat, m, act));
+        if (!m.Working && m.Turn is { } turn) AddFileNotes(body, chat, m, turn, act);
         row.Children.Add(body);
         if (m.Text.Length > 0) row.ContextMenu = CopyMenu(m.Text, act);
         return row;
+    }
+
+    // ---- the turn record ---------------------------------------------------------------------------
+
+    private static string Clock(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
+
+    private static string Span(TimeSpan t)
+    {
+        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+        int h = (int)t.TotalHours, min = t.Minutes, sec = (int)t.TotalSeconds;
+        return t.TotalSeconds < 60 ? Lang.T($"{sec} s", $"{sec} ث")
+            : t.TotalMinutes < 60 ? Lang.T($"{(int)t.TotalMinutes} min", $"{(int)t.TotalMinutes} د")
+            : min == 0 ? Lang.T($"{h} h", $"{h} س") : Lang.T($"{h} h {min} min", $"{h} س {min} د");
+    }
+
+    /// <summary>"10:21 → 10:45 · 23 min": when the agent started and finished, and how long it took.</summary>
+    private static string Times(TurnRecord turn) =>
+        Clock(turn.Started) + Lang.T(" → ", " ← ") + Clock(turn.Finished ?? turn.Started) + " · " + Span(turn.Took(DateTimeOffset.UtcNow))
+        + (turn.Waited >= TimeSpan.FromSeconds(5) ? Lang.T($" · waited {Span(turn.Waited)}", $" · انتظر {Span(turn.Waited)}") : "");
+
+    private static string TimesTip(TurnRecord turn)
+    {
+        var lines = new List<string>
+        {
+            Lang.T($"Asked at {Clock(turn.Queued)}", $"طُلب الساعة {Clock(turn.Queued)}"),
+            Lang.T($"Started at {Clock(turn.Started)}", $"بدأ الساعة {Clock(turn.Started)}"),
+        };
+        if (turn.Finished is { } end) lines.Add(Lang.T($"Finished at {Clock(end)}, after {Span(turn.Took(end))}", $"انتهى الساعة {Clock(end)}، بعد {Span(turn.Took(end))}"));
+        if (turn.Waited >= TimeSpan.FromSeconds(5)) lines.Add(Lang.T($"Waited {Span(turn.Waited)} in line behind another turn", $"انتظر {Span(turn.Waited)} في الدور خلف دور آخر"));
+        if (turn.TokensIn is { } tin && turn.TokensOut is { } tout) lines.Add(Lang.T($"Tokens: {tin:N0} in, {tout:N0} out", $"الرموز: {tin:N0} داخلة، {tout:N0} خارجة"));
+        return string.Join("\n", lines);
+    }
+
+    private static string Doing(TurnActivity a) => a.Kind switch
+    {
+        "generating" => Lang.T("generating a picture", "يصنع صورة"),
+        "running" => a.Text.Length > 0 ? Lang.T("running ", "يشغّل ") + a.Text : Lang.T("running a command", "يشغّل أمرًا"),
+        "editing" => a.Text.Length > 0 ? Lang.T("editing ", "يعدّل ") + a.Text : Lang.T("editing files", "يعدّل ملفات"),
+        "reading" => a.Text.Length > 0 ? Lang.T("reading ", "يقرأ ") + a.Text : Lang.T("reading", "يقرأ"),
+        "searching" => Lang.T("searching", "يبحث"),
+        "checking" => a.Text.Length > 0 ? Lang.T("using ", "يستخدم ") + a.Text : Lang.T("checking its work", "يراجع عمله"),
+        "waiting" => Lang.T("waiting", "ينتظر"),
+        _ => Lang.T("thinking", "يفكّر"),
+    };
+
+    /// <summary>"Working 14 min · 23 steps · generating a picture for 40 s · 2 pictures so far".</summary>
+    private static string ActivityLine(ChatMessage m, TurnRecord turn, DateTimeOffset now)
+    {
+        var parts = new List<string> { Lang.T($"Working {Span(turn.Took(now))}", $"يعمل منذ {Span(turn.Took(now))}") };
+        int steps = m.Steps.Count(s => s.Kind != "say");
+        if (steps > 0) parts.Add(Lang.T(steps == 1 ? "1 step" : $"{steps} steps", $"{steps} خطوة"));
+        if (turn.Activity is { } a)
+        {
+            parts.Add(Doing(a) + Lang.T($" for {Span(now - a.Since)}", $" منذ {Span(now - a.Since)}"));
+            if (a.Pictures > 0) parts.Add(Lang.T(a.Pictures == 1 ? "1 picture so far" : $"{a.Pictures} pictures so far", $"{a.Pictures} صورة حتى الآن"));
+        }
+        if (ChatRules.Quiet(turn, now) is { } quiet)
+            parts.Add(Lang.T($"nothing has happened for {Span(quiet)}: it may be stuck. You can stop it.", $"لا نشاط منذ {Span(quiet)}: ربما توقف. يمكنك إيقافه."));
+        return string.Join(" · ", parts);
+    }
+
+    /// <summary>
+    /// What the record says besides the pictures: files that changed around the turn but aren't
+    /// the agent's (folded), files its reply named that didn't change, and work files moved aside.
+    /// </summary>
+    private static void AddFileNotes(StackPanel body, ChatFile chat, ChatMessage m, TurnRecord turn, ChatActions act)
+    {
+        var name = Agent.Name(m.Author);
+        if (turn.NamedNotChanged.Count > 0)
+        {
+            var names = string.Join(", ", turn.NamedNotChanged.Take(4).Select(IOPath.GetFileName)) + (turn.NamedNotChanged.Count > 4 ? "…" : "");
+            var t = ChatLook.Text(Lang.T($"Named, but not changed in this turn: {names}", $"ذُكرت ولم تتغير في هذا الدور: {names}"), 11.5, "Brush.Text", FontWeights.SemiBold);
+            t.Foreground = ChatLook.AmberInk;
+            t.Margin = new Thickness(0, 6, 0, 0);
+            t.ToolTip = string.Join("\n", turn.NamedNotChanged.Select(p => ChatRules.Relative(chat.Info, p)));
+            body.Children.Add(t);
+        }
+        if (turn.MovedToWork.Count > 0)
+            body.Children.Add(ChatLook.Text(Lang.T(turn.MovedToWork.Count == 1 ? "Pulse moved 1 work file out of the outputs into the chat's work folder." : $"Pulse moved {turn.MovedToWork.Count} work files out of the outputs into the chat's work folder.", $"نقل نبض {turn.MovedToWork.Count} من ملفات العمل من المخرجات إلى مجلد عمل المحادثة."), 11.5, "Brush.Text3").With(t => { t.Margin = new Thickness(0, 6, 0, 0); t.ToolTip = string.Join("\n", turn.MovedToWork); }));
+        var around = turn.Around.ToList();
+        if (around.Count == 0) return;
+        var key = m.Id + ":around";
+        bool open = act.IsExpanded(key);
+        var toggle = new Button { Style = SettingsPage.Res("Lap.Chip"), HorizontalAlignment = HorizontalAlignment.Left, Margin = new Thickness(0, 6, 0, 0), Height = 26, Padding = new Thickness(10, 0, 10, 0) };
+        var label = Lang.T(around.Count == 1 ? $"1 file changed in the folder during this turn, not by {name}" : $"{around.Count} files changed in the folder during this turn, not by {name}",
+                           $"تغيّر {around.Count} ملف في المجلد خلال هذا الدور، ليس من {name}");
+        toggle.Content = ChatLook.Text(label + " · " + (open ? Lang.T("Hide", "إخفاء") : Lang.T("Show", "عرض")), 11.5, "Brush.Text2", FontWeights.SemiBold);
+        toggle.ToolTip = Lang.T($"Nothing {name} did names these files: another session, chat or program changed them while it worked.", $"لا شيء مما فعله {name} يذكر هذه الملفات: غيّرتها جلسة أو محادثة أو برنامج آخر أثناء عمله.");
+        toggle.Click += (_, _) => act.ToggleSteps(key);
+        body.Children.Add(toggle);
+        if (!open) return;
+        var list = new StackPanel { Margin = new Thickness(0, 6, 0, 0) };
+        foreach (var f in around.Take(40))
+        {
+            var who = f.OtherChat is { } other ? Lang.T($" (chat {other})", $" (محادثة {other})") : "";
+            var change = f.Change switch { "created" => Lang.T(" · new", " · جديد"), "deleted" => Lang.T(" · deleted", " · محذوف"), _ => "" };
+            var t = ChatLook.Text(ChatRules.Relative(chat.Info, f.Path) + change + who, 11.5, "Brush.Text2");
+            t.FontFamily = ChatLook.Mono;
+            t.FlowDirection = FlowDirection.LeftToRight;
+            t.Margin = new Thickness(0, 1, 0, 1);
+            list.Children.Add(t);
+        }
+        if (around.Count > 40) list.Children.Add(ChatLook.Text(Lang.T($"and {around.Count - 40} more", $"و{around.Count - 40} أخرى"), 11.5, "Brush.Text3"));
+        var box = new Border { Child = list, CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 7, 10, 7) };
+        box.SetResourceReference(Border.BackgroundProperty, "Brush.Line");
+        body.Children.Add(box);
     }
 
     private static string StepsSummary(IReadOnlyList<ChatStep> steps)

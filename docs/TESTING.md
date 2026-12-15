@@ -102,6 +102,8 @@ dotnet test tests/Toolbox.Windows.Tests --filter HomeWindowTests
   - `NudgePlannerTests` (Core, fake clock and signals): rules R1–R14 and a restart that must not nudge again at once.
   - `HomeWindowTests.Notes` (Windows, off-screen): Before today, Today, the Daily log, Notes, the setup, a template from a file and the glow card, in light, dark, English and Arabic, each rebuilt twice in place; plus a real carry-over write checked line by line.
 
+- **Imp Majlis Checkpoint 1.7 tests** (15 Dec 2026, stand-in agents only). `MajlisRecordTests` (Core): two chats in one folder while another program saves files, as an image job and as a code job (each reply lists only its own files, the rest apart with the other chat); "saved over" only of the agent's own files, and a `Saved:` line that didn't happen; the paths a reply names (not its inputs, not web addresses); work files moved out of the outputs, and the work folder going with a deleted chat; times and a request waiting in line; what a running turn is doing and a long silence; the streams' activity and token events; Codex's session log read only as it grows; a cancelled wait that loses nothing; a rule changed mid-chat; the folder looked at off the owner's thread. `PulseChatTests` and `PulseDirectorTests` now name the files their stand-ins save.
+
 ### Known flaky tests
 
 Both are known to fail now and then. Run the failing one again by itself before looking for a cause.

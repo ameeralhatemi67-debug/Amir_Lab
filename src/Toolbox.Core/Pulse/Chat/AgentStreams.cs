@@ -20,6 +20,15 @@ public sealed record NoticeEvent(string Text) : AgentEvent;
 /// <summary>Claude's limits as its answers report them (0–100), when present.</summary>
 public sealed record LimitsEvent(double? FiveHour, double? Week) : AgentEvent;
 
+/// <summary>
+/// What the agent is doing now, when its stream says so before the step is done (a command that
+/// started, thinking). <see cref="Kind"/> is one of <see cref="TurnActivity.Kind"/>'s words.
+/// </summary>
+public sealed record ActivityEvent(string Kind, string Text) : AgentEvent;
+
+/// <summary>The tokens a turn used, when the agent reports them.</summary>
+public sealed record UsageEvent(long? In, long? Out) : AgentEvent;
+
 /// <summary>The turn is over: the final answer, what was not allowed, or what went wrong.</summary>
 public sealed record DoneEvent(string? Answer, IReadOnlyList<DeniedAction> Denied, string? Error) : AgentEvent;
 
@@ -45,6 +54,7 @@ public static class ClaudeStream
                     {
                         var kind = Str(part, "type");
                         if (kind == "text" && Str(part, "text") is { Length: > 0 } text) yield return new TextEvent(text);
+                        else if (kind is "thinking" or "redacted_thinking") yield return new ActivityEvent("thinking", "");
                         else if (kind == "tool_use") yield return new StepEvent(Step(Str(part, "name") ?? "", part.TryGetProperty("input", out var input) ? input : default));
                     }
                 }
@@ -64,6 +74,8 @@ public static class ClaudeStream
                         if (!denied.Any(x => x.Rule == action.Rule)) denied.Add(action);
                     }
                 }
+                if (root.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
+                    yield return new UsageEvent(Sum(usage, "input_tokens", "cache_read_input_tokens", "cache_creation_input_tokens"), Sum(usage, "output_tokens"));
                 bool error = root.TryGetProperty("is_error", out var e) && e.ValueKind == JsonValueKind.True;
                 var result = Str(root, "result");
                 var subtype = Str(root, "subtype");
@@ -75,6 +87,27 @@ public static class ClaudeStream
         }
     }
 
+    /// <summary>The sum of the counts present, or null when none is.</summary>
+    internal static long? Sum(JsonElement o, params string[] names)
+    {
+        long? total = null;
+        foreach (var n in names)
+            if (o.ValueKind == JsonValueKind.Object && o.TryGetProperty(n, out var v) && v.TryGetInt64(out var x)) total = (total ?? 0) + x;
+        return total;
+    }
+
+    /// <summary>The moment a step kind stands for, while it runs.</summary>
+    public static string ActivityOf(string stepKind) => stepKind switch
+    {
+        "read" => "reading",
+        "edit" => "editing",
+        "run" => "running",
+        "web" => "searching",
+        "image" => "generating",
+        "say" => "thinking",
+        _ => "checking",
+    };
+
     private static double? Utilisation(JsonElement windows, string name) =>
         windows.TryGetProperty(name, out var w) && w.TryGetProperty("utilization", out var u) && u.TryGetDouble(out var v) ? Math.Round(v * 100, 1) : null;
 
@@ -84,8 +117,8 @@ public static class ClaudeStream
         string? path = Str(input, "file_path") ?? Str(input, "notebook_path") ?? Str(input, "path");
         return tool switch
         {
-            "Edit" or "MultiEdit" or "NotebookEdit" => new ChatStep { Kind = "edit", Text = "Edited " + (path ?? "a file") },
-            "Write" => new ChatStep { Kind = "edit", Text = "Wrote " + (path ?? "a file") },
+            "Edit" or "MultiEdit" or "NotebookEdit" => new ChatStep { Kind = "edit", Text = "Edited " + (path ?? "a file"), Path = path },
+            "Write" => new ChatStep { Kind = "edit", Text = "Wrote " + (path ?? "a file"), Path = path },
             "Read" => new ChatStep { Kind = "read", Text = "Read " + (path ?? "a file") },
             "Glob" or "Grep" => new ChatStep { Kind = "read", Text = "Searched for " + (Str(input, "pattern") ?? "files") },
             "Bash" or "PowerShell" => new ChatStep { Kind = "run", Text = "Ran " + Short(Str(input, "command") ?? "a command", 120) },
@@ -170,11 +203,16 @@ public sealed class CodexStream
             case "turn.started":
                 _started = true;
                 break;
+            case "item.started":
+                if (root.TryGetProperty("item", out var begun) && Begun(begun) is { } activity) yield return activity;
+                break;
             case "item.completed":
                 if (!root.TryGetProperty("item", out var item)) break;
                 foreach (var e in Item(item)) yield return e;
                 break;
             case "turn.completed":
+                if (root.TryGetProperty("usage", out var usage) && usage.ValueKind == JsonValueKind.Object)
+                    yield return new UsageEvent(ClaudeStream.Sum(usage, "input_tokens"), ClaudeStream.Sum(usage, "output_tokens"));
                 yield return new DoneEvent(_last, [], null);
                 break;
             case "turn.failed":
@@ -190,6 +228,18 @@ public sealed class CodexStream
         }
     }
 
+    /// <summary>A step Codex has started (before it is done): what it is doing now.</summary>
+    private static ActivityEvent? Begun(JsonElement item) => ClaudeStream.Str(item, "type") switch
+    {
+        "command_execution" => new ActivityEvent("running", ClaudeStream.Short(Unwrap(ClaudeStream.Str(item, "command") ?? ""), 120)),
+        "file_change" => new ActivityEvent("editing", ""),
+        "web_search" => new ActivityEvent("searching", ClaudeStream.Str(item, "query") ?? ""),
+        "mcp_tool_call" => new ActivityEvent("checking", ClaudeStream.Str(item, "tool") ?? ""),
+        "reasoning" => new ActivityEvent("thinking", ""),
+        var k when k is { Length: > 0 } && k.Contains("image", StringComparison.OrdinalIgnoreCase) => new ActivityEvent("generating", ""),
+        _ => null,
+    };
+
     private IEnumerable<AgentEvent> Item(JsonElement item)
     {
         var kind = ClaudeStream.Str(item, "type");
@@ -203,6 +253,8 @@ public sealed class CodexStream
                 }
                 break;
             case "reasoning":
+                yield return new ActivityEvent("thinking", "");
+                break;
             case "todo_list":
                 break;
             case "command_execution":
@@ -218,7 +270,7 @@ public sealed class CodexStream
                     {
                         var path = ClaudeStream.Str(c, "path") ?? "a file";
                         var how = ClaudeStream.Str(c, "kind") switch { "add" => "Created ", "delete" => "Deleted ", _ => "Edited " };
-                        yield return new StepEvent(new ChatStep { Kind = "edit", Text = how + path });
+                        yield return new StepEvent(new ChatStep { Kind = "edit", Text = how + path, Path = path == "a file" ? null : path });
                     }
                 }
                 break;

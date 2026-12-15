@@ -98,8 +98,9 @@ public static partial class ChatRules
             if (chat.DirectorNotes is { Length: > 0 } notes)
                 sb.Append("- ").Append(director).Append("'s conversation with the owner, up to the start of this chat, is in ").Append(notes).Append(". Read it only when the request isn't enough.\n");
             AppendLimits(sb, chat);
-            AppendWorkRules(sb);
+            AppendWorkRules(sb, chat);
             sb.Append("- End each reply that delivers work with these lines, one per file:\n")
+              .Append("  Saved: <the file's path, inside the folder>\n")
               .Append("  Made from: <the file or reference you really used, or \"new\">\n")
               .Append("  Changed: <what you changed>\n")
               .Append("  Size: <width x height for pictures>\n")
@@ -143,14 +144,17 @@ public static partial class ChatRules
         }
         else sb.Append('\n');
         AppendLimits(sb, chat);
-        AppendWorkRules(sb);
+        AppendWorkRules(sb, chat);
         sb.Append("- Write for the user: short and plain. Say what you did and what you need.");
         return sb.ToString();
     }
 
     /// <summary>How every agent in a room works, whoever directs: honest about its tools, never saving over a version, changing only what was asked.</summary>
-    private static void AppendWorkRules(StringBuilder sb)
+    private static void AppendWorkRules(StringBuilder sb, ChatInfo chat)
     {
+        if (chat.Permission != ChatPermission.Read)
+            sb.Append("- Put anything that isn't a deliverable (scripts, test renders, crops, downloads, build output) in your work folder ").Append(WorkFolder(chat))
+              .Append(", never among the outputs. Pulse keeps it for this chat. Name every file you deliver, with its path, in your reply.\n");
         sb.Append("- If you can't do what is asked with a real tool you have, say so before doing anything. Never use a different method without saying so first (for example, a moving cut-out made with code is not a video model).\n");
         sb.Append("- Never save over an earlier version: save a new one next to it (-v2, -v3…), using the next number that doesn't exist yet.\n");
         sb.Append("- When asked to change only part of something, change only that part and keep its size; say if the rest changed too.\n");
@@ -162,6 +166,103 @@ public static partial class ChatRules
             sb.Append("- This is a quick chat without a project folder. Your working folder belongs to Pulse; don't change files on the PC outside it.\n");
         if (chat.Permission == ChatPermission.Read)
             sb.Append("- This chat is read-only: read, explain and plan, but don't change files or run commands that change anything.\n");
+    }
+
+    /// <summary>
+    /// The chat's work folder: for scripts, test renders and anything else that isn't a
+    /// deliverable. It sits in the temp folder, which both agents' sandboxes may write, outside
+    /// the project and its outputs.
+    /// </summary>
+    public static string WorkFolder(ChatInfo chat) => Path.Combine(Path.GetTempPath(), "ImpMajlis", chat.Id);
+
+    /// <summary>
+    /// What an agent is told when the room's rules changed since it last saw them: the lines that
+    /// are new or changed (and, briefly, the ones that no longer apply). Null when nothing changed.
+    /// An agent that never had versioned rules (a chat saved before them) gets the whole rules once.
+    /// </summary>
+    public static string? RulesUpdate(string? given, string now)
+    {
+        if (given == now) return null;
+        if (given is null) return "[The room's rules, as they stand now. They replace what you were told before.]\n" + now;
+        static List<string> Lines(string text) => text.Split('\n').Select(l => l.TrimEnd()).Where(l => l.Trim().Length > 0).ToList();
+        var old = Lines(given);
+        var fresh = Lines(now);
+        var added = fresh.Where(l => !old.Contains(l)).ToList();
+        var gone = old.Where(l => !fresh.Contains(l)).ToList();
+        if (added.Count == 0 && gone.Count == 0) return null;
+        var sb = new StringBuilder("[The room's rules changed since your last turn.]\n");
+        if (added.Count > 0) sb.Append("New or changed:\n").Append(string.Join('\n', added)).Append('\n');
+        if (gone.Count > 0) sb.Append("No longer applies:\n").Append(string.Join('\n', gone.Select(l => "  " + l.TrimStart()))).Append('\n');
+        return sb.ToString().TrimEnd();
+    }
+
+    // ---- times and what a turn is doing ----------------------------------------------------------
+
+    /// <summary>After this long with no sign of activity, a working turn may be stuck (a picture takes about a minute; commands can take several).</summary>
+    public static readonly TimeSpan QuietLimit = TimeSpan.FromMinutes(15);
+
+    /// <summary>A length of time said plainly: "40 s", "23 min", "1 h 5 min".</summary>
+    public static string Span(TimeSpan t)
+    {
+        if (t < TimeSpan.Zero) t = TimeSpan.Zero;
+        if (t.TotalSeconds < 60) return $"{(int)t.TotalSeconds} s";
+        if (t.TotalMinutes < 60) return $"{(int)t.TotalMinutes} min";
+        return t.Minutes == 0 ? $"{(int)t.TotalHours} h" : $"{(int)t.TotalHours} h {t.Minutes} min";
+    }
+
+    private static string Clock(DateTimeOffset at) => at.ToLocalTime().ToString("HH:mm", System.Globalization.CultureInfo.InvariantCulture);
+
+    /// <summary>When a turn ran: "10:21 → 10:45 · 23 min", with the wait in line when there was one.</summary>
+    public static string TimesOf(TurnRecord turn, DateTimeOffset now)
+    {
+        var sb = new StringBuilder(Clock(turn.Started));
+        sb.Append(turn.Finished is { } end ? " → " + Clock(end) + " · " + Span(turn.Took(now)) : " → still working · " + Span(turn.Took(now)) + " so far");
+        if (turn.Waited >= TimeSpan.FromSeconds(5)) sb.Append(" · waited ").Append(Span(turn.Waited)).Append(" in line");
+        return sb.ToString();
+    }
+
+    /// <summary>A moment said plainly ("generating a picture", "running npm test").</summary>
+    public static string Doing(TurnActivity a) => a.Kind switch
+    {
+        "generating" => "generating a picture",
+        "running" => a.Text.Length > 0 ? "running " + a.Text : "running a command",
+        "editing" => a.Text.Length > 0 ? "editing " + a.Text : "editing files",
+        "reading" => a.Text.Length > 0 ? "reading " + a.Text : "reading",
+        "searching" => "searching",
+        "checking" => a.Text.Length > 0 ? "using " + a.Text : "checking its work",
+        "waiting" => "waiting",
+        _ => "thinking",
+    };
+
+    /// <summary>
+    /// What a working turn is doing, in one line: "Codex: working 14 min · 23 steps · generating a
+    /// picture for 40 s · 2 pictures so far". Ends with a warning when nothing has happened for
+    /// longer than <see cref="QuietLimit"/>.
+    /// </summary>
+    public static string ActivityLine(string agent, ChatMessage reply, DateTimeOffset now)
+    {
+        var turn = reply.Turn;
+        var sb = new StringBuilder(Agent.Name(agent)).Append(": working");
+        if (turn is null) return sb.ToString();
+        sb.Append(' ').Append(Span(turn.Took(now)));
+        int steps = reply.Steps.Count(s => s.Kind != "say");
+        if (steps > 0) sb.Append(" · ").Append(steps).Append(steps == 1 ? " step" : " steps");
+        if (turn.Activity is { } a)
+        {
+            sb.Append(" · ").Append(Doing(a)).Append(" for ").Append(Span(now - a.Since));
+            if (a.Pictures > 0) sb.Append(" · ").Append(a.Pictures).Append(a.Pictures == 1 ? " picture so far" : " pictures so far");
+        }
+        if (Quiet(turn, now) is { } quiet) sb.Append(" · nothing has happened for ").Append(Span(quiet)).Append(": it may be stuck");
+        return sb.ToString();
+    }
+
+    /// <summary>How long a working turn has shown no sign of activity, when that is past <see cref="QuietLimit"/>; else null.</summary>
+    public static TimeSpan? Quiet(TurnRecord turn, DateTimeOffset now)
+    {
+        if (turn.Finished is not null) return null;
+        var last = turn.Activity?.Last ?? turn.Started;
+        var quiet = now - last;
+        return quiet > QuietLimit ? quiet : null;
     }
 
     public static IReadOnlyList<string> OwnsOf(ChatInfo chat, string agent) =>

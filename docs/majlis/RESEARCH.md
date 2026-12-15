@@ -6,7 +6,7 @@ tags:
   - project/imp-majlis
   - document/research
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-15
 related:
   - "[[projects/ideas/Amir_Lab/docs/majlis/Roadmap|Imp Majlis Roadmap]]"
 ---
@@ -46,7 +46,8 @@ From chat `7f98fa1a76cc` and Codex's session log (`~/.codex/sessions/2026/11/19/
 
 - In chat `7f98fa1a76cc` Imp Majlis recorded 119 commands and 58 lines of text as steps, but none of the 30 pictures Codex generated. `AgentStreams` reads only finished items from `codex exec --json`, and no picture generation arrived as one (it would have shown as "Made a picture").
 - Codex's own session log does record each generation (an `image_gen.generation` item with its prompt and saved path), and the pictures land in `~/.codex/generated_images/<session id>/`. The log is large (292 MB for this chat), so it would have to be read as it grows, never reread.
-- Not yet checked: whether `codex exec --json` reports a step when it starts, and Claude's stream.
+- Added 2026-12-15, from the same log: a generation starts with a `response_item` of type `custom_tool_call` whose `input` calls `tools.image_gen__imagegen(…)`, and ends with an `event_msg` `item_completed` whose item is `{"type":"Extension","kind":"image_gen.generation","savedPath":…,"failure":…,"result":<the picture in base64>}` (so one line holds a whole picture, a few megabytes), with `started_at_ms` and `completed_at_ms`. In that run a generation took about 28 s. Checkpoint 1.7's `CodexLog` reads these two lines only.
+- Not yet checked live: the `item.started` lines of the installed `codex exec --json` (1.7 reads them as the open-source Codex writes them), and the longest normal silence (1.7 uses 15 minutes until this is measured).
 
 **What changed:** Phase 1.7.4 (an activity reader that uses each agent's own log where its stream says nothing).
 

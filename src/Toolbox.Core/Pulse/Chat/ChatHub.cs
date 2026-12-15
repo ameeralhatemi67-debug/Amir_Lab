@@ -10,10 +10,11 @@ namespace Toolbox.Core.Pulse.Chat;
 /// </summary>
 public sealed class ChatHub : IDisposable
 {
-    private static readonly string[] ImageExtensions = [".png", ".jpg", ".jpeg", ".webp", ".gif"];
-
     /// <summary>The most pictures one turn records (a safety limit, far above a real sequence).</summary>
     internal const int MaxPictures = 2000;
+
+    /// <summary>The most files one reply lists as changed around its turn (the count past it is not kept).</summary>
+    internal const int MaxAround = 300;
 
     private readonly ChatStore _store;
     private readonly IAgentRunner _runner;
@@ -23,6 +24,9 @@ public sealed class ChatHub : IDisposable
     private readonly Dictionary<string, Running> _running = [];
     private readonly Dictionary<string, Queue<Job>> _queues = [];
     private readonly HashSet<string> _directorWaiting = [];
+
+    /// <summary>Files a turn's evidence named lately, by full path: which chat's turn, and until when it says so.</summary>
+    private readonly Dictionary<string, (string Chat, DateTimeOffset Until)> _named = new(StringComparer.OrdinalIgnoreCase);
 
     public ChatHub(ChatStore store, IAgentRunner runner, Func<string, string?> program, Action<Action> post)
     {
@@ -39,8 +43,17 @@ public sealed class ChatHub : IDisposable
     /// <summary>Claude reported its limits during a turn (five-hour and weekly, 0–100).</summary>
     public event Action<double?, double?>? ClaudeLimits;
 
-    /// <summary>Where Codex saves the pictures it makes (new ones during a Codex turn belong to it).</summary>
+    /// <summary>Where Codex saves the pictures it makes, in a folder per session (new ones in its session's folder during its turn belong to it).</summary>
     public string? CodexPictures { get; set; } = Path.Combine(CodexUsageReader.DefaultHome, "generated_images");
+
+    /// <summary>Codex's session logs, followed during its turns for what its stream doesn't say (picture generation). Null to not follow them.</summary>
+    public string? CodexSessions { get; set; } = Path.Combine(CodexUsageReader.DefaultHome, "sessions");
+
+    /// <summary>
+    /// Folder checks run off the owner's thread and running turns are watched in the background
+    /// (true while Imp Lab runs). Tests turn it off so everything happens in order, on their thread.
+    /// </summary>
+    public bool Background { get; set; } = true;
 
     public IReadOnlyList<ChatFile> Chats => _chats;
 
@@ -138,7 +151,17 @@ public sealed class ChatHub : IDisposable
     public void Delete(string id)
     {
         Stop(id);
-        if (Get(id) is { } chat) _chats.Remove(chat);
+        if (Get(id) is { } chat)
+        {
+            _chats.Remove(chat);
+            // The work folder holds only scratch files, in the temp folder: it goes with the chat.
+            try
+            {
+                var work = ChatRules.WorkFolder(chat.Info);
+                if (Directory.Exists(work)) Directory.Delete(work, recursive: true);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
         _store.Delete(id);
         Changed?.Invoke("");
     }
@@ -374,12 +397,16 @@ public sealed class ChatHub : IDisposable
         }
     }
 
+    /// <summary>The reply being written in a chat right now (its turn record says what it is doing), or null.</summary>
+    public ChatMessage? WorkingReply(string id) => _running.TryGetValue(id, out var r) ? r.Reply : null;
+
     public void Dispose()
     {
         foreach (var r in _running.Values.ToList())
         {
             r.Stopped = true;
             r.Turn?.Stop();
+            r.Watch.Cancel();
         }
     }
 
@@ -435,14 +462,63 @@ public sealed class ChatHub : IDisposable
         }
 
         var prompt = ChatRules.Digest(info, chat.Messages, agent, job.Extra);
+        int from = Math.Clamp(info.Seen.GetValueOrDefault(agent), 0, chat.Messages.Count);
+        var answered = chat.Messages.Skip(from).Where(m => m.Author != agent && m.Kind is ChatKind.Text or ChatKind.Approval && !m.Working).Select(m => m.Id).ToList();
         info.Seen[agent] = chat.Messages.Count;
-        var reply = new ChatMessage { Author = agent, Working = true, At = DateTimeOffset.UtcNow };
+        var now = DateTimeOffset.UtcNow;
+        var reply = new ChatMessage
+        {
+            Author = agent,
+            Working = true,
+            At = now,
+            Turn = new TurnRecord
+            {
+                Answered = answered,
+                Queued = job.Queued,
+                Started = now,
+                Model = info.ModelOf(agent),
+                Activity = new TurnActivity { Kind = "thinking", Since = now, Last = now },
+            },
+        };
         chat.Messages.Add(reply);
         var launch = AgentCommands.For(agent, exe, info, workDir, prompt, job.AllowOnce);
-        var running = new Running(agent, reply, DateTime.UtcNow, Pictures(workDir));
+        // What the agent now knows of the room's rules (a later turn gets only what changed).
+        info.RulesGiven[agent] = ChatRules.Preamble(info, agent);
+        var work = ChatRules.WorkFolder(info);
+        if (info.Permission != ChatPermission.Read)
+        {
+            try { Directory.CreateDirectory(work); }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { Log.Warn($"Pulse chat {id}: no work folder ({ex.Message})"); }
+        }
+        var running = new Running(agent, reply, workDir, TurnFiles.Root(info, workDir), work);
         _running[id] = running;
         Changed?.Invoke(id);
         Log.Info($"Pulse chat {id}: {agent} turn in {workDir}");
+        // Looking at the outputs before the turn can take a moment in a big folder: never on the window's thread.
+        if (Background)
+            Task.Run(() => TurnFiles.Snapshot(running.Root)).ContinueWith(t => _post(() => Launch(chat, running, launch, t.IsCompletedSuccessfully ? t.Result : [])), TaskScheduler.Default);
+        else Launch(chat, running, launch, TurnFiles.Snapshot(running.Root));
+    }
+
+    private void Launch(ChatFile chat, Running running, AgentLaunch launch, Dictionary<string, FileStamp> before)
+    {
+        var id = chat.Info.Id;
+        running.Before = before;
+        var started = DateTimeOffset.UtcNow;
+        running.Started = started;
+        running.Reply.Turn!.Started = started;
+        running.Reply.Turn.Activity = new TurnActivity { Kind = "thinking", Since = started, Last = started };
+        if (running.Stopped)
+        {
+            running.Done = new DoneEvent(null, [], "Stopped.");
+            Finish(chat, running);
+            return;
+        }
+        if (running.Agent == Agent.Codex && CodexSessions is { } sessions)
+        {
+            running.Log = new CodexLog(sessions, started);
+            running.SessionId = chat.Info.Sessions.GetValueOrDefault(Agent.Codex);
+        }
         try
         {
             running.Turn = _runner.Start(launch, e => _post(() => OnEvent(chat, running, e)));
@@ -451,30 +527,79 @@ public sealed class ChatHub : IDisposable
         {
             Log.Error("Pulse chat could not start a turn", ex);
             running.Done = new DoneEvent(null, [], ex.Message);
-            Finish(chat, running, workDir);
+            Finish(chat, running);
             return;
         }
-        running.Turn.Completion.ContinueWith(_ => _post(() => Finish(chat, running, workDir)), TaskContinuationOptions.ExecuteSynchronously);
+        running.Turn.Completion.ContinueWith(_ => _post(() => Finish(chat, running)), TaskContinuationOptions.ExecuteSynchronously);
+        if (Background) _ = WatchAsync(chat, running);
+    }
+
+    /// <summary>
+    /// While a turn runs: follows the agent's own log where its stream says nothing (Codex's
+    /// pictures), and nudges the window now and then so "for 40 s" and "nothing has happened" stay true.
+    /// </summary>
+    private async Task WatchAsync(ChatFile chat, Running running)
+    {
+        var token = running.Watch.Token;
+        int beat = 0;
+        try
+        {
+            while (!token.IsCancellationRequested)
+            {
+                await Task.Delay(TimeSpan.FromSeconds(3), token).ConfigureAwait(false);
+                if (running.Log is { } log)
+                {
+                    List<AgentEvent> events;
+                    lock (log) events = log.Read(running.SessionId);
+                    foreach (var e in events) _post(() => OnEvent(chat, running, e));
+                }
+                if (++beat % 5 == 0) _post(() => { if (!token.IsCancellationRequested) Changed?.Invoke(chat.Info.Id); });
+            }
+        }
+        catch (OperationCanceledException) { }
+        catch (Exception ex) { Log.Warn($"Pulse chat {chat.Info.Id}: watching the turn stopped ({ex.Message})"); }
     }
 
     private void OnEvent(ChatFile chat, Running running, AgentEvent e)
     {
+        if (running.Finishing) return;
         var reply = running.Reply;
+        var turn = reply.Turn!;
+        var now = DateTimeOffset.UtcNow;
         switch (e)
         {
             case SessionEvent s:
                 chat.Info.Sessions[running.Agent] = s.SessionId;
                 chat.Info.ForkFrom.Remove(running.Agent);
+                running.SessionId = s.SessionId;
                 return;
             case TextEvent t:
                 // Earlier text in the same turn is the agent thinking aloud; it moves into the steps.
                 if (reply.Text.Length > 0 && reply.Text != t.Text)
-                    AddStep(reply, new ChatStep { Kind = "say", Text = ClaudeStream.Short(reply.Text, 200) });
+                    AddStep(reply, new ChatStep { Kind = "say", Text = ClaudeStream.Short(reply.Text, 200), At = now });
                 reply.Text = t.Text;
+                Moment(turn, "thinking", "", now);
                 break;
             case StepEvent s:
+                s.Step.At ??= now;
+                if (s.Step.Path is { Length: > 0 } path)
+                {
+                    var full = Resolve(running.WorkDir, path);
+                    s.Step.Path = full;
+                    running.Evidence.Name(full, s.Step.Kind == "image" ? TurnFiles.FromLog : TurnFiles.FromTool);
+                    _named[full] = (chat.Info.Id, now.AddHours(2));
+                    if (s.Step.Kind == "image") turn.Activity!.Pictures++;
+                }
                 AddStep(reply, s.Step);
+                Moment(turn, ClaudeStream.ActivityOf(s.Step.Kind), What(s.Step), now);
                 break;
+            case ActivityEvent a:
+                Moment(turn, a.Kind, a.Text, now);
+                break;
+            case UsageEvent u:
+                turn.TokensIn = u.In ?? turn.TokensIn;
+                turn.TokensOut = u.Out ?? turn.TokensOut;
+                return;
             case LimitsEvent l:
                 ClaudeLimits?.Invoke(l.FiveHour, l.Week);
                 return;
@@ -487,25 +612,132 @@ public sealed class ChatHub : IDisposable
         Changed?.Invoke(chat.Info.Id);
     }
 
+    /// <summary>A new moment of the turn (or the same one going on): what it is doing, since when.</summary>
+    private static void Moment(TurnRecord turn, string kind, string text, DateTimeOffset now)
+    {
+        var a = turn.Activity ??= new TurnActivity { Since = now };
+        a.Last = now;
+        if (a.Kind == kind && a.Text == text && kind is "thinking" or "generating") return;
+        a.Kind = kind;
+        a.Text = text;
+        a.Since = now;
+    }
+
+    /// <summary>What a step works on, for the activity line: its command or its file, without the verb.</summary>
+    private static string What(ChatStep step)
+    {
+        if (step.Kind is "say" or "image") return "";
+        if (step.Path is { Length: > 0 } path) return Path.GetFileName(path);
+        var text = step.Text;
+        int space = text.IndexOf(' ');
+        return space > 0 && step.Kind is "run" or "read" ? ClaudeStream.Short(text[(space + 1)..], 80) : "";
+    }
+
+    private static string Resolve(string workDir, string path)
+    {
+        try
+        {
+            if (path.StartsWith("file:///", StringComparison.OrdinalIgnoreCase)) path = Uri.UnescapeDataString(path[8..]);
+            return Path.GetFullPath(Path.IsPathFullyQualified(path) ? path : Path.Combine(workDir, path));
+        }
+        catch (Exception ex) when (ex is ArgumentException or NotSupportedException or PathTooLongException) { return path; }
+    }
+
     private static void AddStep(ChatMessage reply, ChatStep step)
     {
         if (reply.Steps.Count < 300) reply.Steps.Add(step);
     }
 
-    private void Finish(ChatFile chat, Running running, string workDir)
+    /// <summary>
+    /// The agent's program ended: the evidence is completed (its reply, the rest of its log, its
+    /// session's pictures), the outputs are looked at again off the window's thread, and then the
+    /// turn is written up.
+    /// </summary>
+    private void Finish(ChatFile chat, Running running)
+    {
+        var info = chat.Info;
+        if (!_running.TryGetValue(info.Id, out var current) || current != running || running.Finishing) return;
+        running.Finishing = true;
+        running.Watch.Cancel();
+        running.Ended = DateTimeOffset.UtcNow;
+        var done = running.Done ?? new DoneEvent(null, [], running.Stopped ? "Stopped." : $"{Agent.Name(running.Agent)} stopped.");
+        running.Done = done;
+
+        // The end of the log the watcher hadn't read yet.
+        if (running.Log is { } log)
+        {
+            List<AgentEvent> events;
+            lock (log) events = log.Read(running.SessionId ?? info.Sessions.GetValueOrDefault(running.Agent));
+            running.Finishing = false;
+            foreach (var e in events.OfType<StepEvent>()) OnEvent(chat, running, e);
+            running.Finishing = true;
+        }
+        var evidence = running.Evidence;
+        var text = done.Answer is { Length: > 0 } a ? a : running.Reply.Text;
+        var (saved, mentioned) = TurnFiles.NamedInReply(text, running.WorkDir, running.Root == running.WorkDir ? null : running.Root);
+        foreach (var p in saved) evidence.Name(p, TurnFiles.FromReply);
+        foreach (var p in mentioned) evidence.Name(p, TurnFiles.FromMention);
+        // Codex keeps the pictures it generates in a folder for its session: only that session writes there.
+        if (running.Agent == Agent.Codex && CodexPictures is { } pictures && (running.SessionId ?? info.Sessions.GetValueOrDefault(Agent.Codex)) is { Length: > 0 } session)
+        {
+            var mine = Path.Combine(pictures, session);
+            try
+            {
+                if (Directory.Exists(mine))
+                    foreach (var f in Directory.EnumerateFiles(mine).Where(TurnFiles.IsImage))
+                        if (File.GetLastWriteTimeUtc(f) >= running.Started.UtcDateTime - TurnFiles.Slack) evidence.Name(f, TurnFiles.FromLog);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
+        }
+
+        var now = DateTimeOffset.UtcNow;
+        foreach (var stale in _named.Where(n => n.Value.Until < now).Select(n => n.Key).ToList()) _named.Remove(stale);
+        var others = _named.Where(n => n.Value.Chat != info.Id).ToDictionary(n => n.Key, n => n.Value.Chat, StringComparer.OrdinalIgnoreCase);
+        bool moveWork = info.Outputs is { Length: > 0 } && info.Permission != ChatPermission.Read;
+        var before = running.Before ?? [];
+        var startedUtc = running.Started.UtcDateTime;
+        Outcome Collect()
+        {
+            var after = TurnFiles.Snapshot(running.Root);
+            var result = TurnFiles.Classify(running.Root, before, after, evidence, startedUtc, running.Work, p => others.GetValueOrDefault(p));
+            var moved = moveWork ? TurnFiles.MoveToWork(result.NewWorkFilesInOutputs.Where(p => !others.ContainsKey(p)), running.Root, running.Work) : [];
+            return new Outcome(result, moved);
+        }
+        if (Background)
+            Task.Run(Collect).ContinueWith(t => _post(() => Complete(chat, running, t.IsCompletedSuccessfully ? t.Result : null)), TaskScheduler.Default);
+        else Complete(chat, running, Collect());
+    }
+
+    private sealed record Outcome(TurnFiles.Result Files, List<string> Moved);
+
+    private void Complete(ChatFile chat, Running running, Outcome? outcome)
     {
         var info = chat.Info;
         var id = info.Id;
         if (!_running.TryGetValue(id, out var current) || current != running) return;
         _running.Remove(id);
         var reply = running.Reply;
-        var done = running.Done ?? new DoneEvent(null, [], running.Stopped ? "Stopped." : $"{Agent.Name(running.Agent)} stopped.");
+        var turn = reply.Turn!;
+        var done = running.Done!;
         reply.Working = false;
         if (done.Answer is { Length: > 0 } answer) reply.Text = answer;
         if (running.Stopped) reply.Error = "Stopped.";
         else if (done.Error is { Length: > 0 } error) reply.Error = error;
-        reply.Images = NewPictures(workDir, running.Pictures, running.Agent == Agent.Codex ? CodexPictures : null, running.Started);
-        var overwrote = reply.Images.Where(running.Pictures.ContainsKey).ToList();
+        turn.Finished = running.Ended;
+        turn.Ended = running.Stopped ? TurnEnd.Stopped : reply.Error is not null ? TurnEnd.Failed : done.Denied.Count > 0 ? TurnEnd.Refused : TurnEnd.Done;
+        if (outcome is not null)
+        {
+            // Its own files in full (a sequence can be hundreds of frames); what changed around it, up to a few hundred.
+            var files = outcome.Files.Files;
+            turn.Files = [.. files.Where(f => f.By == TurnFile.ByAgent).Take(MaxPictures), .. files.Where(f => f.By != TurnFile.ByAgent).Take(MaxAround)];
+            turn.NamedNotChanged = outcome.Files.NamedNotChanged;
+            turn.WorkFiles = outcome.Files.WorkFiles;
+            turn.MovedToWork = outcome.Moved;
+            foreach (var f in turn.Own) _named[f.Path] = (id, DateTimeOffset.UtcNow.AddHours(2));
+        }
+        // Pictures are the record's own files of the image kind; "saved over" is said only of the agent's own.
+        reply.Images = turn.Own.Where(f => f.IsImage && f.Change != "deleted").Select(f => f.Path).Take(MaxPictures).ToList();
+        var overwrote = turn.Own.Where(f => f.IsImage && f.Overwrote).Select(f => f.Path).ToList();
         reply.Overwrote = overwrote.Count > 0 ? overwrote : null;
         info.Updated = DateTimeOffset.UtcNow;
         info.Unread = true;
@@ -570,64 +802,38 @@ public sealed class ChatHub : IDisposable
         }
     }
 
-    // ---- pictures ----------------------------------------------------------------------------
-
-    /// <summary>The pictures in a folder and when each was last written (skipping heavy folders).</summary>
-    internal static Dictionary<string, DateTime> Pictures(string root)
+    private sealed record Job(string Agent, string? Extra, IReadOnlyList<string>? AllowOnce)
     {
-        var found = new Dictionary<string, DateTime>(StringComparer.OrdinalIgnoreCase);
-        try
-        {
-            var stack = new Stack<(string Dir, int Depth)>();
-            stack.Push((root, 0));
-            while (stack.Count > 0 && found.Count < 5000)
-            {
-                var (dir, depth) = stack.Pop();
-                foreach (var f in Directory.EnumerateFiles(dir))
-                    if (ImageExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase)) found[f] = File.GetLastWriteTimeUtc(f);
-                if (depth >= 6) continue;
-                foreach (var d in Directory.EnumerateDirectories(dir))
-                {
-                    var name = Path.GetFileName(d);
-                    if (name is "node_modules" or ".git" or "bin" or "obj" or "dist" or ".next" or ".venv" || name.StartsWith('.')) continue;
-                    stack.Push((d, depth + 1));
-                }
-            }
-        }
-        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        return found;
+        /// <summary>When the request was put in line.</summary>
+        public DateTimeOffset Queued { get; init; } = DateTimeOffset.UtcNow;
     }
 
-    /// <summary>Pictures made or changed since a turn began, in the folder and (for Codex) where Codex keeps its own.</summary>
-    internal static List<string> NewPictures(string root, Dictionary<string, DateTime> before, string? extra, DateTime started)
-    {
-        var list = Pictures(root).Where(p => !before.TryGetValue(p.Key, out var was) || p.Value > was).OrderBy(p => p.Value).Select(p => p.Key).ToList();
-        if (extra is not null && Directory.Exists(extra))
-        {
-            try
-            {
-                list.AddRange(Directory.EnumerateFiles(extra)
-                    .Where(f => ImageExtensions.Contains(Path.GetExtension(f), StringComparer.OrdinalIgnoreCase) && File.GetLastWriteTimeUtc(f) >= started.AddSeconds(-1))
-                    .OrderBy(File.GetLastWriteTimeUtc));
-            }
-            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException) { }
-        }
-        // All of them (a rendered sequence can be hundreds of frames): replies collapse sequences
-        // and the window shows the first few, so nothing is cut without saying so.
-        return list.Distinct(StringComparer.OrdinalIgnoreCase).Take(MaxPictures).ToList();
-    }
-
-    private sealed record Job(string Agent, string? Extra, IReadOnlyList<string>? AllowOnce);
-
-    private sealed class Running(string agent, ChatMessage reply, DateTime started, Dictionary<string, DateTime> pictures)
+    private sealed class Running(string agent, ChatMessage reply, string workDir, string root, string work)
     {
         public string Agent { get; } = agent;
         public ChatMessage Reply { get; } = reply;
-        public DateTime Started { get; } = started;
-        public Dictionary<string, DateTime> Pictures { get; } = pictures;
+        public string WorkDir { get; } = workDir;
+
+        /// <summary>The folder compared before and after the turn (the chat's outputs, or its folder).</summary>
+        public string Root { get; } = root;
+
+        /// <summary>The chat's work folder.</summary>
+        public string Work { get; } = work;
+
+        public DateTimeOffset Started { get; set; } = DateTimeOffset.UtcNow;
+        public DateTimeOffset Ended { get; set; }
+        public Dictionary<string, FileStamp>? Before { get; set; }
+        public TurnFiles.Evidence Evidence { get; } = new();
+        public CodexLog? Log { get; set; }
+        public volatile string? SessionIdField;
+        public string? SessionId { get => SessionIdField; set => SessionIdField = value; }
+        public CancellationTokenSource Watch { get; } = new();
         public IAgentTurn? Turn { get; set; }
         public DoneEvent? Done { get; set; }
         public bool Stopped { get; set; }
+
+        /// <summary>The program ended and the turn is being written up: late events are ignored.</summary>
+        public bool Finishing { get; set; }
     }
 }
 
