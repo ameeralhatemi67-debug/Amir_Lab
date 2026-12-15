@@ -8,6 +8,7 @@ _Started 15 Dec 2026, at the owner's request that everything be planned and reco
 
 ## Planned, not built
 
+- **15 Dec 2026 — The PC panel built, not released.** A click on the PC tile opens a panel of apps (not processes) by processor, memory or disk, with End, Pause, Efficiency mode and Open file location; the tile turns amber only after five busy seconds and its card names the busiest apps. On branch `pc/who-has-it`. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — Who has it? built, not released.** The wheel's amber In use bubble, the card that closes, shows or ends the program holding a file, and locked-file job errors that name the program. On branch `pc/who-has-it`, waiting on live checks and the owner's try. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — PC tools planned.** "Who has it?" on the file wheel, the PC panel and "Earlier", from research into Argus; designed on the canvas. The owner decided a click on the PC tile opens the panel. [pc/Roadmap.md](pc/Roadmap.md).
 - **15 Dec 2026 — Three files for every part.** Every tool with a plan of its own now has a Roadmap, Status and progress file; this file was added for the app as a whole.

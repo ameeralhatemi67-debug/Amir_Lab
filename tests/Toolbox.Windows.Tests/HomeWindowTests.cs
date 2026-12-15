@@ -104,6 +104,7 @@ public partial class HomeWindowTests
                 RenderColour(snapshots, theme, lang);
                 RenderQuickResize(snapshots, theme, lang);
                 RenderInUseCard(snapshots, theme, lang);
+                RenderPcPanel(snapshots, theme, lang);
                 RenderHolder(snapshots, theme, lang);
                 RenderNotes(snapshots, theme, lang);
                 CheckQualityOfLife(snapshots, theme, lang, registry);

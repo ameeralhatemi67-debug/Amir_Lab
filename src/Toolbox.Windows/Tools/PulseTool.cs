@@ -34,6 +34,8 @@ internal sealed partial class PulseTool : ToolModule
     private ColourWindow? _colours;
     private string _pulseKey = "";
     private double _cpu;
+    private readonly Toolbox.Core.Processes.BusyMeter _busy = new();
+    private int _pcCardTicks;
 
     public PulseTool(ToolboxHost host)
     {
@@ -115,6 +117,9 @@ internal sealed partial class PulseTool : ToolModule
         _dock?.Close();
         _dock = null;
         StopHolder();
+        PcPanels.CloseOpen();
+        // With Pulse off there is no panel to resume them from: never leave a program frozen.
+        Interop.ProcessControl.ResumeSaved();
         _colours?.Close();
     }
 
@@ -233,8 +238,11 @@ internal sealed partial class PulseTool : ToolModule
         if (_dock.Tile(PulseTiles.System) is { } system)
         {
             _cpu = SystemStatus.Cpu();
-            system.SetUsage(_cpu);
+            // Green, and amber only once the processor has stayed over 80% for about five seconds.
+            system.SetUsage(_cpu, _busy.Update(_cpu) ? PulseTileView.Amber : PulseTileView.Green);
             system.SetLabel(Lang.T($"CPU {_cpu:0}%", $"المعالج {_cpu:0}%"));
+            // While its card shows: who is busy, every two seconds (nothing is sampled otherwise).
+            if (_dock.CardTile == PulseTiles.System && ++_pcCardTicks % 2 == 0) _ = RefreshPcCard();
         }
     }
 
@@ -341,8 +349,11 @@ internal sealed partial class PulseTool : ToolModule
                 else App.ShowHome(ToolId);
                 break;
             case PulseTiles.System:
-                PulseLaunch.Open("taskmgr.exe");
+            {
+                var placed = TilePlacement(PulseTiles.System);
+                PcPanels.Toggle(placed?.Tile, placed?.Edge ?? "right");
                 break;
+            }
             default:
                 App.ShowHome(ToolId);
                 break;
@@ -494,7 +505,8 @@ internal sealed partial class PulseTool : ToolModule
                 parts.Add(PulseCards.Meter(Lang.T("Memory", "الذاكرة"), new UsageWindow(SystemStatus.Memory(), null), now));
                 if (SystemStatus.Battery() is { } battery)
                     parts.Add(PulseCards.Body(Lang.T($"Battery {battery.Percent}%{(battery.Charging ? " · charging" : "")}", $"البطارية {battery.Percent}%{(battery.Charging ? " · قيد الشحن" : "")}")));
-                parts.Add(PulseCards.Note(Lang.T("Click to open Task Manager.", "انقر لفتح إدارة المهام.")));
+                parts.AddRange(PcCardParts());
+                parts.Add(PulseCards.Note(Lang.T("Click for all apps. Right-click the dock for Task Manager.", "انقر لكل التطبيقات. انقر بزر الماوس الأيمن على الشريط لإدارة المهام.")));
                 return PulseCards.Card([.. parts]);
             }
             default:
@@ -579,6 +591,8 @@ internal sealed partial class PulseTool : ToolModule
         }
         // On means slide away (Tap counts as on); off means always shown.
         items.Add(new DockMenuItem(Lang.T("Slide away when not used", "الانزلاق جانبًا عند عدم الاستخدام"), () => Save(p => p.Show = p.Show is "slide" or "tap" ? "always" : "slide"), Checked: s.Show is "slide" or "tap", Separator: true));
+        if (_dock?.Tile(PulseTiles.System) is not null)
+            items.Add(new DockMenuItem(Lang.T("Open Task Manager", "فتح إدارة المهام"), () => PulseLaunch.Open("taskmgr.exe")));
         items.Add(new DockMenuItem(Lang.T("Pulse settings…", "إعدادات نبض…"), () => App.ShowHome(ToolId)));
         items.Add(new DockMenuItem(Lang.T("Turn off Pulse", "إيقاف نبض"), () => App.SetToolEnabled(ToolId, false)));
         return items;

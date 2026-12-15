@@ -23,7 +23,7 @@ related:
 
 **Last updated:** 2026-12-15
 
-**Active version:** Version 1 (Who has it? and the PC panel). Checkpoint 1.1 built on branch `pc/who-has-it` (2026-12-15), not committed; waiting on the live checks and the owner's try.
+**Active version:** Version 1 (Who has it? and the PC panel). Checkpoints 1.1 (Who has it?) and 1.2 (the PC panel) built on branch `pc/who-has-it` (2026-12-15); waiting on the live checks and the owner's try.
 
 **Planning state:** Draft, 2026-12-15. Written after the owner asked what Imp Lab could take from [Argus](https://github.com/Ray-lea/Argus), a Rust replacement for Windows Task Manager, and designed on the "Amir Lap redesign" canvas, section "PC tools: who has my file, and what's slowing my PC". Approved by the owner on 2026-12-15 (Task 0.2.2.2): build 1, 2 and 3 one at a time.
 
@@ -141,28 +141,28 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 #### Phase 1.2.1: Sampling
 
-- [ ] **Task 1.2.1.1:** `ProcessSampler` in `src/Toolbox.Windows/Interop/ProcessSampler.cs`: **one** `NtQuerySystemInformation(SystemProcessInformation)` call per sample (PID, parent, CPU times, private working set, I/O bytes); CPU% and disk bytes/s from two samples. No `Process.GetProcesses()`.
-- [ ] **Task 1.2.1.2:** It samples only while the panel is open (every second) or the hover card shows (every two seconds). Nothing extra runs when both are closed, keeping the "nothing polls while idle" rule in `docs/PERFORMANCE.md`. The tile keeps `GetSystemTimes`.
-- [ ] **Task 1.2.1.3:** `AppGrouper` in `src/Toolbox.Core/Processes/`: group by executable path (packaged apps by package); names from the file description and icons from `SHGetFileInfo`, cached by path; processes under `C:\Windows\` and in session 0 count as Windows'. Reuse Imp Studio's app naming where it fits.
-- [ ] **Task 1.2.1.4:** Tests: CPU% from two samples, including a process that started or ended between them; grouping; Windows processes hidden.
+- [x] **Task 1.2.1.1:** `ProcessSampler` in `src/Toolbox.Windows/Interop/ProcessSampler.cs`: **one** `NtQuerySystemInformation(SystemProcessInformation)` call per sample (PID, parent, CPU times, private working set, I/O bytes); CPU% and disk bytes/s from two samples. No `Process.GetProcesses()`. *Done 2026-12-15: about 450 processes in one call; a reading takes at most about 6 ms here (5 ms of it Windows' own call). Checked against .NET's view of the test process (start time, session, processor time, memory).*
+- [x] **Task 1.2.1.2:** It samples only while the panel is open (every second) or the hover card shows (every two seconds). Nothing extra runs when both are closed, keeping the "nothing polls while idle" rule in `docs/PERFORMANCE.md`. The tile keeps `GetSystemTimes`. *Done 2026-12-15 (`Pulse/PcMonitor.cs`): the panel asks every second, the card every two seconds; with both closed nothing samples. The disk counter is open only while the panel is.*
+- [x] **Task 1.2.1.3:** `AppGrouper` in `src/Toolbox.Core/Processes/`: group by executable path (packaged apps by package); names from the file description and icons from `SHGetFileInfo`, cached by path; processes under `C:\Windows\` and in session 0 count as Windows'. Reuse Imp Studio's app naming where it fits. *Done 2026-12-15, with two changes: names come from Imp Studio's `SoundApps.NameFrom` and icons from its `SoundViews.AppIcon` (not `SHGetFileInfo`); a program in the Windows folder that has a window of its own (Paint, the old Notepad) counts as an app, and File Explorer always does.*
+- [x] **Task 1.2.1.4:** Tests: CPU% from two samples, including a process that started or ended between them; grouping; Windows processes hidden. *Done 2026-12-15 (`PcPanelLogicTests`, `ProcessSamplerTests`).*
 
 #### Phase 1.2.2: The tile and its card
 
-- [ ] **Task 1.2.2.1:** The amber busy state after about five seconds over 80%.
-- [ ] **Task 1.2.2.2:** "Busiest now" on the PC tile's hover card (`PulseTool.cs`, `case PulseTiles.System`), built from `PulseCards`.
+- [x] **Task 1.2.2.1:** The amber busy state after about five seconds over 80%. *Done 2026-12-15 (`BusyMeter`): green otherwise, so a short spike no longer turns the tile red; it clears below 70%.*
+- [x] **Task 1.2.2.2:** "Busiest now" on the PC tile's hover card (`PulseTool.cs`, `case PulseTiles.System`), built from `PulseCards`. *Done 2026-12-15 (`PulseTool.Pc.cs`), plus a "Paused: …" line when Imp Lab has paused an app.*
 
 #### Phase 1.2.3: The panel and its actions
 
-- [ ] **Task 1.2.3.1:** `ProcessControl` in `src/Toolbox.Windows/Interop/ProcessControl.cs`: End (`WM_CLOSE`, then `TerminateProcess`), Pause and Resume (`NtSuspendProcess`, `NtResumeProcess`), Efficiency mode (`SetProcessInformation(ProcessPowerThrottling)` plus `IDLE_PRIORITY_CLASS`; off restores both). Critical processes refused (`IsProcessCritical` plus System, Registry, smss, csrss, wininit, winlogon, services, lsass, MemCompression, dwm).
-- [ ] **Task 1.2.3.2:** The paused list saved in app data; resumed on quit and on the next start after a crash.
-- [ ] **Task 1.2.3.3:** `src/Toolbox.Windows/Pulse/PcPanel.cs`, a `GlassWindow` built like `HolderPanel`: a virtualised list, order frozen on `MouseEnter` and re-sorted on `MouseLeave`, tabular figures, English and Arabic.
-- [ ] **Task 1.2.3.4:** The tile's click opens the panel; Task Manager on a panel button and the tile's right-click menu (decided in Task 0.2.2.1).
-- [ ] **Task 1.2.3.5:** Tests: the critical list is refused; the paused list is saved and resumed; window tests in the four looks.
+- [x] **Task 1.2.3.1:** `ProcessControl` in `src/Toolbox.Windows/Interop/ProcessControl.cs`: End (`WM_CLOSE`, then `TerminateProcess`), Pause and Resume (`NtSuspendProcess`, `NtResumeProcess`), Efficiency mode (`SetProcessInformation(ProcessPowerThrottling)` plus `IDLE_PRIORITY_CLASS`; off restores both). Critical processes refused (`IsProcessCritical` plus System, Registry, smss, csrss, wininit, winlogon, services, lsass, MemCompression, dwm). *Done 2026-12-15. Imp Lab itself is refused too; End goes through `HolderControl` (the start-time check).*
+- [x] **Task 1.2.3.2:** The paused list saved in app data; resumed on quit and on the next start after a crash. *Done 2026-12-15 (`PausedApps`, `pc-paused.json`): also resumed when Pulse is turned off, since nothing would be left to resume them from.*
+- [x] **Task 1.2.3.3:** `src/Toolbox.Windows/Pulse/PcPanel.cs`, a `GlassWindow` built like `HolderPanel`: a virtualised list, order frozen on `MouseEnter` and re-sorted on `MouseLeave`, tabular figures, English and Arabic. *Done 2026-12-15, with two changes: the rows are kept and updated in place rather than a virtualised list (about 120 apps here), and the Now and Earlier tabs wait for Version 2, so there is no empty tab now. Imp Lab, Explorer, an administrator program and Windows' own each say why their buttons differ.*
+- [x] **Task 1.2.3.4:** The tile's click opens the panel; Task Manager on a panel button and the tile's right-click menu (decided in Task 0.2.2.1). *Done 2026-12-15. The dock has one right-click menu (not one per tile), so Open Task Manager is in it whenever the PC tile is on the dock.*
+- [x] **Task 1.2.3.5:** Tests: the critical list is refused; the paused list is saved and resumed; window tests in the four looks. *Done 2026-12-15: the critical list and Imp Lab refused, pause, resume, a crash's leftovers resumed, efficiency mode on and off, a reused PID left alone (on a child `ping`); the panel and card in the four looks, every kind of app's buttons, sorting, Windows' processes switch, rows holding still.*
 
 #### Phase 1.2.4: Checks and the owner's try
 
 - [ ] **Task 1.2.4.1:** Live checks: pause and resume a Notepad; end a Notepad with unsaved text (it asks to save first); Efficiency mode matches Task Manager; Restart Explorer.
-- [ ] **Task 1.2.4.2:** Bench (`tools/Bench`): panel open under 1% of one core and under 15 MB more; closed, no change from today.
+- [/] **Task 1.2.4.2:** Bench (`tools/Bench`): panel open under 1% of one core and under 15 MB more; closed, no change from today. *2026-12-15: a reading takes at most about 6.3 ms (median wall time, `ProcessSamplerTests`), so under 0.65% of one core once a second, before drawing the rows. Closed: nothing samples, by design. Memory and the drawing are still to measure on the installed build.*
 - [ ] **Task 1.2.4.3:** The owner's try.
 
 ### Checkpoint 1.3: Release

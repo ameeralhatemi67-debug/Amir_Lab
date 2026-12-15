@@ -23,6 +23,33 @@ The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the p
 
 ## Version 1
 
+### 2026-12-15 — The PC panel built (Checkpoint 1.2, Tasks 1.2.1.1 to 1.2.3.5)
+
+- **Built:** on branch `pc/who-has-it`, not committed or installed.
+  - Reading the processes: `Interop/ProcessSampler.cs`, which reads every process in one call, plus a disk counter that is open only while the panel is.
+  - Working out usage: `Core/Processes`, with CPU and disk from two samples, processes grouped into apps, `BusyMeter`, `PcChoices` and `PausedApps`.
+  - The actions: `Interop/ProcessControl.cs` pauses, resumes, sets efficiency mode, ends, and refuses critical processes.
+  - Shared readings: `Pulse/PcMonitor.cs` feeds both the card and the panel.
+  - The panel: `Pulse/PcPanel.cs`.
+  - The tile: green, and amber after five busy seconds. Its card shows Busiest now. A click opens the panel, and Task Manager is in the dock's right-click menu.
+  - Paused apps are resumed when Imp Lab quits, when it starts after a crash, and when Pulse is turned off.
+- **Changed from the plan:**
+  - The rows are updated in place rather than kept in a virtualised list.
+  - No Now and Earlier tabs until Version 2.
+  - Icons and names reuse Imp Studio's code.
+  - A Windows-folder program with its own window counts as an app.
+  - Task Manager sits in the dock's one right-click menu.
+- **Found while building:**
+  - A first cost test counted the test runner's other threads and failed now and then.
+  - Timing one thread doesn't work either: Windows counts thread time in 15.6 ms steps.
+  - The median wall time of a reading is steady: at most about 6.3 ms, 5.2 ms of it Windows' own call. Once a second, that's under 0.65% of one core.
+  - The column headings slid out of line when the scroll bar appeared, so they now move with it.
+- **Evidence:** Core 397 (+7 `PcPanelLogicTests`), Processing 182, Windows 213 of 213 (+6 `ProcessSamplerTests`, plus the panel and card in the window run). Snapshots of the panel (closed and open row, four looks) and the card checked by eye.
+- **Not yet:**
+  - the live checks with Notepad, efficiency mode against Task Manager, and Restart Explorer (Task 1.2.4.1);
+  - memory, and the cost of drawing the rows, on the installed build;
+  - the owner's try.
+
 ### 2026-12-15 — Who has it? built (Checkpoint 1.1, Tasks 1.1.1.1 to 1.1.3.1)
 
 - **Built:** on branch `pc/who-has-it`, not committed or installed.

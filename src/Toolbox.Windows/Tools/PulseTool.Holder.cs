@@ -59,9 +59,12 @@ internal sealed partial class PulseTool
     private void OnHolderKept() => _dock?.RefreshCard();
 
     /// <summary>Where the Holder tile is on screen (physical pixels) and which edge the dock is on; null when there is no dock.</summary>
-    private (PixelRect Tile, string Edge)? TilePlacement()
+    private (PixelRect Tile, string Edge)? TilePlacement() => TilePlacement(PulseTiles.Holder);
+
+    /// <summary>Where a dock tile is on screen (physical pixels) and which edge the dock is on, to place a panel beside it.</summary>
+    private (PixelRect Tile, string Edge)? TilePlacement(string id)
     {
-        if (_dock is { } dock && dock.Tile(PulseTiles.Holder) is { IsLoaded: true } tile && PresentationSource.FromVisual(tile) is { CompositionTarget: { } target })
+        if (_dock is { } dock && dock.Tile(id) is { IsLoaded: true } tile && PresentationSource.FromVisual(tile) is { CompositionTarget: { } target })
         {
             var at = tile.PointToScreen(new Point(0, 0));
             var m = target.TransformToDevice;

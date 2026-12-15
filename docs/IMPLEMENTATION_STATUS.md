@@ -160,12 +160,12 @@ Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/R
 
 ## PC tools (in progress, 15 Dec 2026)
 
-Planned in [pc/Roadmap.md](pc/Roadmap.md) and designed on the canvas. Who has it? is built on branch `pc/who-has-it` (not committed, not in a release); the rest is not built yet.
+Planned in [pc/Roadmap.md](pc/Roadmap.md) and designed on the canvas. Who has it? and the PC panel are built on branch `pc/who-has-it` (not in a release); Earlier is not built yet.
 
 | Capability | State | Evidence / notes |
 |---|---|---|
 | Who has it? (an In use bubble on the wheel names the program holding a file; close, show or end it) | **Built, not tried live** | `FileLocksTests` (real Restart Manager: this process found, then free; a reused PID refused), `HolderChoicesTests`, `JobRunnerTests` (a locked input fails as in use), and the window run (the card in four looks, the bubble on every ring). Live checks with Word, Explorer and a service are still open. |
-| The PC panel (busiest apps on the PC tile's card; a panel of apps by CPU, memory or disk with End, Pause and Efficiency mode) | **Future** | Version 1, Checkpoint 1.2. The owner chose that a click on the PC tile opens it. |
+| The PC panel (busiest apps on the PC tile's card; a panel of apps by CPU, memory or disk with End, Pause and Efficiency mode) | **Built, not tried live** | `ProcessSamplerTests` (the reading matches .NET's view of the test process; pause, resume, efficiency mode and end on a child process; critical processes and Imp Lab refused; a reading at most about 6 ms), `PcPanelLogicTests`, and the window run (the panel and card in four looks). Live checks with Notepad still open. |
 | Earlier: what slowed my PC (7 days of history, busy stretches) | **Future** | Version 2. |
 
 ## Imp Lab 0.10.0 (3 Dec 2026)

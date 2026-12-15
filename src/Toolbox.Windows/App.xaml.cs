@@ -88,6 +88,8 @@ public partial class App : Application
         Log.Info($"Imp Lab starting (pid {Environment.ProcessId}, diagnostics {(diag ? "on" : "off")}, data {AppPaths.DataDir}).");
         if (migrated > 0) Log.Info($"Copied {migrated} file(s) of File Toolbox data from {AppPaths.LegacyDataDir}.");
         if (migrationError is not null) Log.Warn($"File Toolbox data could not be copied over: {migrationError}");
+        // After a crash: resume any program the PC panel had paused.
+        Interop.ProcessControl.ResumeSaved();
 
         DispatcherUnhandledException += (_, args) =>
         {
@@ -132,6 +134,8 @@ public partial class App : Application
 
     protected override void OnExit(ExitEventArgs e)
     {
+        // Programs paused from the PC panel must never stay frozen after Imp Lab is gone.
+        if (_host is not null) Interop.ProcessControl.ResumeSaved();
         _tools?.Dispose();
         _sheetHotkey?.Dispose();
         _tray?.Dispose();

@@ -289,6 +289,22 @@ internal static partial class HolderControl
 
     public static bool HasWindow(HolderProcess holder) => Windows(holder.Pid).Count > 0;
 
+    /// <summary>Every PID that owns a visible, titled top-level window (one pass over the windows).</summary>
+    public static HashSet<int> WindowOwners()
+    {
+        var owners = new HashSet<int>();
+        EnumWindows((window, _) =>
+        {
+            if (IsWindowVisible(window) && GetWindow(window, 4 /* GW_OWNER */) == IntPtr.Zero && GetWindowTextLength(window) > 0)
+            {
+                GetWindowThreadProcessId(window, out int owner);
+                owners.Add(owner);
+            }
+            return true;
+        }, IntPtr.Zero);
+        return owners;
+    }
+
     /// <summary>Brings the holder's first window to the front (restoring it if minimised).</summary>
     public static bool Show(HolderProcess holder)
     {
