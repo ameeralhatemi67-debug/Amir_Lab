@@ -77,6 +77,7 @@ internal sealed class PulseTileView : Grid
     private readonly RotateTransform _haloSpin = new();
     private readonly Border _badge = new() { Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top };
     private readonly TextBlock _badgeText = new() { Foreground = Brushes.White, FontSize = 10, FontWeight = FontWeights.Bold, HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center };
+    private readonly Ellipse _dot = new() { Width = 9, Height = 9, StrokeThickness = 1.5, Visibility = Visibility.Collapsed, HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 1, 1, 0), IsHitTestVisible = false };
     private readonly TextBlock _label = new() { FontSize = 11, FontWeight = FontWeights.SemiBold, HorizontalAlignment = HorizontalAlignment.Center, TextTrimming = TextTrimming.CharacterEllipsis };
     private readonly StackPanel _stack = new() { VerticalAlignment = VerticalAlignment.Center };
     private string _status = ClaudeActivity.Idle;
@@ -93,7 +94,7 @@ internal sealed class PulseTileView : Grid
         _hover.SetResourceReference(Border.BackgroundProperty, "Brush.Line");
         Children.Add(_hover);
 
-        if (PulseTiles.HasRing(id) || id is PulseTiles.Timer or PulseTiles.Sound)
+        if (PulseTiles.HasRing(id) || PulseTiles.HasOwnRing(id))
         {
             _ring = new UsageRing();
             _ring.Track = Application.Current?.TryFindResource("Brush.LapTrack") as Brush
@@ -114,6 +115,7 @@ internal sealed class PulseTileView : Grid
         _face.Children.Insert(0, _halo);
         _badge.Child = _badgeText;
         _face.Children.Add(_badge);
+        _face.Children.Add(_dot);
         _face.RenderTransformOrigin = new Point(0.5, 0.5);
         _face.RenderTransform = _faceScale;
 
@@ -208,6 +210,23 @@ internal sealed class PulseTileView : Grid
             _ring.BeginAnimation(UsageRing.ValueProperty, a);
         }
         _ring.Opacity = used is null ? 0.55 : 1;
+    }
+
+    /// <summary>A small dot on the tile's corner (Notes: amber when something is due), or none.</summary>
+    public void SetDot(Color? colour)
+    {
+        if (colour is not { } c)
+        {
+            _dot.Visibility = Visibility.Collapsed;
+            return;
+        }
+        _dot.Fill = new SolidColorBrush(c);
+        _dot.SetResourceReference(Shape.StrokeProperty, "Brush.Card");
+        if (_dot.Visibility != Visibility.Visible)
+        {
+            _dot.Visibility = Visibility.Visible;
+            Motion.FromTo(_dot, OpacityProperty, 0, 1, 220);
+        }
     }
 
     /// <summary>Claude's light and badge: idle, working, waiting (with how many) or done.</summary>

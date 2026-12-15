@@ -307,6 +307,8 @@ internal sealed partial class PulseTool
         page.Note(Lang.T("Shortcut \"Add the selected files to the Holder\": pick it in the shortcuts above. With files picked in a File Explorer window it keeps them; with none picked it opens the Holder. It has no key until you set one.",
             "الاختصار «إضافة الملفات المحددة إلى الحافظة»: اختره في الاختصارات أعلاه. مع ملفات محددة في نافذة مستكشف الملفات يحفظها؛ وبدون تحديد يفتح الحافظة. لا مفتاح له حتى تضبطه."));
 
+        BuildNotesSettings(page, Edit);
+
         // ---- privacy ----
         page.Section(Lang.T("Privacy", "الخصوصية"));
         page.Card();

@@ -97,12 +97,18 @@ dotnet test tests/Toolbox.Windows.Tests --filter HomeWindowTests
   - Also from the follow-up pass: `ReductionNotesTests` (resizer notes and reasons in Arabic) and `PdfJoinTests` (One PDF).
   - `CAPABILITIES.md` ends with a hand-written resize table. `ftb caps --markdown` would drop it, so regenerate with care and keep that section.
 
+- **Pulse Notes tests** (0.11.0, 15 Dec 2026). None uses the real screen or the owner's notes.
+  - `PulseNotesTests` (Core, made-up notes in `Fixtures/PulseNotes`): byte-exact round trip of every fixture as LF, CRLF, with a BOM and without the final line break; one edit changes only its line; dates in every hand-written form and under the `ar-SA` culture; finish stamps; tick, untick and changing a time; typed times; carry-over (plan, confirm, the unopened fold); an edit re-applied by identity after Obsidian changed the file; identical lines and two entries on one date; refusing to write yesterday's entry after midnight; a missing file made with its header; log fields in order and with the key's own spelling; field values; Add to top and dated notes; free notes (naming, Send to, the old Quick note moved once, the last three places); new templates guessed from a file. An opt-in read-only test (`AMIRLAP_NOTES_LIVE`) reads a real vault.
+  - `NudgePlannerTests` (Core, fake clock and signals): rules R1–R14 and a restart that must not nudge again at once.
+  - `HomeWindowTests.Notes` (Windows, off-screen): Before today, Today, the Daily log, Notes, the setup, a template from a file and the glow card, in light, dark, English and Arabic, each rebuilt twice in place; plus a real carry-over write checked line by line.
+
 ### Known flaky tests
 
 Both are known to fail now and then. Run the failing one again by itself before looking for a cause.
 
 - `CaptureSessionTests.Virtual_screen_covers_the_primary_monitor` depends on the screen the PC has at that moment (monitors, scaling, a remote session). It can fail in another environment without any code change.
 - `Records_upright_in_time_then_trims_and_makes_a_gif` (in `VideoRecorderTests`) is timing-based. A busy machine, for example while other tests run, can push it over its limit.
+- `Quality_scales_actual_recorded_pixels` (in `VideoRecorderTests`) records the real screen. On 15 Dec 2026 Windows refused to start the capture (a `COMException` in `ScreenRecorder.StartAsync`), alone and in the full run, while Imp Lab was running; Longshot's video code was not changed that day.
 
 ### Real-drag harness
 

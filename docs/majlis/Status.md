@@ -7,7 +7,7 @@ tags:
   - document/status
   - status/in-progress
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-15
 status: active
 current_version: "1"
 current_checkpoint: "1.1"
@@ -22,11 +22,13 @@ related:
 
 # Imp Majlis Status
 
-**Last updated:** 2026-11-19
+**Last updated:** 2026-12-15
 
 **Current version:** Version 1 (Image jobs you can trust)
 
 **Current checkpoint:** Checkpoint 1.1 (Look before you approve), **installed as Amir Lap 0.9.1** on 2026-11-19 (commits `c7ba1e3` and `1981ec2`, pushed to GitHub). The owner's try and the sweep of the other 17 film frames remain. On 2026-11-19 the owner put image jobs first, because he is going back to the promo film's pictures; the plan was reordered for it (see [[projects/ideas/Amir_Lab/docs/majlis/progress|Progress]]).
+
+**2026-12-15:** nothing in Imp Majlis has changed since 0.9.1. Imp Lab 0.10.0 (3 Dec, File Holder, resize v2) and 0.11.0 (15 Dec, Pulse Notes) carry it as it is, and 0.11.0 is the first release since 0.8.0 on GitHub's download link. The release numbers 0.9.2 and 0.9.3 proposed below for Checkpoints 1.7 and 1.8 are taken by time: they would now ship as 0.12.0 or later (Task 0.5.2.1).
 
 **Added 2026-11-19, after the second real run** (chat `7f98fa1a76cc`, the film's v6 sheets and frames): the director found five bugs, and the logs showed where the time goes. At the owner's word (fix the overall problem, not the one case), they became two general checkpoints that run next, before Checkpoint 1.2: **1.7 Every turn on the record** and **1.8 Faster turns, sharper looks**. This changes the order of Version 1. Nothing of them is built yet.
 

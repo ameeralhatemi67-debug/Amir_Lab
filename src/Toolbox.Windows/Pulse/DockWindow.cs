@@ -269,6 +269,7 @@ internal sealed partial class DockWindow : Window
         _sliver.SetResourceReference(Border.BackgroundProperty, "Brush.Accent");
         _sliver.Effect = new DropShadowEffect { BlurRadius = 12, ShadowDepth = 0, Color = ThemeResources.Lap.Accent, Opacity = 0.9 };
         _dock.Children.Add(_sliver);
+        AddGlow();
 
         foreach (var f in _fillets)
         {
@@ -584,6 +585,8 @@ internal sealed partial class DockWindow : Window
             "bottom" => new Thickness(0, 1.5, 0, 0),
             _ => new Thickness(0, 0, 0, 1.5),
         };
+
+        OrientGlow(edge);
 
         // Tap mode's catch area: along the dock, flush with the screen edge (sized in Layout).
         _tapZone.HorizontalAlignment = _dock.HorizontalAlignment;

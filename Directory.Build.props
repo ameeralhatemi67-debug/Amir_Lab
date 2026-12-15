@@ -7,7 +7,7 @@
     <Product>Imp Lab</Product>
     <Company>Imp Lab</Company>
     <Copyright>Local use</Copyright>
-    <Version>0.10.0</Version>
+    <Version>0.11.0</Version>
     <!-- Native engines (libvips, PDFium, Skia) are shipped for win-x64 only at this stage. -->
     <PlatformTarget>x64</PlatformTarget>
     <SatelliteResourceLanguages>en</SatelliteResourceLanguages>

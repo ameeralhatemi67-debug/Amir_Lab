@@ -29,7 +29,6 @@ internal sealed partial class PulseTool : ToolModule
     private readonly PulseAlerts _alerts = new();
     private DockWindow? _dock;
     private PulseMonitor? _monitor;
-    private NoteWindow? _note;
     private readonly DispatcherTimer _clock = new() { Interval = TimeSpan.FromSeconds(1) };
     private DateTimeOffset? _timerEnds;
     private ColourWindow? _colours;
@@ -90,6 +89,7 @@ internal sealed partial class PulseTool : ToolModule
         _monitor.Start();
         _clock.Start();
         StartHolder();
+        StartNotes();
 
         // Imp Lab was moved or reinstalled elsewhere: point Claude Code at this copy.
         try
@@ -107,13 +107,13 @@ internal sealed partial class PulseTool : ToolModule
     {
         _host.Settings.Changed -= OnSettingsChanged;
         _clock.Stop();
+        StopNotes();
         _monitor?.Dispose();
         _monitor = null;
         StopChats();
         StopSound();
         _dock?.Close();
         _dock = null;
-        _note?.Close();
         StopHolder();
         _colours?.Close();
     }
@@ -150,6 +150,7 @@ internal sealed partial class PulseTool : ToolModule
             _dock?.Rebuild();
         }
         _monitor?.Refresh();
+        OnNotesSettingsChanged();
         // The history size or saved colours may have changed on the settings page (later, so a
         // click in the colour window that saved them has finished first).
         if (_colours is { } w) w.Dispatcher.BeginInvoke(w.RenderLists);
@@ -176,9 +177,10 @@ internal sealed partial class PulseTool : ToolModule
             codex.SetLabel(w is null ? "Codex" : $"{w.UsedAt(now):0}%");
         }
         foreach (var (id, tile) in _dock.Tiles)
-            if (id is not (PulseTiles.Claude or PulseTiles.Codex or PulseTiles.System or PulseTiles.Timer or PulseTiles.Sound)) tile.SetLabel(ShortName(id));
+            if (id is not (PulseTiles.Claude or PulseTiles.Codex or PulseTiles.System or PulseTiles.Timer or PulseTiles.Sound or PulseTiles.Note)) tile.SetLabel(ShortName(id));
         UpdateChatsTile();
         UpdateSoundTile();
+        UpdateNotesTile();
         Tick();
         _dock.RefreshCard();
 
@@ -247,7 +249,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Toolbox => Lang.T("Toolbox", "الملفات"),
         PulseTiles.Holder => Lang.T("Holder", "الحافظة"),
         PulseTiles.Timer => Lang.T("Timer", "مؤقت"),
-        PulseTiles.Note => Lang.T("Note", "ملاحظة"),
+        PulseTiles.Note => Lang.T("Notes", "ملاحظات"),
         PulseTiles.Colour => Lang.T("Colour", "لون"),
         PulseTiles.Folder => Lang.T("Folder", "مجلد"),
         PulseTiles.Link => Lang.T("Open", "فتح"),
@@ -266,7 +268,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Toolbox => Lang.T("File Toolbox", "أدوات الملفات"),
         PulseTiles.Holder => Lang.T("File Holder", "حافظة الملفات"),
         PulseTiles.Timer => Lang.T("Focus timer", "مؤقت التركيز"),
-        PulseTiles.Note => Lang.T("Quick note", "ملاحظة سريعة"),
+        PulseTiles.Note => Lang.T("Notes (tasks, log, free notes)", "الملاحظات (مهام، سجل، ملاحظات حرة)"),
         PulseTiles.Colour => Lang.T("Colour picker", "منتقي الألوان"),
         PulseTiles.Folder => Lang.T("Folder", "مجلد"),
         PulseTiles.Link => Lang.T("App or website", "تطبيق أو موقع"),
@@ -285,7 +287,7 @@ internal sealed partial class PulseTool : ToolModule
         PulseTiles.Toolbox => Lang.T("Drop a file on it, or click for the File Toolbox window", "أسقِط ملفًا عليه، أو انقر لنافذة أدوات الملفات"),
         PulseTiles.Holder => Lang.T("Keep files from anywhere at hand. Drop files on it.", "أبقِ ملفات من أي مكان في متناول يدك. أسقِطها عليه."),
         PulseTiles.Timer => Lang.T("A focus countdown, shown as a ring", "عدّ تنازلي للتركيز يظهر كحلقة"),
-        PulseTiles.Note => Lang.T("Jot something down", "دوّن شيئًا بسرعة"),
+        PulseTiles.Note => Lang.T("Today's tasks and daily log in your notes folder, plus free notes", "مهام اليوم والسجل اليومي في مجلد ملاحظاتك، مع ملاحظات حرة"),
         PulseTiles.Colour => Lang.T("Pick a colour from the screen", "التقط لونًا من الشاشة"),
         PulseTiles.Folder => Lang.T("Opens a folder you choose", "يفتح مجلدًا تختاره"),
         PulseTiles.Link => Lang.T("Any app, file or web address", "أي تطبيق أو ملف أو عنوان ويب"),
@@ -326,13 +328,7 @@ internal sealed partial class PulseTool : ToolModule
                 Tick();
                 break;
             case PulseTiles.Note:
-                if (_note is null)
-                {
-                    _note = new NoteWindow(NotePath);
-                    _note.Closed += (_, _) => _note = null;
-                    _note.Show();
-                }
-                Foreground.Activate(_note);
+                OnNoteTile();
                 break;
             case PulseTiles.Colour:
                 PickColour();
@@ -465,11 +461,7 @@ internal sealed partial class PulseTool : ToolModule
                         ? Lang.T($"{Math.Max(0, (int)(ends - now).TotalMinutes)} min left. Click to stop.", $"متبقٍ {Math.Max(0, (int)(ends - now).TotalMinutes)} د. انقر للإيقاف.")
                         : Lang.T($"Click to start {S.TimerMinutes} minutes of focus. A note tells you when it's over.", $"انقر لبدء {S.TimerMinutes} دقيقة من التركيز. يخبرك إشعار عند انتهائها.")));
             case PulseTiles.Note:
-            {
-                var text = NoteWindow.Read(NotePath).Trim();
-                return PulseCards.Card(PulseCards.Head("lap-note", TileName(id)),
-                    PulseCards.Body(text.Length == 0 ? Lang.T("Click to write a note. It is saved on this PC as you type.", "انقر لكتابة ملاحظة. تُحفظ على هذا الحاسوب أثناء الكتابة.") : text.Length > 180 ? text[..180] + "…" : text));
-            }
+                return NotesCard();
             case PulseTiles.Colour:
             {
                 bool pro = S.ColourMode == "pro";

@@ -77,6 +77,29 @@ public sealed class PulseSettings
     /// <summary>Codex's program, when the user chose one (otherwise Pulse finds it).</summary>
     public string? CodexProgram { get; set; }
 
+    /// <summary>Pulse Notes: the vault folder, the daily templates, normal notes and nudges.</summary>
+    public Notes.PulseNotesSettings Notes { get; set; } = new();
+
+    /// <summary>The Note tile was added to the Work set once (Pulse Notes); after that the user decides.</summary>
+    public bool NotesTileAdded { get; set; }
+
+    /// <summary>
+    /// Adds the Note tile, once, to the Work set right after Chats (or at its end) when it isn't
+    /// there. True when anything changed.
+    /// </summary>
+    public bool AddNotesTileOnce()
+    {
+        if (NotesTileAdded) return false;
+        NotesTileAdded = true;
+        var work = Sets.FirstOrDefault(s => s.Id == "work");
+        if (work is null || work.Tiles.Contains(PulseTiles.Note)) return true;
+        int at = work.Tiles.IndexOf(PulseTiles.Chats);
+        if (at < 0) at = work.Tiles.IndexOf(PulseTiles.Codex);
+        if (at < 0) work.Tiles.Add(PulseTiles.Note);
+        else work.Tiles.Insert(at + 1, PulseTiles.Note);
+        return true;
+    }
+
     /// <summary>The Chats tile was added to the sets once (0.7.0); after that the user decides.</summary>
     public bool ChatsTileAdded { get; set; }
 
@@ -183,6 +206,9 @@ public static class PulseTiles
 
     /// <summary>Tiles that show a usage ring.</summary>
     public static bool HasRing(string id) => id is Claude or Codex or System;
+
+    /// <summary>Tiles that draw a ring without being usage tiles (no separator after them).</summary>
+    public static bool HasOwnRing(string id) => id is Timer or Sound or Note;
 
     public static IReadOnlyList<string> Clean(IEnumerable<string>? tiles) =>
         (tiles ?? []).Where(t => All.Contains(t)).Distinct().ToList();

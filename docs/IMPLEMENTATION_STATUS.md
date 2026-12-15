@@ -116,6 +116,21 @@ _Last updated: 3 Dec 2026 — Imp Lab 0.10.0: the visible rename to Imp Lab, Fil
 | Chats (0.7.0): one-to-one and group chats with Claude Code and Codex; @ names, hand-offs with a limit, cards to allow refused commands, pictures to approve, folder chats that continue earlier sessions as a copy, quick chats | **Working** (in the app: **Partial**) | `PulseChatTests` (rules, digest, command lines, both agents' output on real lines, earlier sessions, the room with stand-in agents), `LiveChatTests` (a real Claude → Codex hand-off on this PC, opt-in), `HomeWindowTests` (the window, its states and New chat off-screen, light/dark, English/Arabic; snapshots reviewed). Not yet used by the owner in the installed app. |
 | Chats directed from a session (0.9.0): Claude Code or Codex opens a chat with the other agent from its own session (`ftb chat`, `ftb mcp`, the pulse-group-chat skill), the owner allows it on a card, the guest works in the director's folder with a copy of its conversation, a budget for the director, Resume director / Take over; each agent's model in New chat and on the card | **Working** (in the app: **Partial**) | `PulseDirectorTests` (room, door, pipe, models, conversation copy), `LiveDirectorTests` (the real ftb CLI and MCP against a stand-in Pulse, the real Codex reading the director's folder, opt-in), `HomeWindowTests` (consent card, a directed chat, New chat with models; light/dark, English/Arabic; snapshots reviewed). Not yet run inside the installed Amir Lap; `ftb chat setup` (skill and MCP for both agents) is the owner's step. |
 
+## Pulse Notes (0.11.0, 15 Dec 2026)
+
+Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/Roadmap.md). **Not yet used live by the owner.** Windows were checked off-screen through snapshots; the file engine on made-up notes.
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| File contract: byte-exact round trip (BOM, line endings, final newline), edits by identity, re-read before writing, temp file + `File.Replace`, backups in app data, locked-file retry | **Working** | `PulseNotesTests` (round trip ×12 variants, concurrent edit, identical lines, new-day refusal, missing file). |
+| Today's tasks, Before today (carry-over, nothing pre-ticked), finish stamps and changing them | **Working** (live: **Partial**) | `PulseNotesTests`, `HomeWindowTests.Notes.cs` (four looks, rebuilds). Needs the owner's real morning with Obsidian open. |
+| Daily log (yes/no, sleep ranges, steps, screen time, meals with the time wheel) | **Working** (live: **Partial**) | `PulseNotesTests` (field values, spelling kept), `HomeWindowTests.Notes.cs`. |
+| Notes window: template notes, normal notes (Add to top), free notes (inbox in app data, Send to a folder or a note, last 3 places), old Quick note moved in once | **Working** (live: **Partial**) | `PulseNotesTests`, `HomeWindowTests.Notes.cs`. |
+| New template from a file | **Working** (live: **Partial**) | `TemplateGuess` tests. Templates made this way open from Notes but get no nudges in v1. |
+| Nudge planner (R1–R14, saved day state) | **Working** | `NudgePlannerTests`. |
+| Signals, dock glow, glow card, Note tile states and card | **Partial** | Built; act on the real screen and input, so they need a live try. |
+| Windows notifications (Open, Snooze 30 min, Not today; Close the day / In 20 min) | **Partial** | Windows' own toast API, no new package; registers `HKCU\Software\Classes\AppUserModelId\ImpLab.PulseNotes`. A click works while the app runs. Falls back to the glow card. Uninstall does not remove the key yet (needs the owner's yes). |
+
 ## Imp Studio (0.8.0)
 
 | Capability | State | Evidence / notes |

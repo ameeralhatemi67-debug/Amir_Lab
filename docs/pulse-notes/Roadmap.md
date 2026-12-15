@@ -94,24 +94,24 @@ flowchart LR
 
 #### Phase 1.2.1: Times and dates (§3.1, §3.2, §5.4), first, because reading needs them
 
-- [ ] **Task 1.2.1.1:** Reading dates in every hand-written form; the canonical date writer; the `ar-SA` culture test.
-- [ ] **Task 1.2.1.2:** The strict stamp pattern for the file (§3.2), and `TimeText.Parse` for typed times (§5.4), with every test case. The formats `h:mm tt` (stamps) and `h:mmam` (the log).
+- [x] **Task 1.2.1.1:** Reading dates in every hand-written form; the canonical date writer; the `ar-SA` culture test. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseNotesTests` (dates in every form, ar-SA culture).
+- [x] **Task 1.2.1.2:** The strict stamp pattern for the file (§3.2), and `TimeText.Parse` for typed times (§5.4), with every test case. The formats `h:mm tt` (stamps) and `h:mmam` (the log). — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseNotesTests` (stamps, `TimeText.Parse` cases).
 
 #### Phase 1.2.2: Reading (§3.1–3.3)
 
-- [ ] **Task 1.2.2.1:** `NoteFile`: bytes to lines, keeping the encoding, BOM, newline style and final newline; header and entries split on `---`.
-- [ ] **Task 1.2.2.2:** `TaskLog`: entries of task lines (marks ` `, `x`, `>`, `-`, unknown) with the finish stamp. Other lines are kept.
-- [ ] **Task 1.2.2.3:** `FieldLog`: entries of `- key: value` lines, keys matched case-insensitively, blank fields.
+- [x] **Task 1.2.2.1:** `NoteFile`: bytes to lines, keeping the encoding, BOM, newline style and final newline; header and entries split on `---`. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteText` + `NoteDoc`; round trip on every fixture variant.
+- [x] **Task 1.2.2.2:** `TaskLog`: entries of task lines (marks ` `, `x`, `>`, `-`, unknown) with the finish stamp. Other lines are kept. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `TaskLog`; tick/untick/retime tests.
+- [x] **Task 1.2.2.3:** `FieldLog`: entries of `- key: value` lines, keys matched case-insensitively, blank fields. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `FieldLog`; spelling and blank-key tests.
 
 #### Phase 1.2.3: Writing safely (§3.4–3.5)
 
-- [ ] **Task 1.2.3.1:** Line edits (insert and replace) addressed by identity, with the occurrence number; one action is all or nothing.
-- [ ] **Task 1.2.3.2:** `NoteWriter`: re-read before writing, re-apply or refuse, temp file plus `File.Replace(tmp, target, null)` (or `File.Move` for a new file), a backup written separately outside the vault, and retry on a locked file.
-- [ ] **Task 1.2.3.3:** A new entry under the header; never a second entry for today; "today" worked out on every write; create a missing file with its header.
+- [x] **Task 1.2.3.1:** Line edits (insert and replace) addressed by identity, with the occurrence number; one action is all or nothing. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteText.Apply` / `NoteEdits`; identical lines and same-date entries tests.
+- [x] **Task 1.2.3.2:** `NoteWriter`: re-read before writing, re-apply or refuse, temp file plus `File.Replace(tmp, target, null)` (or `File.Move` for a new file), a backup written separately outside the vault, and retry on a locked file. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteWriter`; concurrent edit re-applied by identity, locked-file retry, backups in app data.
+- [x] **Task 1.2.3.3:** A new entry under the header; never a second entry for today; "today" worked out on every write; create a missing file with its header. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteEdits.StartToday/AddTask`; new-day refusal and missing-file tests.
 
 #### Phase 1.2.4: Proof
 
-- [ ] **Task 1.2.4.1:** The round-trip and single-edit tests on every fixture (§3.6), plus the concurrent-change test (§12).
+- [x] **Task 1.2.4.1:** The round-trip and single-edit tests on every fixture (§3.6), plus the concurrent-change test (§12). — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseNotesTests` round trip ×12, single edit, concurrent change.
 
 ---
 
@@ -123,34 +123,34 @@ flowchart LR
 
 #### Phase 1.3.1: Settings and first run (§7, §10)
 
-- [ ] **Task 1.3.1.1:** `PulseNotesSettings` with the vault folder and the two default templates. Old settings files still load.
-- [ ] **Task 1.3.1.2:** The first-run window, a small window of its own (logic §7): pick the vault folder (vaults from `obsidian.json` first), then the tasks file.
-- [ ] **Task 1.3.1.3:** The Notes section on the Pulse settings page: folder, tasks file, due time, work days.
+- [x] **Task 1.3.1.1:** `PulseNotesSettings` with the vault folder and the two default templates. Old settings files still load. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseNotesSettings` in `PulseSettings.Notes`.
+- [x] **Task 1.3.1.2:** The first-run window, a small window of its own (logic §7): pick the vault folder (vaults from `obsidian.json` first), then the tasks file. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NotesSetupWindow` (known vaults first, then each file).
+- [x] **Task 1.3.1.3:** The Notes section on the Pulse settings page: folder, tasks file, due time, work days. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseTool.NotesSettings.cs`.
 
 #### Phase 1.3.2: Carry-over (§5.2)
 
-- [ ] **Task 1.3.2.1:** `CarryOver` in Core: the last work day and earlier this week, nothing pre-ticked, and one write that makes the entry and the moved and dropped marks. Tests.
-- [ ] **Task 1.3.2.2:** The Before today window, as in the design: a fold for earlier this week, and "Bring N" / "Start today fresh".
+- [x] **Task 1.3.2.1:** `CarryOver` in Core: the last work day and earlier this week, nothing pre-ticked, and one write that makes the entry and the moved and dropped marks. Tests. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `CarryOver` + tests (plan, confirm, unopened fold).
+- [x] **Task 1.3.2.2:** The Before today window, as in the design: a fold for earlier this week, and "Bring N" / "Start today fresh". — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `BeforeTodayWindow`; snapshot `notes-before-*`.
 
 #### Phase 1.3.3: The Today window (§5.3)
 
-- [ ] **Task 1.3.3.1:** Show today only: tick and untick with the stamp, add with Enter, progress ring.
-- [ ] **Task 1.3.3.2:** Open in Obsidian, or Open file when Obsidian isn't installed. The small Quick note link to the old note (§5.1).
-- [ ] **Task 1.3.3.3:** Re-read on focus; reload with a short notice when the file changed in Obsidian, or when the day changed while the window was open.
+- [x] **Task 1.3.3.1:** Show today only: tick and untick with the stamp, add with Enter, progress ring. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `TodayWindow`; snapshot `notes-today-*`.
+- [x] **Task 1.3.3.2:** Open in Obsidian, or Open file when Obsidian isn't installed. The small Quick note link to the old note (§5.1). — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NotesService.Open` (obsidian:// when installed).
+- [x] **Task 1.3.3.3:** Re-read on focus; reload with a short notice when the file changed in Obsidian, or when the day changed while the window was open. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). Re-read on focus and on watcher change; new-day handling.
 
 #### Phase 1.3.4: Changing a time, and motion (§5.3, §11)
 
-- [ ] **Task 1.3.4.1:** Change a finish time from the stamp: the panel with the steps and a typed time.
-- [ ] **Task 1.3.4.2:** The motion from the design's motion table (tick, stamp, new row, picker → Today), through `Motion.To` / `Motion.FromTo`.
+- [x] **Task 1.3.4.1:** Change a finish time from the stamp: the panel with the steps and a typed time. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). Stamp panel with −1h…+15 and typed time.
+- [x] **Task 1.3.4.2:** The motion from the design's motion table (tick, stamp, new row, picker → Today), through `Motion.To` / `Motion.FromTo`. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteCheck` pop + tick draw-in; `Motion.*` throughout.
 
 #### Phase 1.3.5: The tile (§5.1, §8.6)
 
-- [ ] **Task 1.3.5.1:** The three tile changes in logic §8.6 (ring, label, dot), and the states (Start with an amber dot, then n/m), kept current by a watcher that survives the file being replaced.
-- [ ] **Task 1.3.5.2:** The tile click opens the due note, else today's tasks.
+- [x] **Task 1.3.5.1:** The three tile changes in logic §8.6 (ring, label, dot), and the states (Start with an amber dot, then n/m), kept current by a watcher that survives the file being replaced. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseTileView.SetDot`, Note ring, `PulseTool.UpdateNotesTile`.
+- [x] **Task 1.3.5.2:** The tile click opens the due note, else today's tasks. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseTool.OnNoteTile`.
 
 #### Phase 1.3.6: Checks and the owner's try
 
-- [ ] **Task 1.3.6.1:** Window tests: light and dark, English and Arabic, a theme and language switch while open. Snapshots in the pull request.
+- [x] **Task 1.3.6.1:** Window tests: light and dark, English and Arabic, a theme and language switch while open. Snapshots in the pull request. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `HomeWindowTests.Notes.cs` (four looks, two rebuilds each).
 - [ ] **Task 1.3.6.2:** The manual checks with Obsidian open (§12).
 - [ ] **Task 1.3.6.3:** The owner's try: a real morning with the real file.
 
@@ -166,36 +166,36 @@ This checkpoint covers **tasks only**. The log's parts join the nudges in Checkp
 
 #### Phase 1.4.1: The planner, first nudge (§8.2–8.3)
 
-- [ ] **Task 1.4.1.1:** `NudgePlanner` in Core with a fake clock and fake signals: rules R1–R3 and R6 (due, present, first nudge at a pause, busy). Each rule is a test.
+- [x] **Task 1.4.1.1:** `NudgePlanner` in Core with a fake clock and fake signals: rules R1–R3 and R6 (due, present, first nudge at a pause, busy). Each rule is a test. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NudgePlannerTests` R1–R3, R6.
 
 #### Phase 1.4.2: The planner, the rest (§8.3)
 
-- [ ] **Task 1.4.2.1:** Rules R4, R5 and R7–R14: breaks, repeats until the work end, one nudge for everything due, note in use, done, snooze, Close the day, off days, replacing. Each is a test.
-- [ ] **Task 1.4.2.2:** The day's state (snooze, Not today, last nudge, rung) saved in app data, never in the vault, so a restart doesn't fire again at once.
+- [x] **Task 1.4.2.1:** Rules R4, R5 and R7–R14: breaks, repeats until the work end, one nudge for everything due, note in use, done, snooze, Close the day, off days, replacing. Each is a test. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NudgePlannerTests` R4, R5, R7–R14.
+- [x] **Task 1.4.2.2:** The day's state (snooze, Not today, last nudge, rung) saved in app data, never in the vault, so a restart doesn't fire again at once. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `pulse\nudges.json` in app data; restart test.
 
 #### Phase 1.4.3: Signals (§8.2)
 
-- [ ] **Task 1.4.3.1:** `NudgeSignals` on Windows: unlock and resume, time since the last input, busy (`SHQueryUserNotificationState`), note in use. A tick every 5 s while a nudge waits, else every minute, plus one on every signal change.
+- [x] **Task 1.4.3.1:** `NudgeSignals` on Windows: unlock and resume, time since the last input, busy (`SHQueryUserNotificationState`), note in use. A tick every 5 s while a nudge waits, else every minute, plus one on every signal change. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NudgeSignals` (GetLastInputInfo, SHQueryUserNotificationState, SystemEvents).
 
 #### Phase 1.4.4: Pulse's own channels (§8.5–8.6)
 
-- [ ] **Task 1.4.4.1:** The breathing edge glow on the dock, or on its thin line when the dock is hidden.
-- [ ] **Task 1.4.4.2:** The card next to the dock that never takes focus, with an Open button; hidden while the user is away or busy.
+- [x] **Task 1.4.4.1:** The breathing edge glow on the dock, or on its thin line when the dock is hidden. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `DockWindow.Glow.cs`.
+- [x] **Task 1.4.4.2:** The card next to the dock that never takes focus, with an Open button; hidden while the user is away or busy. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NudgeCard`.
 
 #### Phase 1.4.5: Windows notifications (§9)
 
-- [ ] **Task 1.4.5.1:** **The spike:**
+- [/] **Task 1.4.5.1:** **The spike:**
   - a toast with buttons from the Debug build;
   - a click reaches the app;
   - a new toast replaces the old one, and History clears it;
   - the package's dependencies use no networking (checked by hand).
   
   Report to the owner before going on, and ask about the package (logic §14, question 3).
-- [ ] **Task 1.4.5.2:** The toasts of §8.4: wording per rung, buttons, cleared when done. Uninstall clean-up as in logic §9, with the owner's yes.
+- [/] **Task 1.4.5.2:** The toasts of §8.4: wording per rung, buttons, cleared when done. Uninstall clean-up as in logic §9, with the owner's yes. — Built without the package: Windows' own toast API (`NoteToasts`, AUMID `ImpLab.PulseNotes` under HKCU), wording per rung, buttons, cleared when done; falls back to the glow card if Windows refuses. Live try and uninstall clean-up still open (owner's yes).
 
 #### Phase 1.4.6: Settings, checks and the owner's try
 
-- [ ] **Task 1.4.6.1:** The settings rows: work ends, ask again every, Close the day, quiet hours.
+- [x] **Task 1.4.6.1:** The settings rows: work ends, ask again every, Close the day, quiet hours. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseTool.NotesSettings.cs`.
 - [ ] **Task 1.4.6.2:** A real-day check: lock and unlock, away for an hour, full screen, done in Obsidian.
 - [ ] **Task 1.4.6.3:** The owner's try: one full work week.
 
@@ -207,21 +207,21 @@ This checkpoint covers **tasks only**. The log's parts join the nudges in Checkp
 
 #### Phase 1.5.1: Field types (§3.3, §4.1)
 
-- [ ] **Task 1.5.1.1:** Parse and format for yesno, timeranges (with the total across midnight), number, duration and meals. Tests.
-- [ ] **Task 1.5.1.2:** A new entry written with every key in order; a patch keeps the key's spelling.
+- [x] **Task 1.5.1.1:** Parse and format for yesno, timeranges (with the total across midnight), number, duration and meals. Tests. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `FieldValues` + tests.
+- [x] **Task 1.5.1.2:** A new entry written with every key in order; a patch keeps the key's spelling. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteEdits.SetField` + tests.
 
 #### Phase 1.5.2: The time wheel (§6.1)
 
-- [ ] **Task 1.5.2.1:** The `TimeWheel` control: mouse wheel and keyboard, the chips, the typed box, edge-aware and mirrored placement, the motion.
+- [x] **Task 1.5.2.1:** The `TimeWheel` control: mouse wheel and keyboard, the chips, the typed box, edge-aware and mirrored placement, the motion. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `TimeWheel`.
 
 #### Phase 1.5.3: The Log window (§6)
 
-- [ ] **Task 1.5.3.1:** The morning and evening parts; each change patches its own line; n of 5.
-- [ ] **Task 1.5.3.2:** The log's parts in the planner: morning due with tasks (one combined nudge, with the "tasks and log" wording), end of day with Close the day.
+- [x] **Task 1.5.3.1:** The morning and evening parts; each change patches its own line; n of 5. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `LogWindow`; snapshot `notes-log-*`.
+- [x] **Task 1.5.3.2:** The log's parts in the planner: morning due with tasks (one combined nudge, with the "tasks and log" wording), end of day with Close the day. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NotesDay.Parts`; combined wording in `PulseTool.Words`.
 
 #### Phase 1.5.4: Checks and the owner's try
 
-- [ ] **Task 1.5.4.1:** Window tests in the four looks; manual checks with Obsidian open.
+- [x] **Task 1.5.4.1:** Window tests in the four looks; manual checks with Obsidian open. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `HomeWindowTests.Notes.cs` (manual checks still to do).
 - [ ] **Task 1.5.4.2:** The owner's try.
 
 ---
@@ -232,18 +232,18 @@ This checkpoint covers **tasks only**. The log's parts join the nudges in Checkp
 
 #### Phase 1.6.1: The card and the window (§7)
 
-- [ ] **Task 1.6.1.1:** The Notes card on hover over the tile, with a state per note.
-- [ ] **Task 1.6.1.2:** The Notes window: template notes, normal notes, free note.
+- [x] **Task 1.6.1.1:** The Notes card on hover over the tile, with a state per note. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `PulseTool.NotesCard`.
+- [x] **Task 1.6.1.2:** The Notes window: template notes, normal notes, free note. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NotesWindow`; snapshot `notes-library-*`.
 
 #### Phase 1.6.2: Normal notes (§4.3)
 
-- [ ] **Task 1.6.2.1:** Open, and Add to top, through the safe writer.
+- [x] **Task 1.6.2.1:** Open, and Add to top, through the safe writer. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `NoteEdits.AddToTop` + test.
 
 #### Phase 1.6.3: Free notes (§4.3)
 
-- [ ] **Task 1.6.3.1:** The inbox in app data, saved as you type; Keep for later; the count on the card.
-- [ ] **Task 1.6.3.2:** Send to: a new file in a folder (named from the date and the first words, no collisions) or added to a note under a dated line; the last 3 places as chips.
-- [ ] **Task 1.6.3.3:** Move today's `note.txt` into the inbox once; never lose it.
+- [x] **Task 1.6.3.1:** The inbox in app data, saved as you type; Keep for later; the count on the card. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `FreeNotes` + tests.
+- [x] **Task 1.6.3.2:** Send to: a new file in a folder (named from the date and the first words, no collisions) or added to a note under a dated line; the last 3 places as chips. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `FreeNotes.SendToFolder`, `NoteEdits.AddDated`, `Remember` + tests.
+- [x] **Task 1.6.3.3:** Move today's `note.txt` into the inbox once; never lose it. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `FreeNotes.MoveQuickNote` (note.txt kept as note.txt.moved) + test.
 
 #### Phase 1.6.4: Checks and the owner's try
 
@@ -255,8 +255,8 @@ This checkpoint covers **tasks only**. The log's parts join the nudges in Checkp
 
 **Exit:** the owner makes a new daily template from one of their existing notes, without a blank form builder, and it gets the same form, writing and nudges as the built-in ones.
 
-- [ ] **Task 1.7.1.1:** Step 1, pick a file. Step 2, name each line of its newest entry (type and which day). Step 3, when to ask. As drawn on the Notes library board.
-- [ ] **Task 1.7.1.2:** The new template uses the same engine. Tests with a made-up note of a new shape.
+- [x] **Task 1.7.1.1:** Step 1, pick a file. Step 2, name each line of its newest entry (type and which day). Step 3, when to ask. As drawn on the Notes library board. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `TemplateFromFileWindow` (pick, name lines with type and morning/evening). In v1 a new template gets no nudges.
+- [x] **Task 1.7.1.2:** The new template uses the same engine. Tests with a made-up note of a new shape. — Built by Claude on branch `pulse-notes/v1` (15 Dec 2026). `TemplateGuess` + tests; opens in Today/Log windows by id.
 - [ ] **Task 1.7.1.3:** The owner's try.
 
 ---
