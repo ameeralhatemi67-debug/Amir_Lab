@@ -4,3 +4,5 @@
 *.pdf binary
 *.ico binary
 *.traineddata binary
+*.cmd text eol=crlf
+*.bat text eol=crlf
