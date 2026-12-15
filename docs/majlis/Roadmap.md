@@ -345,8 +345,8 @@ Items from `PULSE_REVIEW.md` are marked "(Review P0-1)" and so on in the task th
 
 **Ships in:** its own release (proposal 0.9.2, now 0.12.0 or later: Task 0.5.2.1). Saved chats still open; their older replies have no record.
 
-> [!note] Built 2026-12-15
-> Built on branch `majlis/1.7` and checked with stand-in agents (all Core tests pass). Not installed: the owner was presenting and asked for nothing to open. Left: the install and setup (Task 1.7.7.3), the live checks named in 1.7.4.1, 1.7.6.1 and 1.7.7.1, the owner's decision 0.5.2.9, and the owner's try.
+> [!note] Shipped 2026-12-15 as Imp Lab 0.12.0
+> Built on branch `majlis/1.7`, checked with stand-in agents, then released (tag `v0.12.0`), installed and set up the same day at the owner's word. Left: the live checks named in 1.7.4.1, 1.7.6.1 and 1.7.7.1, the owner's decision 0.5.2.9, and the owner's try.
 
 What the second run showed, each one case of the general problem:
 - **Wrong author.** Pictures that other sessions made were credited to Codex: five replies listed nine files outside the chat's outputs folder, and the "saved over" warning blamed Codex for another session's file. Imp Majlis lists every picture in the folder, six levels deep, before and after a turn, and credits whatever changed.
@@ -400,7 +400,7 @@ What the second run showed, each one case of the general problem:
 
 - [/] **Task 1.7.7.1:** Tests for each phase: a stand-in program saving files in the folder during a turn; two chats in one folder; times; a cancelled wait; a rule changed mid-chat; a code job's files as well as pictures. The opt-in live test with real Codex. Done: `MajlisRecordTests` (12 tests: two chats in one folder with a program saving files, as an image job and a code job; saved-over and false claims; reply names; work files; times and the queue; activity and silence; stream events; Codex's log read as it grows; a cancelled wait; a rule changed mid-chat; the background path), and the updated `PulseChatTests` and `PulseDirectorTests`. Not yet: the opt-in live test with real Codex.
 - [x] **Task 1.7.7.2:** The skill: picture turns took 4 to 37 minutes in the second run, so wait up to 900 s; read the "not by" list before trusting a file; read the activity line before deciding a turn is stuck. Evidence: `skills/pulse-group-chat/SKILL.md` (wait 900 s, the activity line, "Took:" times, the `Saved:` line, the "Not by" line). It reaches the agents when setup runs after the install.
-- [ ] **Task 1.7.7.3:** Install and run setup again (with the owner's yes).
+- [x] **Task 1.7.7.3:** Install and run setup again (with the owner's yes). Done 2026-12-15: Imp Lab 0.12.0 installed (`0.12.0+adfbe2e`), all four tools started, `ftb chat setup` wrote the skill for Claude and Codex.
 - [ ] **Task 1.7.7.4:** The owner's try: a real job while another session works in the same folder.
 
 ### Checkpoint 1.8: Faster Turns, Sharper Looks

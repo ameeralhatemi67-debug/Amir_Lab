@@ -29,6 +29,12 @@ Imp Majlis was called **Pulse chat** until 2026-11-19. Entries before that date 
 
 ## Version 1
 
+### 2026-12-15 — Checkpoint 1.7 shipped as Imp Lab 0.12.0 (Task 1.7.7.3)
+
+- **Task reference:** the owner's "Yes, ship 0.12.0".
+- **Done:** version 0.12.0; `majlis/1.7` fast-forwarded into `main`; pushed with tag `v0.12.0`; GitHub release "Imp Lab 0.12.0" marked latest with `AmirLap-0.12.0-win-x64.zip` and the same file as `AmirLap-latest-win-x64.zip`; installed; `ftb chat setup` run.
+- **Checked:** Core 371/371, Processing 182/182, Windows 203/204 (only the known screen-recording test failed; the chat window with the new record drew in all four looks); `tools/test-package.ps1` passed every check on the zip; the website's link resolves to `v0.12.0` and its download is byte-identical to the tested zip; the installed app reports `0.12.0+adfbe2e` and started all four tools; the installed `ftb mcp` lists the chats through the new Pulse.
+
 ### 2026-12-15 — Checkpoint 1.7 built: every turn on the record (Phases 1.7.1 to 1.7.7)
 
 - **Task reference:** Checkpoint 1.7, at the owner's word "Start with 1.7". Built by Claude on branch `majlis/1.7`. Mid-way the owner said they were presenting: nothing was to open, install or pop up. So nothing was installed or launched, and the window tests (which draw windows) were not run.
