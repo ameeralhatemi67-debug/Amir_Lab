@@ -45,11 +45,18 @@ public static class FileProbe
         {
             return new ProbedFile(path, FileKind.Unknown, 0, "Access to the file was denied.");
         }
+        catch (IOException ex) when (Jobs.JobRunner.IsInUse(ex))
+        {
+            return new ProbedFile(path, FileKind.Unknown, 0, InUseProblem);
+        }
         catch (IOException ex)
         {
             return new ProbedFile(path, FileKind.Unknown, 0, $"The file could not be read: {ex.Message}");
         }
     }
+
+    /// <summary>The problem a file gets when another program has it open (so it can't be read).</summary>
+    public const string InUseProblem = Jobs.JobRunner.InUseMessage;
 
     public static IReadOnlyList<ProbedFile> ProbeAll(IEnumerable<string> paths) => paths.Select(Probe).ToList();
 

@@ -85,6 +85,8 @@ public sealed class JobRunner
         {
             var verdict = CapabilityMap.Evaluate(action, [file]);
             if (verdict.IsEnabled) accepted.Add(file);
+            else if (file.Problem == FileProbe.InUseProblem)
+                items.Add(new JobItem([file], JobItemState.Failed, FileProbe.InUseProblem) { InUse = true });
             else items.Add(new JobItem([file], JobItemState.Skipped, verdict.Reason));
         }
 
@@ -173,7 +175,8 @@ public sealed class JobRunner
         }
         catch (Exception ex)
         {
-            item.Error = Describe(ex);
+            item.InUse = IsInUse(ex);
+            item.Error = item.InUse ? InUseMessage : Describe(ex);
             item.State = JobItemState.Failed;
             Diagnostics.Log.Error($"Job {job.Id} item '{item.Label}' failed", ex);
         }
@@ -183,6 +186,20 @@ public sealed class JobRunner
             _slots.Release();
             job.NotifyChanged();
         }
+    }
+
+    /// <summary>Windows' "being used by another process" (sharing violation) and "locked a portion" (lock violation).</summary>
+    public const int SharingViolationHResult = unchecked((int)0x80070020);
+    public const int LockViolationHResult = unchecked((int)0x80070021);
+
+    public const string InUseMessage = "The file is open in another program, so it can't be read.";
+
+    /// <summary>True when the failure, or anything it wraps, is a file held open by another program.</summary>
+    public static bool IsInUse(Exception ex)
+    {
+        for (Exception? e = ex; e is not null; e = e.InnerException)
+            if (e is IOException { HResult: SharingViolationHResult or LockViolationHResult }) return true;
+        return false;
     }
 
     internal static string Describe(Exception ex) => ex switch

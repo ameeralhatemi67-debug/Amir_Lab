@@ -49,6 +49,13 @@ internal sealed class DragActivationService : IDisposable
     private IReadOnlyList<WheelRingModel> _rings = [];
     private int _ringIndex;
     private bool _reducedMotion;
+    private CancellationTokenSource? _inUseCheck;
+
+    /// <summary>
+    /// How long the "Who has it?" check may take. A slower answer is dropped without a word, so a
+    /// busy PC never makes the wheel show a bubble late, after the user has moved on.
+    /// </summary>
+    internal static readonly TimeSpan InUseBudget = TimeSpan.FromMilliseconds(300);
 
     public DragActivationService(WheelOverlayWindow overlay, Func<AppSettings> settings,
         Func<IReadOnlyList<Recipe>> recipes, DiagnosticsChannel diagnostics)
@@ -109,8 +116,39 @@ internal sealed class DragActivationService : IDisposable
                 menu.UpdateLayout();
             }
         }
+        menu.SetInUse(WheelModels.InUse([new Core.Processes.HolderProcess(0, default, "Word", null, Core.Processes.HolderKind.App)]));
+        menu.SetHover(RadialMenu.InUseHit);
+        menu.SetHover(RadialMenu.OutsideHit);
+        menu.SetInUse(null);
         _ = Native.IsDragButtonDown();
         _ = ScreenGeometry.MonitorAt(ScreenGeometry.CursorPosition());
+        _ = Task.Run(FileLocks.WarmUp);
+    }
+
+    /// <summary>
+    /// Looks, off the UI thread, for programs holding the dragged files, and shows the In use bubble
+    /// if it finds one in time. Cancelled when the wheel closes.
+    /// </summary>
+    private void CheckInUse(IReadOnlyList<string> paths)
+    {
+        _inUseCheck?.Cancel();
+        var check = _inUseCheck = new CancellationTokenSource();
+        var started = Stopwatch.GetTimestamp();
+        // Imp Lab itself may be reading the file for the wheel (its probe or a thumbnail) at this
+        // moment; that is not a program the user needs to close.
+        _ = Task.Run(() => (IReadOnlyList<Core.Processes.HolderProcess>)FileLocks.Find(paths).Where(h => h.Kind != Core.Processes.HolderKind.ImpLab).ToList(), check.Token).ContinueWith(task =>
+        {
+            if (check.IsCancellationRequested || _state != State.Open || !task.IsCompletedSuccessfully) return;
+            var took = Stopwatch.GetElapsedTime(started);
+            if (task.Result.Count == 0) return;
+            if (took > InUseBudget)
+            {
+                Log.Info($"Who has it: found {task.Result.Count} holder(s) after {took.TotalMilliseconds:F0} ms, past the budget; not shown.");
+                return;
+            }
+            _overlay.Menu.SetInUse(WheelModels.InUse(task.Result));
+            Log.Info($"Who has it: {string.Join(", ", task.Result.Select(h => h.ExeName))} in {took.TotalMilliseconds:F0} ms.");
+        }, CancellationToken.None, TaskContinuationOptions.None, TaskScheduler.FromCurrentSynchronizationContext());
     }
 
     private void OnKeyPressed(KeyEvent key)
@@ -205,6 +243,7 @@ internal sealed class DragActivationService : IDisposable
         menu.SetIdleText(primary, secondary);
         menu.SetShare(ShareService.WheelModel(paths.Length));
         menu.SetQuickResize(WheelModels.QuickResize(_payload));
+        menu.SetInUse(null);
         menu.SetHub(WheelModels.Preview(paths.Length));
         menu.SetRing(_rings[0], 0, _rings.Count, animate: false);
         CaptureBackdrop();
@@ -213,6 +252,7 @@ internal sealed class DragActivationService : IDisposable
 
         _state = State.Open;
         _overlay.AnimateIn(_reducedMotion);
+        CheckInUse(paths);
         LastRevealLatencyMs = Stopwatch.GetElapsedTime(_activationTimestamp).TotalMilliseconds;
         Log.Info($"Wheel revealed for {paths.Length} item(s) [{string.Join(", ", _payload.Select(p => p.Kind).Distinct())}] in {LastRevealLatencyMs:F0} ms.");
         _overlay.Dispatcher.BeginInvoke(DispatcherPriority.Loaded, WriteWheelDiagnostics);
@@ -352,6 +392,8 @@ internal sealed class DragActivationService : IDisposable
         _buttonPoll.Stop();
         _releaseGrace.Stop();
         _hubTimer.Stop();
+        _inUseCheck?.Cancel();
+        _inUseCheck = null;
         _payload = [];
         _rings = [];
 

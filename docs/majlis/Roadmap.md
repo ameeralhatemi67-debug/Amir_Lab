@@ -7,10 +7,10 @@ tags:
   - document/roadmap
   - status/active
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-15
 status: active
 active_version: "1"
-active_checkpoint: "1.1"
+active_checkpoint: "1.8"
 aliases:
   - Imp Majlis Roadmap
 related:
@@ -23,13 +23,13 @@ related:
 
 # Imp Majlis Roadmap
 
-**Last updated:** 2026-11-19
+**Last updated:** 2026-12-15
 
 **Active version:** Version 1 (Image jobs you can trust)
 
-**Active checkpoint:** Checkpoint 1.1 (Look before you approve), installed as Amir Lap 0.9.1 on 2026-11-19; the owner's try and the sweep of the other 17 frames remain. On 2026-11-19 the owner put image jobs first, because he is about to work on the promo film's pictures again. The rest of the plan follows in the order below; the owner has not yet approved it as a whole (Task 0.4.2.4).
+**Active checkpoint:** Checkpoint 1.8 (Faster turns, sharper looks), not started. Shipped so far in Version 1: Checkpoint 1.1 (Look before you approve, Amir Lap 0.9.1, 2026-11-19) and Checkpoint 1.7 (Every turn on the record, Imp Lab 0.12.0, 2026-12-15); the owner's try of each remains. On 2026-11-19 the owner put image jobs first, because he is about to work on the promo film's pictures again. The rest of the plan follows in the order below; the owner has not yet approved it as a whole (Task 0.4.2.4).
 
-**Next:** Checkpoint 1.7 (Every turn on the record), then Checkpoint 1.8 (Faster turns, sharper looks), then Checkpoint 1.2. Both were added on 2026-11-19 after the second real run, as general pieces for every agent and every kind of job (Task 0.4.2.6).
+**Next:** Checkpoint 1.8 (Faster turns, sharper looks), then Checkpoint 1.2. Checkpoints 1.7 and 1.8 were added on 2026-11-19 after the second real run, as general pieces for every agent and every kind of job (Task 0.4.2.6).
 
 **Planning state:** Draft, 2026-11-19. Written with Fable 5.2 as an advisor that thinks and never builds, reviewed by it once, and reordered with it when the owner put image jobs first. Extended the same day with Checkpoints 1.7 and 1.8 from the second real run (without the advisor).
 
@@ -357,7 +357,7 @@ What the second run showed, each one case of the general problem:
 
 #### Phase 1.7.1: One record per turn
 
-- [x] **Task 1.7.1.1:** A turn record on every agent's reply, whoever directs and whatever the job: the messages it answered; when it was queued, started and finished; the model and thinking level it ran with; how it ended (done, stopped, failed, refused); its steps, each with its time; the files it changed; the files that changed around it; its work files; and its tokens, when the agent reports them. Named the way Version 2's Requests, Events and Items will be, so they grow from it instead of replacing it. Built 2026-12-15 (0.12.0, not yet installed). Evidence: `TurnRecord` on `ChatMessage.Turn` (`ChatModels.cs`): answered message ids, queued/started/finished, model, how it ended, timed steps (`ChatStep.At`), own and surrounding files, work files, tokens (`UsageEvent` from both streams). The thinking level is recorded as empty until Phase 1.8.1 adds it. `MajlisRecordTests`.
+- [x] **Task 1.7.1.1:** A turn record on every agent's reply, whoever directs and whatever the job: the messages it answered; when it was queued, started and finished; the model and thinking level it ran with; how it ended (done, stopped, failed, refused); its steps, each with its time; the files it changed; the files that changed around it; its work files; and its tokens, when the agent reports them. Named the way Version 2's Requests, Events and Items will be, so they grow from it instead of replacing it. Built and shipped 2026-12-15 (0.12.0). Evidence: `TurnRecord` on `ChatMessage.Turn` (`ChatModels.cs`): answered message ids, queued/started/finished, model, how it ended, timed steps (`ChatStep.At`), own and surrounding files, work files, tokens (`UsageEvent` from both streams). The thinking level is recorded as empty until Phase 1.8.1 adds it. `MajlisRecordTests`.
 - [x] **Task 1.7.1.2:** `ChatMessage.Images` and the "Changed N files" line become views of the record (pictures are files of the image kind), so every place that shows files reads one list. Saved chats load unchanged. Evidence: `ChatHub.Complete` sets `Images` and `Overwrote` from the record's own image files; the door's "Changed N files" line reads `Turn.Own`; older replies fall back to their steps. Saved chats load unchanged (`Turn` is null for them).
 
 #### Phase 1.7.2: Who changed what, for every kind of file
@@ -410,7 +410,7 @@ What the second run showed, each one case of the general problem:
 
 **Exit:** The same small picture fix, run at a lower thinking level with Imp Majlis pasting the patch back, takes at least a third less time than at max and changes no more outside its box (the bar can change after Task 0.5.1.13). A director runs two chats at once and waits on both in one call. A director zooms into a region, sees an edit in one picture, and lays a guide over a frame.
 
-**Ships in:** its own release (proposal 0.9.3).
+**Ships in:** its own release, the next free Imp Lab number when it ships (was proposed as 0.9.3; Task 0.5.2.1).
 
 #### Phase 1.8.1: Thinking level per chat and per request (note 4, moved forward)
 

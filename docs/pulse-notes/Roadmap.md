@@ -7,10 +7,10 @@ tags:
   - document/roadmap
   - status/planned
 created: 2026-11-21
-updated: 2026-11-21
-status: planned
+updated: 2026-12-15
+status: active
 active_version: "1"
-active_checkpoint: "1.1"
+active_checkpoint: "1.3"
 aliases:
   - Pulse Notes Roadmap
 related:
@@ -20,6 +20,10 @@ related:
 ---
 
 # Pulse Notes Roadmap
+
+**Last updated:** 2026-12-15
+
+**State:** all of Version 1 (Checkpoints 1.2 to 1.7) was built by Claude on branch `pulse-notes/v1` and shipped as **Imp Lab 0.11.0** on 2026-12-15. Checked off-screen and on made-up notes. What is left: the owner's set-up with the real files, the manual checks with Obsidian open, and the owner's try of each checkpoint. Present state: [Status.md](Status.md); history: [progress.md](progress.md).
 
 **Version 1** is the whole feature, split into checkpoints. Each checkpoint ends with something the owner can try. Each **phase** should be one pull request. The "how" for every task is in [logic.md](logic.md); the section numbers (§) point there.
 
@@ -64,20 +68,20 @@ flowchart LR
 
 #### Phase 1.1.1: Set up
 
-- [ ] **Task 1.1.1.1:** Accept the collaborator invite. Clone the repo, then run `dotnet build FileToolbox.sln` and `dotnet test FileToolbox.sln`. Note how long the tests take and whether any fail before you change anything.
-- [ ] **Task 1.1.1.2:** Run the app from the Debug build, with its own data folder (`AMIRLAP_DATA`) and a scratch vault, as in logic §1.2. Turn on Pulse and click the Note tile, to see today's Quick note.
-- [ ] **Task 1.1.1.3:** Read, in this order:
+- [-] **Task 1.1.1.1:** Accept the collaborator invite. Clone the repo, then run `dotnet build FileToolbox.sln` and `dotnet test FileToolbox.sln`. Note how long the tests take and whether any fail before you change anything. — Skipped: planned for a collaborator, but Claude built Version 1 on this PC (15 Dec 2026).
+- [-] **Task 1.1.1.2:** Run the app from the Debug build, with its own data folder (`AMIRLAP_DATA`) and a scratch vault, as in logic §1.2. Turn on Pulse and click the Note tile, to see today's Quick note. — Skipped: planned for a collaborator, but Claude built Version 1 on this PC (15 Dec 2026).
+- [-] **Task 1.1.1.3:** Read, in this order (skipped: planned for a collaborator, but Claude built Version 1 on this PC, 15 Dec 2026):
   1. [idea-seed-pulse-notes.md](idea-seed-pulse-notes.md);
   2. [pulse-notes-design.html](pulse-notes-design.html), in a browser: click through Today's tasks and the Daily log;
   3. [logic.md](logic.md);
   4. `docs/LESSONS.md`;
   5. `src/Toolbox.Windows/Pulse/PulseWindows.cs` (`NoteWindow`, `PulseToast`);
   6. the Note case in `PulseTool.OnTile`.
-- [ ] **Task 1.1.1.4:** Write down your questions and send them to the owner before Phase 1.2.1. Logic §14 lists the questions that are already open.
+- [-] **Task 1.1.1.4:** Write down your questions and send them to the owner before Phase 1.2.1. Logic §14 lists the questions that are already open. — Skipped: planned for a collaborator, but Claude built Version 1 on this PC (15 Dec 2026).
 
 #### Phase 1.1.2: A first small pull request (learning the flow)
 
-- [ ] **Task 1.1.2.1:** On a branch `pulse-notes/1.1-fixtures`:
+- [x] **Task 1.1.2.1:** (Done differently: the fixtures were added with the rest of Version 1 in commit `21aa7c6`, not as a separate pull request. Evidence: `tests/Toolbox.Core.Tests/Fixtures/PulseNotes/`.) On a branch `pulse-notes/1.1-fixtures`:
   - add the made-up fixture files of logic §3.6 under `tests/Toolbox.Core.Tests/Fixtures/PulseNotes/`, with the `<None Include=… CopyToOutputDirectory>` line in the test project;
   - add one test that loads each fixture and checks it isn't empty (the parser comes next);
   - push, and open a pull request, following the loop in logic §13.

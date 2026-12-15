@@ -3,7 +3,9 @@
 States: **Working** (implemented and verified, with the evidence named), **Partial** (some of it works; the gaps are listed), **Blocked** (cannot proceed without something), **Future** (not started).
 A capability listed in the seed or the capability map is not working until this table says so.
 
-_Last updated: 3 Dec 2026 — Imp Lab 0.10.0: the visible rename to Imp Lab, File Holder, Resize v2, Longshot resolution and everyday features (see "Imp Lab 0.10.0" below). Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
+_Last updated: 15 Dec 2026 — Imp Lab 0.12.0: Imp Majlis Checkpoint 1.7, every turn on the record (see "Imp Majlis 1.7" below). 0.11.0 (15 Dec) added Pulse Notes; 0.10.0 (3 Dec) the visible rename to Imp Lab, File Holder, Resize v2 and Longshot resolution. Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
+
+This is the **status** file of the three that track Imp Lab: [ROADMAP.md](ROADMAP.md) is the plan, this file is the present, and [PROGRESS.md](PROGRESS.md) is the history, release by release. Imp Majlis, Imp Studio, Pulse Notes and the PC tools each have their own three under `docs/<tool>/`, linked from the roadmap._
 
 ## Amir Lap shell (phase 1)
 
@@ -116,6 +118,20 @@ _Last updated: 3 Dec 2026 — Imp Lab 0.10.0: the visible rename to Imp Lab, Fil
 | Chats (0.7.0): one-to-one and group chats with Claude Code and Codex; @ names, hand-offs with a limit, cards to allow refused commands, pictures to approve, folder chats that continue earlier sessions as a copy, quick chats | **Working** (in the app: **Partial**) | `PulseChatTests` (rules, digest, command lines, both agents' output on real lines, earlier sessions, the room with stand-in agents), `LiveChatTests` (a real Claude → Codex hand-off on this PC, opt-in), `HomeWindowTests` (the window, its states and New chat off-screen, light/dark, English/Arabic; snapshots reviewed). Not yet used by the owner in the installed app. |
 | Chats directed from a session (0.9.0): Claude Code or Codex opens a chat with the other agent from its own session (`ftb chat`, `ftb mcp`, the pulse-group-chat skill), the owner allows it on a card, the guest works in the director's folder with a copy of its conversation, a budget for the director, Resume director / Take over; each agent's model in New chat and on the card | **Working** (in the app: **Partial**) | `PulseDirectorTests` (room, door, pipe, models, conversation copy), `LiveDirectorTests` (the real ftb CLI and MCP against a stand-in Pulse, the real Codex reading the director's folder, opt-in), `HomeWindowTests` (consent card, a directed chat, New chat with models; light/dark, English/Arabic; snapshots reviewed). Not yet run inside the installed Amir Lap; `ftb chat setup` (skill and MCP for both agents) is the owner's step. |
 
+## Imp Majlis 1.7 (0.12.0, 15 Dec 2026)
+
+Built by Claude on branch `majlis/1.7` from [majlis/Roadmap.md](majlis/Roadmap.md) Checkpoint 1.7; its present state is in [majlis/Status.md](majlis/Status.md). Installed and set up on this PC. **Checked with stand-in agents; not yet used in a real job by the owner.**
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| A turn record on every agent reply (answered messages, queued/started/finished, how it ended, timed steps, files, tokens) | **Working** | `TurnRecord` on `ChatMessage.Turn`; `MajlisRecordTests` (12). The thinking level is stored as empty until Checkpoint 1.8. |
+| Who changed which file, from evidence; files changed around the turn listed apart, with the other chat when known; false "saved" claims flagged | **Working** (real Codex: **Partial**) | `MajlisRecordTests.TwoChatsInOneFolder…` as an image job and a code job. A live run with real Codex is still to come. |
+| Times in `wait`, `read`, MCP and the window, English and Arabic; a queued request says so | **Working** | `MajlisRecordTests.EveryTurnSays…`; the chat window drew the new times in all four looks (`HomeWindowTests`). |
+| What a running turn is doing; "may be stuck" after 15 minutes of silence | **Partial** | `MajlisRecordTests.ARunningTurnSays…` on recorded lines; Codex's exact live `item.started` lines not yet seen. |
+| A cancelled wait loses nothing; every request gets an answer | **Working** | `MajlisRecordTests.ACancelledWaitLosesNothing…`; the built `ftb mcp` answered an unknown tool, a missing chat and a cancel notice. |
+| Rules changed mid-chat reach the guest on its next turn | **Working** | `MajlisRecordTests.ARuleChangedMidChat…`. |
+| A work folder per chat; hidden work files moved out of the outputs | **Partial** | Built; whether real Codex's sandbox writes there is not yet checked. Emptying it when a chat closes waits on the owner (Task 0.5.2.9). |
+
 ## Pulse Notes (0.11.0, 15 Dec 2026)
 
 Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/Roadmap.md). **Not yet used live by the owner.** Windows were checked off-screen through snapshots; the file engine on made-up notes.
@@ -141,6 +157,16 @@ Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/R
 | Hotkeys for the app in front, level bar on screen | **Partial** | Built; the foreground lookup and the bar need a live try (in a game too). |
 | The dock card that can be used (stays under the pointer, sliders work), wheel over the Sound tile | **Partial** | Built; needs a live try with the real mouse. |
 | Switching the main output | **Partial** | Available on this PC (`ftb sound`); not switched in a test, so the owner's setup stays as it is. |
+
+## PC tools (in progress, 15 Dec 2026)
+
+Planned in [pc/Roadmap.md](pc/Roadmap.md) and designed on the canvas. Who has it? is built on branch `pc/who-has-it` (not committed, not in a release); the rest is not built yet.
+
+| Capability | State | Evidence / notes |
+|---|---|---|
+| Who has it? (an In use bubble on the wheel names the program holding a file; close, show or end it) | **Built, not tried live** | `FileLocksTests` (real Restart Manager: this process found, then free; a reused PID refused), `HolderChoicesTests`, `JobRunnerTests` (a locked input fails as in use), and the window run (the card in four looks, the bubble on every ring). Live checks with Word, Explorer and a service are still open. |
+| The PC panel (busiest apps on the PC tile's card; a panel of apps by CPU, memory or disk with End, Pause and Efficiency mode) | **Future** | Version 1, Checkpoint 1.2. The owner chose that a click on the PC tile opens it. |
+| Earlier: what slowed my PC (7 days of history, busy stretches) | **Future** | Version 2. |
 
 ## Imp Lab 0.10.0 (3 Dec 2026)
 

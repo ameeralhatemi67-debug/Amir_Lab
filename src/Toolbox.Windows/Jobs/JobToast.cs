@@ -39,6 +39,7 @@ internal sealed class JobToast : GlassWindow
     private readonly Path _icon = new() { Width = 18, Height = 18, Stretch = Stretch.Uniform, StrokeThickness = 1.8, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round, StrokeLineJoin = PenLineJoin.Round };
     private bool _finishedRendered;
     private bool _removed;
+    private string? _inUseNote;
 
     public JobToast(Job job, ToolboxHost host, Action<Job> openDetails)
     {
@@ -192,6 +193,18 @@ internal sealed class JobToast : GlassWindow
             _actions.Children.Add(remove);
             _actions.Children.Add(keep);
         }
+        var locked = _job.Items.Where(i => i.InUse).SelectMany(i => i.Inputs.Select(f => f.Path)).Distinct(StringComparer.OrdinalIgnoreCase).ToList();
+        if (locked.Count > 0)
+        {
+            var who = new Button { Content = Lang.T("Who has it?", "من يستخدمه؟"), Margin = new Thickness(outputs.Count > 0 ? 6 : 0, 0, 0, 0), ToolTip = Lang.T("See which program has the file open, and close it", "اعرف أي برنامج يفتح الملف، وأغلقه") };
+            who.Click += (_, _) =>
+            {
+                _autoClose.Stop();
+                Wheel.InUseCard.Open(locked, null);
+            };
+            _actions.Children.Add(who);
+            _ = NameHolder(locked);
+        }
         bool details = _job.Items.Count > 1 || failed || _job.Items.Sum(i => i.Notes.Count) > 1;
         if (details)
         {
@@ -205,7 +218,7 @@ internal sealed class JobToast : GlassWindow
     {
         var lines = new List<string>();
         var errors = _job.Items.Where(i => i.State == JobItemState.Failed && i.Error is not null).ToList();
-        if (errors.Count == 1) lines.Add(errors[0].Error!);
+        if (errors.Count == 1) lines.Add(errors[0].InUse && _inUseNote is not null ? _inUseNote : errors[0].Error!);
         else if (errors.Count > 1) lines.Add($"{errors.Count} files failed — see Details.");
         var skipped = _job.Items.Where(i => i.State == JobItemState.Skipped).ToList();
         if (skipped.Count > 0)
@@ -214,6 +227,18 @@ internal sealed class JobToast : GlassWindow
         _notes.Text = string.Join(Environment.NewLine, lines.Take(3));
         _notes.Visibility = lines.Count > 0 ? Visibility.Visible : Visibility.Collapsed;
         _notes.SetResourceReference(TextBlock.ForegroundProperty, errors.Count > 0 ? "Brush.Danger" : "Brush.TextMuted");
+    }
+
+    /// <summary>Puts the holder's name in the error line: "Report.xlsx is open in Microsoft Excel."</summary>
+    private async Task NameHolder(IReadOnlyList<string> locked)
+    {
+        var holders = await Task.Run(() => FileLocks.Find(locked));
+        if (holders.Count == 0) return;
+        var file = locked.Count == 1 ? IOPath.GetFileName(locked[0]) : Lang.T($"{locked.Count} files", $"{locked.Count} ملفات");
+        _inUseNote = holders.Count == 1
+            ? Lang.T($"{file} is open in {holders[0].Name}.", $"{file} مفتوح في {holders[0].Name}.")
+            : Lang.T($"{file} is open in {holders[0].Name} and {holders.Count - 1} more.", $"{file} مفتوح في {holders[0].Name} و{holders.Count - 1} غيره.");
+        ShowNotes();
     }
 
     /// <summary>Chip that can be dragged onward into any app (or back onto the wheel with Shift).</summary>

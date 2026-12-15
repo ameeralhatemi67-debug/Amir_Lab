@@ -50,6 +50,33 @@ public class JobRunnerTests : IDisposable
             verifier ?? new AcceptAll(), concurrency);
 
     [Fact]
+    public async Task A_file_open_in_another_program_fails_as_in_use()
+    {
+        var a = Jpeg("held.jpg");
+        Job job;
+        using (new FileStream(a, FileMode.Open, FileAccess.ReadWrite, FileShare.None))
+        {
+            job = Runner(new FakePngHandler()).Start(new JobRequest(CapabilityMap.Ids.ImageToPng, [a]));
+            await job.Completion;
+        }
+        var item = Assert.Single(job.Items);
+        Assert.Equal(JobItemState.Failed, item.State);
+        Assert.True(item.InUse);
+        Assert.Equal(JobRunner.InUseMessage, item.Error);
+        Assert.Equal(1, job.Summary.Failed);
+    }
+
+    [Fact]
+    public void In_use_is_found_inside_a_wrapped_failure()
+    {
+        var inner = new IOException("used by another process", JobRunner.SharingViolationHResult);
+        Assert.True(JobRunner.IsInUse(new InvalidOperationException("outer", inner)));
+        Assert.True(JobRunner.IsInUse(new IOException("locked", JobRunner.LockViolationHResult)));
+        Assert.False(JobRunner.IsInUse(new IOException("disk")));
+        Assert.False(JobRunner.IsInUse(new UnauthorizedAccessException()));
+    }
+
+    [Fact]
     public async Task Converts_each_file_and_skips_unsupported_with_reason()
     {
         var a = Jpeg("a.jpg");

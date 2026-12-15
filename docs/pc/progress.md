@@ -1,0 +1,67 @@
+---
+type: changelog
+project: "[[projects/ideas/Amir_Lab/README|Amir Lap]]"
+tags:
+  - project/amir-lap
+  - project/pc-tools
+  - document/progress
+created: 2026-12-15
+updated: 2026-12-15
+status: active
+aliases:
+  - PC Tools Progress
+related:
+  - "[[projects/ideas/Amir_Lab/docs/pc/Roadmap|PC Tools Roadmap]]"
+  - "[[projects/ideas/Amir_Lab/docs/pc/Status|PC Tools Status]]"
+---
+
+# PC Tools Progress
+
+**Last updated:** 2026-12-15
+
+The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
+
+## Version 1
+
+### 2026-12-15 — Who has it? built (Checkpoint 1.1, Tasks 1.1.1.1 to 1.1.3.1)
+
+- **Built:** on branch `pc/who-has-it`, not committed or installed.
+  - `Toolbox.Core/Processes/HolderProcess.cs`: the holder record and `HolderChoices`, which picks each holder's buttons.
+  - `Toolbox.Windows/Interop/FileLocks.cs`: `FileLocks.Find` through Restart Manager, plus `HolderControl`, which shows, closes or ends a holder after checking its start time.
+  - The amber **In use** bubble at the wheel's top-right (`InUseHit = -5`, icon `lap-lock`). The check runs after the wheel is shown and is cancelled when it closes.
+  - `Wheel/InUseCard.cs`, opened from the bubble and from a failed job's **Who has it?** button.
+  - Jobs mark a locked input as `InUse`, with "The file is open in another program", including a file too locked to probe.
+- **Found while building:**
+  - A Restart Manager check takes about 85 ms warm on this PC, not the ~30 ms guessed. It is still inside the 300 ms budget, and it can't slow the wheel's opening.
+  - The hub cut long program names short. Its title now wraps to two lines.
+  - Imp Lab's own brief reads of the file are left out of the wheel's check.
+- **Evidence:** `dotnet build` clean. Tests: Core 390 (+19: `HolderChoicesTests`, 2 job tests), Processing 182, Windows 206 of 207 (+3 `FileLocksTests`, and the card and bubble checks inside the window run). The failure is the known screen-recording test. Snapshots of the card (four looks, End's question, free now) and the wheel (bubble idle and lit) were checked by eye.
+- **Not yet:** the live checks with Word, Explorer's preview pane and a service (Task 1.1.4.2); a theme switch while the card is open; the owner's try.
+
+## Version 0
+
+### 2026-12-15 — Roadmap approved; building starts (Task 0.2.2.2)
+
+- **Decided by the owner** on a voice call: build Who has it?, then the PC panel, then Earlier, one at a time, on a clean branch (`pc/who-has-it`, from `main`).
+
+### 2026-12-15 — The PC tile opens the panel (Task 0.2.2.1)
+
+- **Decided by the owner** on a voice call: a click on the PC tile opens the new PC panel instead of Task Manager. Task Manager stays one click away, on a panel button and the tile's right-click menu.
+
+### 2026-12-15 — The plan written as Roadmap, Status and Progress (Task 0.2.1.2)
+
+- **Task reference:** the owner asked that every feature be planned and documented in these three files before it is built.
+- **Done:** the earlier `Plan.md` became [Roadmap.md](Roadmap.md) in versions, checkpoints, phases and tasks: Version 1 (Who has it? and the PC panel, proposed 0.13.0), Version 2 (Earlier), Version 3 (later ideas), plus what is left out on purpose and three owner decisions. `Plan.md` was removed; its content is all in the roadmap.
+
+### 2026-12-15 — Designed on the canvas (Task 0.2.1.1)
+
+- **Task reference:** the owner's "plan 1 and 2, and show them in the artifact", then "add option 3".
+- **Done:** a "PC tools" section on the "Amir Lap redesign" canvas with five boards: WhoHasIt (interactive: the wheel's In use bubble and the holder card, with four kinds of holder), PcPanel (interactive: the tile, its card and the panel with Now and Earlier tabs), PcStates (edge cases, Arabic, dark), WheelRings (the bubble in the same corner on rings 1, 2 and 3) and PcEarlier (interactive: ranges, chart, busy stretches).
+- **Checked:** the boards' markup was parsed for balanced tags and valid holes. They were not opened in a browser.
+- **Decided:** "Who has it?" is a corner bubble, not a ring tile: the rings are full, it works for any file, and its appearing at all tells you the file is in use.
+
+### 2026-12-15 — Research: Argus (Task 0.1.1.1)
+
+- **Task reference:** the owner asked what Imp Lab could take from Argus, "a task manager built in Rust, and much faster".
+- **Found:** Argus (Ray-lea/Argus) is a Windows Task Manager replacement, AGPL-3.0, about 20.6k stars, v0.8.0 (7 Dec 2026), built on Rust and GPUI Kit. Features: 30-day history, leak alerts, a file-lock finder, taskbar and desktop meters, per-program rules and read-only access for AI tools through MCP. Its speed comes from one `NtQuerySystemInformation` call per sample on a background thread with adaptive intervals, which C# can do equally well.
+- **Outcome:** a ranked list for Imp Lab (who has my file, busiest apps on the PC tile, what slowed my PC earlier, alerts, PC tools for the agents, per-program rules) and what to leave out (replacing Task Manager, temperatures and disk health, its Services and Users pages). Ideas only: no AGPL code.

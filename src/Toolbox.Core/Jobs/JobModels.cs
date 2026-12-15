@@ -42,6 +42,9 @@ public sealed class JobItem
     public double Progress { get; internal set; }
     public string? Error { get; internal set; }
 
+    /// <summary>Failed because another program has an input file open (Windows' sharing or lock violation).</summary>
+    public bool InUse { get; internal set; }
+
     public IReadOnlyList<OutputRecord> Outputs { get { lock (_gate) return _outputs.ToList(); } }
     public IReadOnlyList<string> Notes { get { lock (_gate) return _notes.ToList(); } }
 

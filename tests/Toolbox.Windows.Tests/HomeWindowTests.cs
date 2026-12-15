@@ -103,6 +103,7 @@ public partial class HomeWindowTests
                 RenderSound(snapshots, theme, lang);
                 RenderColour(snapshots, theme, lang);
                 RenderQuickResize(snapshots, theme, lang);
+                RenderInUseCard(snapshots, theme, lang);
                 RenderHolder(snapshots, theme, lang);
                 RenderNotes(snapshots, theme, lang);
                 CheckQualityOfLife(snapshots, theme, lang, registry);
@@ -632,6 +633,8 @@ public partial class HomeWindowTests
         menu.SetHover(3);
         Layout(stage, 420, 420);
         Save(snapshots, stage, 420, 420, $"wheel-pdf-tools-{theme}");
+
+        CheckInUseBubble(menu, stage, rings, snapshots, theme);
     }
 
     /// <summary>

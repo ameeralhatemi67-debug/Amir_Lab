@@ -6,7 +6,7 @@ tags:
   - project/imp-majlis
   - document/progress
 created: 2026-11-19
-updated: 2026-11-19
+updated: 2026-12-15
 status: active
 aliases:
   - Imp Majlis Progress
@@ -28,6 +28,15 @@ This is Imp Majlis's past. The newest entry is at the top, and reading down goes
 Imp Majlis was called **Pulse chat** until 2026-11-19. Entries before that date use the old name, because that is what the code and the commits say.
 
 ## Version 1
+
+### 2026-12-15 — Stays in Imp Lab; paused
+
+- **The owner's word** on a voice call: keep Imp Majlis inside Imp Lab as it is, and don't work on it for now. Asked first whether Majlis was the WhatsApp invite project renamed; it isn't (that project became Diyafa on the same day, 2026-11-19).
+
+### 2026-12-15 — Status and the roadmap's header brought up to 0.12.0
+
+- **Task reference:** the owner asked whether the roadmap, status and progress files are in a good place. They weren't: after 0.12.0 shipped, Status still said "Checkpoint 1.7 can start", called the fixed areas "Wrong" and listed fixed gaps, and the roadmap's header still named Checkpoint 1.1.
+- **Done:** Status rewritten for the present (1.7 shipped, 1.8 next, the decisions 1.8 waits on); the roadmap's header and two stale lines updated. No task changed state.
 
 ### 2026-12-15 — Checkpoint 1.7 shipped as Imp Lab 0.12.0 (Task 1.7.7.3)
 

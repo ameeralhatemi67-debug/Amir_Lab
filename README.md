@@ -14,6 +14,7 @@ Your desktop tools in one place: a local Windows tray app, in the spirit of Powe
 - What works today: [`docs/IMPLEMENTATION_STATUS.md`](docs/IMPLEMENTATION_STATUS.md)
 - Engineering decisions and the drag-and-drop mechanism: [`docs/DECISIONS.md`](docs/DECISIONS.md)
 - Milestones, the Amir Lap phases, the Imp Lab steps and preserved future ideas: [`docs/ROADMAP.md`](docs/ROADMAP.md)
+- What shipped, release by release: [`docs/PROGRESS.md`](docs/PROGRESS.md). Each tool with its own plan (Imp Majlis, Imp Studio, Pulse Notes, PC tools) has a Roadmap, Status and progress file under `docs/<tool>/`, listed in the roadmap.
 - Pulse Notes (tasks, daily log, free notes): [`docs/pulse-notes/Roadmap.md`](docs/pulse-notes/Roadmap.md) and its [file contract](docs/pulse-notes/logic.md)
 - Imp Majlis (Claude and Codex in one room): [`docs/majlis/Roadmap.md`](docs/majlis/Roadmap.md), [status](docs/majlis/Status.md)
 - How to test: [`docs/TESTING.md`](docs/TESTING.md)

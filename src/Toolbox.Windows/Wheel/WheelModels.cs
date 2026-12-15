@@ -89,6 +89,22 @@ internal static class WheelModels
 
     public const string PreviewActionId = "view.preview";
 
+    /// <summary>The In use bubble's action: open the "Who has it?" card for the dragged files.</summary>
+    public const string InUseActionId = "file.who-has-it";
+
+    /// <summary>
+    /// The In use bubble, naming who holds the file in the hub: "Microsoft Word", or "Word +1" when
+    /// more than one program does. Null when nothing holds it, so the bubble stays hidden.
+    /// </summary>
+    public static WheelSegmentModel? InUse(IReadOnlyList<Core.Processes.HolderProcess> holders)
+    {
+        if (holders.Count == 0) return null;
+        var first = holders[0].Name;
+        var title = holders.Count == 1 ? first : $"{first} +{holders.Count - 1}";
+        return new WheelSegmentModel(InUseActionId, Lang.T("In use", "مستخدم"), title, "lap-lock", true,
+            Lang.T("Drop to free it", "أفلته لتحريره"));
+    }
+
     public static WheelSegmentModel QuickResize(IReadOnlyList<ProbedFile> files)
     {
         var action = CapabilityMap.Get(CapabilityMap.Ids.ResizeFile);

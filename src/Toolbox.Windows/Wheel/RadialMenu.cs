@@ -34,6 +34,12 @@ internal sealed class RadialMenu : Canvas
     public const int ShareHit = -3;
     public const int ResizeHit = -4;
 
+    /// <summary>The "In use" bubble at the top-right: shown only when a program has the file open.</summary>
+    public const int InUseHit = -5;
+
+    /// <summary>Amber, as Pulse's busy meters: something needs a look.</summary>
+    public static readonly Color InUseAmber = Color.FromRgb(0xF5, 0x9E, 0x0B);
+
     private const double OuterPadding = 10;
     private const double TileGap = 5;
     private const double CornerRadius = 10;
@@ -63,10 +69,16 @@ internal sealed class RadialMenu : Canvas
         public readonly Path Icon = new();
         public readonly ScaleTransform Scale = new(1, 1);
         public WheelSegmentModel? Model;
+
+        /// <summary>A colour of its own for the icon, label and rim (the In use bubble's amber); null: the glass text colour.</summary>
+        public Color? Tint;
     }
 
     private readonly Bubble _share = new();
     private readonly Bubble _resize = new();
+    private readonly Bubble _inUse = new() { Tint = InUseAmber };
+    private BitmapSource? _backdropPicture;
+    private Rect _backdropWhere;
     private readonly List<SegmentVisual> _segments = [];
 
     private Palette _palette = Palette.Current();
@@ -100,6 +112,7 @@ internal sealed class RadialMenu : Canvas
                 new EllipseGeometry(new Point(Center, Center), OuterRadius - 0.5, OuterRadius - 0.5),
                 new EllipseGeometry(ShareCenter, BubbleRadius, BubbleRadius),
                 new EllipseGeometry(ResizeCenter, BubbleRadius, BubbleRadius),
+                new EllipseGeometry(InUseCenter, BubbleRadius, BubbleRadius),
             },
         };
         Children.Add(_backdrop); // the blurred screen sits under the glass
@@ -110,14 +123,19 @@ internal sealed class RadialMenu : Canvas
         Children.Add(_dots);
         Children.Add(_share.Backdrop);
         Children.Add(_resize.Backdrop);
+        Children.Add(_inUse.Backdrop);
         Children.Add(_share.Body);
         Children.Add(_resize.Body);
+        Children.Add(_inUse.Body);
         Children.Add(_fx);
 
         _pillPrimary.FontSize = 13;
         _pillPrimary.FontWeight = FontWeights.SemiBold;
         _pillPrimary.TextAlignment = TextAlignment.Center;
         _pillPrimary.TextTrimming = TextTrimming.CharacterEllipsis;
+        // Two lines at most, so a long name ("Microsoft Word", a long tool title) is read whole.
+        _pillPrimary.TextWrapping = TextWrapping.Wrap;
+        _pillPrimary.MaxHeight = 2 * 13 * 1.5;
         _pillSecondary.FontSize = 10.5;
         _pillSecondary.TextAlignment = TextAlignment.Center;
         _pillSecondary.TextTrimming = TextTrimming.CharacterEllipsis;
@@ -139,6 +157,12 @@ internal sealed class RadialMenu : Canvas
     public Point ShareCenter => Polar(BubbleAngle, OuterRadius + OuterPadding + BubbleRadius + 6);
     public Point ResizeCenter => Polar(2 * Math.PI - BubbleAngle, OuterRadius + OuterPadding + BubbleRadius + 6);
 
+    /// <summary>Centre of the In use bubble: the top-right corner, mirrored from Share.</summary>
+    public Point InUseCenter => Polar(Math.PI - BubbleAngle, OuterRadius + OuterPadding + BubbleRadius + 6);
+
+    /// <summary>What the In use bubble says now (null while nothing holds the file).</summary>
+    public WheelSegmentModel? InUse => _inUse.Model;
+
     public void ApplyPalette(Palette palette)
     {
         _palette = palette;
@@ -147,6 +171,7 @@ internal sealed class RadialMenu : Canvas
         BuildHub();
         BuildBubble(_share, ShareCenter, "lap-share");
         BuildBubble(_resize, ResizeCenter, "resize");
+        BuildBubble(_inUse, InUseCenter, "lap-lock");
         _glow.Fill = new SolidColorBrush(palette.Accent);
         if (_ring is not null) BuildSegments(_ring, animate: false);
         BuildDots();
@@ -165,23 +190,43 @@ internal sealed class RadialMenu : Canvas
         _backdrop.Children.Clear();
         _share.Backdrop.Children.Clear();
         _resize.Backdrop.Children.Clear();
+        _inUse.Backdrop.Children.Clear();
+        _backdropPicture = picture;
+        _backdropWhere = where;
         if (picture is null) return;
         _backdrop.Clip = new EllipseGeometry(new Point(Center, Center), OuterRadius - 0.5, OuterRadius - 0.5);
         _backdrop.Children.Add(Frosted(picture, where, lens: 1.06, new Point(Center, Center)));
         _backdrop.Children.Add(new Ellipse { Width = OuterRadius * 2, Height = OuterRadius * 2, Fill = _glass.BackdropTint }.At(Center - OuterRadius, Center - OuterRadius));
         FrostBubble(_share, ShareCenter);
         FrostBubble(_resize, ResizeCenter);
+        FrostBubble(_inUse, InUseCenter);
+    }
 
-        void FrostBubble(Bubble bubble, Point at)
-        {
-            if (bubble.Model is null) return;
-            bubble.Backdrop.Clip = new EllipseGeometry(at, BubbleRadius - 0.5, BubbleRadius - 0.5);
-            bubble.Backdrop.Children.Add(Frosted(picture, where, lens: 1.0, at));
-            bubble.Backdrop.Width = Diameter;
-            bubble.Backdrop.Height = Diameter;
-            bubble.Backdrop.RenderTransform = bubble.Scale;
-            bubble.Backdrop.RenderTransformOrigin = new Point(at.X / Diameter, at.Y / Diameter);
-        }
+    private void FrostBubble(Bubble bubble, Point at)
+    {
+        bubble.Backdrop.Children.Clear();
+        if (bubble.Model is null || _backdropPicture is null) return;
+        bubble.Backdrop.Clip = new EllipseGeometry(at, BubbleRadius - 0.5, BubbleRadius - 0.5);
+        bubble.Backdrop.Children.Add(Frosted(_backdropPicture, _backdropWhere, lens: 1.0, at));
+        bubble.Backdrop.Width = Diameter;
+        bubble.Backdrop.Height = Diameter;
+        bubble.Backdrop.RenderTransform = bubble.Scale;
+        bubble.Backdrop.RenderTransformOrigin = new Point(at.X / Diameter, at.Y / Diameter);
+    }
+
+    /// <summary>
+    /// Shows the In use bubble (or hides it, with null). It arrives after the wheel is already open,
+    /// once the background check has found a program holding the file, so it fades in rather than
+    /// making the wheel wait.
+    /// </summary>
+    public void SetInUse(WheelSegmentModel? inUse)
+    {
+        if (inUse is null && _hover == InUseHit) SetHover(OutsideHit);
+        SetBubble(_inUse, inUse);
+        FrostBubble(_inUse, InUseCenter);
+        if (inUse is null) return;
+        Animate(_inUse.Body, OpacityProperty, 1, 220, from: 0);
+        Animate(_inUse.Backdrop, OpacityProperty, 1, 220, from: 0);
     }
 
     private static Image Frosted(BitmapSource picture, Rect where, double lens, Point lensCenter)
@@ -254,6 +299,7 @@ internal sealed class RadialMenu : Canvas
         _ringCount = ringCount;
         if (_hover == ShareHit) LightBubble(_share, ShareCenter, false);
         if (_hover == ResizeHit) LightBubble(_resize, ResizeCenter, false);
+        if (_hover == InUseHit) LightBubble(_inUse, InUseCenter, false);
         _hover = OutsideHit;
         Animate(_glow, OpacityProperty, 0, 120);
         BuildSegments(ring, animate);
@@ -266,6 +312,7 @@ internal sealed class RadialMenu : Canvas
     {
         if (_share.Model is not null && (p - ShareCenter).Length <= BubbleRadius + 4) return ShareHit;
         if (_resize.Model is not null && (p - ResizeCenter).Length <= BubbleRadius + 4) return ResizeHit;
+        if (_inUse.Model is not null && (p - InUseCenter).Length <= BubbleRadius + 4) return InUseHit;
         double dx = p.X - Center, dy = p.Y - Center;
         double dist = Math.Sqrt(dx * dx + dy * dy);
         if (dist <= InnerRadius) return CenterHit;
@@ -281,6 +328,7 @@ internal sealed class RadialMenu : Canvas
     public WheelSegmentModel? SegmentAt(int index) =>
         index == ShareHit ? _share.Model
         : index == ResizeHit ? _resize.Model
+        : index == InUseHit ? _inUse.Model
         : index == CenterHit ? (_hubArmed ? _hubModel : null)
         : _ring is not null && index >= 0 && index < _ring.Segments.Count ? _ring.Segments[index] : null;
 
@@ -289,6 +337,7 @@ internal sealed class RadialMenu : Canvas
     {
         if (index == ShareHit) return ShareCenter;
         if (index == ResizeHit) return ResizeCenter;
+        if (index == InUseHit) return InUseCenter;
         double sweep = 2 * Math.PI / Math.Max(1, SegmentCount);
         return Polar(index * sweep, (OuterRadius + InnerRadius) / 2);
     }
@@ -299,6 +348,7 @@ internal sealed class RadialMenu : Canvas
         if (_hover >= 0 && _hover < _segments.Count) Highlight(_segments[_hover], false);
         if (_hover == ShareHit) LightBubble(_share, ShareCenter, false);
         if (_hover == ResizeHit) LightBubble(_resize, ResizeCenter, false);
+        if (_hover == InUseHit) LightBubble(_inUse, InUseCenter, false);
         if (_hover == CenterHit) LightHub(false);
         _hover = index;
 
@@ -317,6 +367,11 @@ internal sealed class RadialMenu : Canvas
         {
             LightBubble(_resize, ResizeCenter, true);
             model = _resize.Model;
+        }
+        else if (index == InUseHit && _inUse.Model is not null)
+        {
+            LightBubble(_inUse, InUseCenter, true);
+            model = _inUse.Model;
         }
         else if (index == CenterHit && _hubArmed && _hubModel is not null)
         {
@@ -472,7 +527,8 @@ internal sealed class RadialMenu : Canvas
 
         _pillPrimary.Foreground = new SolidColorBrush(_glass.Text);
         _pillSecondary.Foreground = new SolidColorBrush(_glass.TextMuted);
-        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = size - 22, Margin = new Thickness(0, 0, 0, 6) };
+        _pillWidth = size - 22;
+        var stack = new StackPanel { VerticalAlignment = VerticalAlignment.Center, HorizontalAlignment = HorizontalAlignment.Center, MaxWidth = _pillWidth, Margin = new Thickness(0, 0, 0, 6) };
         if (_pillPrimary.Parent is Panel old) old.Children.Remove(_pillPrimary);
         if (_pillSecondary.Parent is Panel old2) old2.Children.Remove(_pillSecondary);
         stack.Children.Add(_pillPrimary);
@@ -500,9 +556,11 @@ internal sealed class RadialMenu : Canvas
         bubble.Light.Stroke = _glass.LitRim(new Point(BubbleRadius, 0), new Point(BubbleRadius, size));
         bubble.Light.StrokeThickness = 1.3;
         bubble.Body.Children.Add(bubble.Light);
-        bubble.Body.Children.Add(new Ellipse { Stroke = _glass.Rim, StrokeThickness = 1.2 });
+        bubble.Body.Children.Add(bubble.Tint is { } tint
+            ? new Ellipse { Stroke = new SolidColorBrush(tint), StrokeThickness = 1.8 }
+            : new Ellipse { Stroke = _glass.Rim, StrokeThickness = 1.2 });
 
-        var fg = new SolidColorBrush(_glass.Text);
+        var fg = new SolidColorBrush(bubble.Tint ?? _glass.Text);
         bubble.Icon.Data = Icons.Get(icon);
         bubble.Icon.Stroke = fg;
         bubble.Icon.StrokeThickness = 1.8;
@@ -537,7 +595,7 @@ internal sealed class RadialMenu : Canvas
     private void LightBubble(Bubble bubble, Point at, bool on)
     {
         Animate(bubble.Light, OpacityProperty, on ? 1 : 0, on ? 160 : 220);
-        var fg = on ? Colors.White : _glass.Text;
+        var fg = on ? Colors.White : bubble.Tint ?? _glass.Text;
         AnimateColor((SolidColorBrush)bubble.Icon.Stroke, fg, 140);
         Animate(bubble.Scale, ScaleTransform.ScaleXProperty, on ? 1.1 : 1, 360, Motion.Spring);
         Animate(bubble.Scale, ScaleTransform.ScaleYProperty, on ? 1.1 : 1, 360, Motion.Spring);
@@ -557,9 +615,28 @@ internal sealed class RadialMenu : Canvas
         SetTop(_dots, Center + InnerRadius * 0.58);
     }
 
+    private double _pillWidth = double.PositiveInfinity;
+
+    /// <summary>
+    /// 13 pt, or smaller (down to 10.5) when the title's longest word would not fit across the hub:
+    /// a long program name such as "Microsoft Word" is then read whole instead of cut short.
+    /// </summary>
+    private double PillFontSize(string text)
+    {
+        var longest = text.Split(' ', StringSplitOptions.RemoveEmptyEntries).DefaultIfEmpty("").MaxBy(w => w.Length)!;
+        var typeface = new Typeface(_pillPrimary.FontFamily, FontStyles.Normal, _pillPrimary.FontWeight, FontStretches.Normal);
+        for (double size = 13; size > 10.5; size -= 0.5)
+        {
+            var width = new FormattedText(longest, System.Globalization.CultureInfo.CurrentUICulture, FlowDirection.LeftToRight, typeface, size, Brushes.Black, 1.0).WidthIncludingTrailingWhitespace;
+            if (width <= _pillWidth - 2) return size;
+        }
+        return 10.5;
+    }
+
     private void ShowPill(string primary, string secondary)
     {
         _pillPrimary.Text = primary;
+        _pillPrimary.FontSize = PillFontSize(primary);
         _pillSecondary.Text = secondary;
         _pillSecondary.Visibility = string.IsNullOrEmpty(secondary) ? Visibility.Collapsed : Visibility.Visible;
     }
