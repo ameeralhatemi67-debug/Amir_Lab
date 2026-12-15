@@ -13,6 +13,9 @@ public sealed record AppGroup(string Key, string Name, string? ExePath, bool IsW
     public long Memory => Processes.Sum(p => p.Process.PrivateBytes);
     public double Disk => Processes.Sum(p => p.DiskBytesPerSecond);
 
+    /// <summary>True when one of its processes has a visible window of its own.</summary>
+    public bool HasWindow { get; init; }
+
     /// <summary>File Explorer: the one Windows program that is also an app people use.</summary>
     public bool IsExplorer => string.Equals(ExeFile, "explorer.exe", StringComparison.OrdinalIgnoreCase);
 
@@ -51,7 +54,10 @@ public static class AppGrouper
                 groups[key] = (path, [usage], windows);
             }
         }
-        return groups.Select(kv => new AppGroup(kv.Key, kv.Value.Path is { } p ? nameOf(p) : FileName(kv.Value.List[0].Process.ImageName), kv.Value.Path, kv.Value.AllWindows, kv.Value.List)).ToList();
+        return groups.Select(kv => new AppGroup(kv.Key, kv.Value.Path is { } p ? nameOf(p) : FileName(kv.Value.List[0].Process.ImageName), kv.Value.Path, kv.Value.AllWindows, kv.Value.List)
+        {
+            HasWindow = kv.Value.List.Any(u => withWindows.Contains(u.Process.Pid)),
+        }).ToList();
     }
 
     /// <summary>Busiest first by <paramref name="by"/>; ties by name, so rows don't swap places for nothing.</summary>

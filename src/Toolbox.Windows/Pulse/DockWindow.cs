@@ -989,6 +989,7 @@ internal sealed partial class DockWindow : Window
         y = Math.Clamp(y, 6, Math.Max(6, _root.ActualHeight - size.Height - 6));
         Canvas.SetLeft(_card, x);
         Canvas.SetTop(_card, y);
+        FrostCard(_card, x, y, size);
         var move = new TranslateTransform(_edge == "right" ? 10 : _edge == "left" ? -10 : 0, _edge == "bottom" ? 10 : _edge == "top" ? -10 : 0);
         _card.RenderTransform = move;
         if (!animate)
@@ -1002,6 +1003,26 @@ internal sealed partial class DockWindow : Window
     }
 
     /// <summary>Rebuilds the open card (its numbers changed). A card that can be used updates itself instead.</summary>
+    /// <summary>
+    /// Reads the screen where the card will be (this window is left out of captures, so that is
+    /// what is behind it) for the card's frosted glass.
+    /// </summary>
+    private void FrostCard(Border card, double x, double y, Size size)
+    {
+        if (_hwnd == IntPtr.Zero || ThemeResources.Lap.GlassOff || size.Width <= 0 || size.Height <= 0) return;
+        try
+        {
+            var a = _root.PointToScreen(new Point(x, y));
+            var b = _root.PointToScreen(new Point(x + size.Width, y + size.Height));
+            var rect = new PixelRect((int)Math.Min(a.X, b.X), (int)Math.Min(a.Y, b.Y), (int)Math.Abs(b.X - a.X), (int)Math.Abs(b.Y - a.Y));
+            PulseCards.RefreshGlass(card, rect, size);
+        }
+        catch (InvalidOperationException)
+        {
+            // Not on screen yet: the tint alone still works.
+        }
+    }
+
     public void RefreshCard()
     {
         if (_cardInteractive) return;
@@ -1079,6 +1100,9 @@ internal sealed class DockBackdrop : Border
         _image.Arrange(new Rect(arrangeSize));
         return arrangeSize;
     }
+
+    /// <summary>For tests: a picture as if read from the screen.</summary>
+    internal void SetPicture(System.Windows.Media.Imaging.BitmapSource picture) => _image.Source = picture;
 
     public void Refresh(PixelRect rect, CornerRadius radius, Size size)
     {

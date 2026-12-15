@@ -87,6 +87,12 @@ internal static class ThemeResources
             ? Frozen(new SolidColorBrush(dark ? Rgb(0x18, 0x19, 0x1E) : Rgb(0xE9, 0xEB, 0xF0)))
             : Frozen(new LinearGradientBrush(dark ? Color.FromArgb(0x94, 0x2C, 0x2D, 0x34) : Alpha(0xBD, white),
                                              dark ? Color.FromArgb(0x61, 0x16, 0x17, 0x1C) : Alpha(0x70, white), 90));
+        // Glass for panels and cards full of text: the same frost, with enough tint that small text
+        // still reads over a bright or busy desktop (the PC panel, Who has it?, the dock's cards).
+        r["Brush.ReadingGlass"] = glassOff
+            ? Frozen(new SolidColorBrush(dark ? Rgb(0x18, 0x19, 0x1E) : Rgb(0xF1, 0xF2, 0xF6)))
+            : Frozen(new LinearGradientBrush(dark ? Color.FromArgb(0xC2, 0x27, 0x28, 0x2F) : Alpha(0xD6, white),
+                                             dark ? Color.FromArgb(0xAD, 0x12, 0x13, 0x17) : Color.FromArgb(0xAE, 0xF6, 0xF7, 0xFA), 90));
         r["Brush.Rim"] = glassOff ? Frozen(new SolidColorBrush(dark ? Alpha(0x29, white) : Alpha(0x26, ink))) : Rim(rimA, rimB);
         Set(r, "Brush.RimTop", glassOff ? Colors.Transparent : rimA);
         Set(r, "Brush.Pill", glassOff ? (dark ? Rgb(0x26, 0x27, 0x2E) : white) : (dark ? Alpha(0x17, white) : Alpha(0xEB, white)));

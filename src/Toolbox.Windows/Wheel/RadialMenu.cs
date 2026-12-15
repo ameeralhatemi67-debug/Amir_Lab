@@ -70,13 +70,16 @@ internal sealed class RadialMenu : Canvas
         public readonly ScaleTransform Scale = new(1, 1);
         public WheelSegmentModel? Model;
 
-        /// <summary>A colour of its own for the icon, label and rim (the In use bubble's amber); null: the glass text colour.</summary>
+        /// <summary>A colour of its own for the icon, label and rim; null: the glass text colour.</summary>
         public Color? Tint;
+
+        /// <summary>A small dot in this colour at the bubble's corner (In use: amber, a calm sign rather than a glowing ring).</summary>
+        public Color? Dot;
     }
 
     private readonly Bubble _share = new();
     private readonly Bubble _resize = new();
-    private readonly Bubble _inUse = new() { Tint = InUseAmber };
+    private readonly Bubble _inUse = new() { Dot = InUseAmber };
     private BitmapSource? _backdropPicture;
     private Rect _backdropWhere;
     private readonly List<SegmentVisual> _segments = [];
@@ -559,6 +562,17 @@ internal sealed class RadialMenu : Canvas
         bubble.Body.Children.Add(bubble.Tint is { } tint
             ? new Ellipse { Stroke = new SolidColorBrush(tint), StrokeThickness = 1.8 }
             : new Ellipse { Stroke = _glass.Rim, StrokeThickness = 1.2 });
+
+        if (bubble.Dot is { } dot)
+        {
+            var mark = new Ellipse
+            {
+                Width = 11, Height = 11, Fill = new SolidColorBrush(dot), StrokeThickness = 2,
+                Stroke = new SolidColorBrush(_glass.Dark ? Color.FromRgb(0x24, 0x25, 0x2C) : Colors.White),
+                HorizontalAlignment = HorizontalAlignment.Right, VerticalAlignment = VerticalAlignment.Top, Margin = new Thickness(0, 4, 4, 0),
+            };
+            bubble.Body.Children.Add(mark);
+        }
 
         var fg = new SolidColorBrush(bubble.Tint ?? _glass.Text);
         bubble.Icon.Data = Icons.Get(icon);

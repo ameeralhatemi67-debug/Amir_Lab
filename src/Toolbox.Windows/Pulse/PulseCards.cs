@@ -14,15 +14,50 @@ internal static class PulseCards
 {
     public const double Width = 272;
 
+    private const double CardRadius = 16;
+    private static readonly System.Runtime.CompilerServices.ConditionalWeakTable<Border, DockBackdrop> Frost = new();
+
+    /// <summary>
+    /// A card of frosted glass, like the dock itself: the screen behind it, blurred (read by the
+    /// dock when it shows the card, <see cref="RefreshGlass"/>), under a tint that keeps small text
+    /// readable. Solid with "Reduce transparency" on.
+    /// </summary>
     public static Border Card(params UIElement[] parts)
     {
-        var stack = new StackPanel();
+        var stack = new StackPanel { Margin = new Thickness(15, 14, 15, 14) };
         foreach (var p in parts) stack.Children.Add(p);
-        var card = new Border { Width = Width, Padding = new Thickness(15, 14, 15, 14), CornerRadius = new CornerRadius(16), BorderThickness = new Thickness(1), Child = stack, IsHitTestVisible = false };
-        card.SetResourceReference(Border.BackgroundProperty, "Brush.LapCard");
-        card.SetResourceReference(Border.BorderBrushProperty, "Brush.Line2");
-        card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 8, Direction = 270, Opacity = ThemeResources.Lap.IsDark ? 0.55 : 0.18, Color = Colors.Black };
+        var look = ThemeResources.Lap;
+        var layers = new Grid();
+        var card = new Border { Width = Width, CornerRadius = new CornerRadius(CardRadius), BorderThickness = new Thickness(1), Child = layers, IsHitTestVisible = false };
+        if (look.GlassOff)
+        {
+            card.SetResourceReference(Border.BackgroundProperty, "Brush.LapCard");
+            card.SetResourceReference(Border.BorderBrushProperty, "Brush.Line2");
+        }
+        else
+        {
+            var backdrop = new DockBackdrop();
+            layers.Children.Add(backdrop);
+            layers.Children.Add(new Border { CornerRadius = new CornerRadius(CardRadius - 1) }.With(b => b.SetResourceReference(Border.BackgroundProperty, "Brush.ReadingGlass")));
+            layers.Children.Add(new Border { CornerRadius = new CornerRadius(CardRadius - 1), Background = GlassTexture.Grain(look.IsDark), Opacity = look.IsDark ? 0.45 : 0.6, IsHitTestVisible = false });
+            card.SetResourceReference(Border.BorderBrushProperty, "Brush.Rim");
+            Frost.AddOrUpdate(card, backdrop);
+        }
+        layers.Children.Add(stack);
+        card.Effect = new System.Windows.Media.Effects.DropShadowEffect { BlurRadius = 30, ShadowDepth = 8, Direction = 270, Opacity = look.IsDark ? 0.55 : 0.18, Color = Colors.Black };
         return card;
+    }
+
+    /// <summary>The frost of a card made by <see cref="Card"/>: the screen at <paramref name="rect"/> (physical pixels), blurred.</summary>
+    public static void RefreshGlass(Border card, Longshot.PixelRect rect, Size size)
+    {
+        if (Frost.TryGetValue(card, out var backdrop)) backdrop.Refresh(rect, new CornerRadius(CardRadius - 1), size);
+    }
+
+    /// <summary>For tests: a picture as if read from the screen behind the card.</summary>
+    internal static void SetGlassPicture(Border card, System.Windows.Media.Imaging.BitmapSource picture)
+    {
+        if (Frost.TryGetValue(card, out var backdrop)) backdrop.SetPicture(picture);
     }
 
     public static FrameworkElement Head(string icon, string title, string? chip = null, FrameworkElement? trailing = null)

@@ -129,6 +129,10 @@ internal static class Icons
         ["lap-headphones"] = "M4,15 V12 A8,8 0 0 1 20,12 V15" + RoundRect(3, 14, 4.5, 6.5, 1.8) + RoundRect(16.5, 14, 4.5, 6.5, 1.8),
         ["lap-speaker"] = RoundRect(6, 3, 12, 18, 3) + Circle(12, 14, 3.2) + " M12,7 V7.1",
         ["lap-monitor"] = RoundRect(3, 4.5, 18, 12, 2) + " M9,20 H15 M12,16.5 V20",
+        ["lap-leaf"] = "M5,19 C5,10.5 10.5,5 19,5 C19,13.5 13.5,19 5,19 Z M5,19 L13,11",
+        ["lap-panel-s"] = "M8,4.5 H16 V19.5 H8 Z M10.5,9 H13.5 M10.5,12 H13.5",
+        ["lap-panel-m"] = "M4.5,4.5 H19.5 V19.5 H4.5 Z M8,9 H16 M8,12 H16 M8,15 H13",
+        ["lap-panel-l"] = "M2.5,5 H21.5 V19 H2.5 Z M11,5 V19 M5.5,9.5 H8.5 M5.5,12.5 H8.5 M13.5,16 L15.5,12.5 L17,14 L19,10",
         ["lap-holder"] = "M4,7 H10 L12,9 H20 V18 A2,2 0 0 1 18,20 H6 A2,2 0 0 1 4,18 Z M8,4 H16 M9,13.5 H15",
         ["lap-keyboard"] = RoundRect(2.5, 6, 19, 12, 2.5) + " M6.5,10 H6.6 M10,10 H10.1 M13.5,10 H13.6 M17,10 H17.1 M7.5,14.5 H16.5",
     };

@@ -126,7 +126,8 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 - [/] **Task 1.1.4.1:** Window tests for the bubble and the card in the four looks (light and dark, English and Arabic), with a theme switch while open. *2026-12-15: done for the four looks, every kind of holder, End's question, "free now", and the bubble on every ring (hit test and snapshots). The theme switch while open is not tested yet (the card uses theme resources, so it should follow).*
 - [ ] **Task 1.1.4.2:** Live checks: a `.docx` in Word (Close offers to save); Explorer's preview pane (Restart Explorer frees it); a file held by a service (named, no button).
 - [/] **Task 1.1.4.3:** Bench: wheel open to visible stays about 30 ms warm. *2026-12-15: the check starts only after the wheel is shown, so it can't slow the opening; the check itself takes about 85 ms warm here (inside the 300 ms budget). The wheel-open time itself is still to measure on the installed build.*
-- [ ] **Task 1.1.4.4:** The owner's try.
+- [x] **Task 1.1.4.4:** The owner's try. *2026-12-15, second try after Task 1.1.4.5: "everything works correctly, everything looks nice". First try: a `.doc` open in Word showed the In use bubble and named Microsoft Word; Show it and Close it worked. Notes: the bubble's amber ring looked "too AI", and the card should be frosted glass with an X and a cleaner layout (Task 1.1.4.5).*
+- [x] **Task 1.1.4.5:** The owner's notes on the look. *Done 2026-12-15: the In use bubble has the same glass and rim as Resize and Share, with a small amber dot instead of the glowing ring. The card is frosted glass (`Theme/FrostedWindow.cs`, the look of the Colour window) with an X, the file name under the title, rows on a faint wash instead of boxes, and buttons with icons. Approved by the owner.*
 
 ### Checkpoint 1.2: The PC panel (Pulse)
 
@@ -163,7 +164,14 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 - [ ] **Task 1.2.4.1:** Live checks: pause and resume a Notepad; end a Notepad with unsaved text (it asks to save first); Efficiency mode matches Task Manager; Restart Explorer.
 - [/] **Task 1.2.4.2:** Bench (`tools/Bench`): panel open under 1% of one core and under 15 MB more; closed, no change from today. *2026-12-15: a reading takes at most about 6.3 ms (median wall time, `ProcessSamplerTests`), so under 0.65% of one core once a second, before drawing the rows. Closed: nothing samples, by design. Memory and the drawing are still to measure on the installed build.*
-- [ ] **Task 1.2.4.3:** The owner's try.
+- [x] **Task 1.2.4.3:** The owner's try. *2026-12-15, second try after Task 1.2.4.4: "everything works correctly, everything looks nice". First try: the card and the panel work and match Task Manager's figures. Notes: the card and the panel should be frosted glass like the rest of Imp Lab; the panel was hard to move; Close should be an X; search and more filters; three sizes (compact with only what's busy, the list, and large with graphs over time); a row's four buttons on one line with icons (Task 1.2.4.4).*
+- [x] **Task 1.2.4.4:** The owner's notes on the panel. *Done 2026-12-15:*
+  - *Glass: the dock's cards are frosted like the dock (each card reads the screen behind it when it opens), and the panel is a `FrostedWindow`. A new tint, `Brush.ReadingGlass`, keeps small text readable. Both are left out of screenshots, like the dock and the wheel, so they show on phone photos only.*
+  - *Moving: a grip on top, and the whole header drags (before, only its bare background did, not the title or icon: the reason it was hard). The panel reopens where it was dragged to, while Imp Lab runs.*
+  - *An X; a search box (name or program file; it also finds Windows' own processes); filters: All apps, Busy, With a window, Background, Paused, Windows (in place of the Windows processes switch); clicking a column heading sorts by it.*
+  - *Three sizes from the header: compact (380 wide: five rows, then only busy apps, one figure, icon-only buttons), standard, and large (900 wide: graphs of the processor, memory and disk for the last three minutes, and of the app picked or the top one; kept only while the panel is open). The last size chosen is kept while Imp Lab runs.*
+  - *A row's buttons on one line, each with an icon (End ×, Pause ‖, a leaf for Efficiency mode, a folder).*
+  - *Tests: `PcViewTests` (filters, search, compact, history), and the window run (search, every filter, one line of buttons, compact and large in four looks).*
 
 ### Checkpoint 1.3: Release
 

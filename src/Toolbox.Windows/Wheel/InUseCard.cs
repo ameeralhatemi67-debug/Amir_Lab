@@ -60,7 +60,7 @@ internal sealed record HolderOps(
 /// no window, and only after asking), Restart Explorer, or Open Services. After every action it
 /// looks again, and says "Free now" once nothing holds the files.
 /// </summary>
-internal sealed class InUseCard : GlassWindow
+internal sealed class InUseCard : FrostedWindow
 {
     /// <summary>How long after Close the card waits before it offers End.</summary>
     internal static readonly TimeSpan CloseGrace = TimeSpan.FromSeconds(3);
@@ -68,9 +68,10 @@ internal sealed class InUseCard : GlassWindow
     private readonly IReadOnlyList<string> _paths;
     private readonly HolderOps _ops;
     private readonly StackPanel _rows = new();
-    private readonly TextBlock _headline = new() { TextWrapping = TextWrapping.Wrap, FontSize = 14, FontWeight = FontWeights.SemiBold };
-    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 10, 0, 0), Visibility = Visibility.Collapsed };
+    private readonly TextBlock _headline = new() { TextWrapping = TextWrapping.Wrap, FontSize = 13.5, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 14, 0, 2) };
+    private readonly TextBlock _status = new() { TextWrapping = TextWrapping.Wrap, FontSize = 12, Margin = new Thickness(2, 10, 0, 0), Visibility = Visibility.Collapsed };
     private readonly StackPanel _footer = new() { Orientation = Orientation.Horizontal, HorizontalAlignment = HorizontalAlignment.Right, Margin = new Thickness(0, 12, 0, 0) };
+    private readonly Border _tile = new() { Width = 32, Height = 32, CornerRadius = new CornerRadius(10), Margin = new Thickness(0, 0, 11, 0), VerticalAlignment = VerticalAlignment.Center };
     private readonly HashSet<int> _closeTried = [];
     private readonly Dictionary<int, bool> _windows = [];
     private int? _confirming;
@@ -82,27 +83,37 @@ internal sealed class InUseCard : GlassWindow
         _holders = holders;
         _ops = ops ?? HolderOps.Real;
         Title = Lang.T("Who has it?", "من يستخدمه؟");
-        Width = 430;
+        Width = 430 + 2 * Shadow;
         SizeToContent = SizeToContent.Height;
         Topmost = true;
+        ShowInTaskbar = true;
         if (anchor is { } point) PlaceNear(point, -60);
         else WindowStartupLocation = WindowStartupLocation.CenterScreen;
 
-        var root = new StackPanel { Margin = new Thickness(18), FlowDirection = Lang.Flow };
-        var header = new DockPanel { Background = Brushes.Transparent, Margin = new Thickness(0, 0, 0, 10) };
-        var close = SettingsPage.Button(Lang.T("Close", "إغلاق"), Close, ghost: true);
+        var root = new StackPanel { Margin = new Thickness(18, 14, 18, 16) };
+
+        // The header: what it is, the file, and X. Drag it anywhere but the X to move the card.
+        var header = new DockPanel { Background = Brushes.Transparent };
+        var close = new Button { Style = SettingsPage.Res("Lap.Caption.Close"), Width = 32, Height = 30, Content = SettingsPage.Glyph("close", 12, stroke: 2.2), ToolTip = Lang.T("Close (Esc)", "إغلاق (Esc)"), VerticalAlignment = VerticalAlignment.Top };
+        close.Click += (_, _) => Close();
+        AutomationProperties.SetName(close, Lang.T("Close", "إغلاق"));
+        AutomationProperties.SetAutomationId(close, "Close");
         DockPanel.SetDock(close, Dock.Right);
         header.Children.Add(close);
-        var lockIcon = new Path { Data = Icons.Get("lap-lock"), Stroke = new SolidColorBrush(RadialMenu.InUseAmber), StrokeThickness = 1.8, Width = 18, Height = 18, Stretch = Stretch.Uniform, Margin = new Thickness(0, 0, 10, 0), VerticalAlignment = VerticalAlignment.Center };
-        header.Children.Add(lockIcon);
-        header.Children.Add(new TextBlock { Text = Title, Style = SettingsPage.Res("Text.Title"), VerticalAlignment = VerticalAlignment.Center });
+        DockPanel.SetDock(_tile, Dock.Left);
+        header.Children.Add(_tile);
+        var titles = new StackPanel { VerticalAlignment = VerticalAlignment.Center };
+        titles.Children.Add(new TextBlock { Text = Title, FontSize = 15, FontWeight = FontWeights.SemiBold });
+        titles.Children.Add(new TextBlock { Text = FileName, FontSize = 12, TextTrimming = TextTrimming.CharacterEllipsis, ToolTip = _paths.Count == 1 ? _paths[0] : null }.With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text3")));
+        header.Children.Add(titles);
         MakeDragHandle(header);
         root.Children.Add(header);
         root.Children.Add(_headline);
         root.Children.Add(_rows);
+        _status.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2");
         root.Children.Add(_status);
         root.Children.Add(_footer);
-        Content = root;
+        Body = root;
         Build();
     }
 
@@ -133,21 +144,45 @@ internal sealed class InUseCard : GlassWindow
     {
         _rows.Children.Clear();
         _footer.Children.Clear();
-        if (_holders.Count == 0)
+        bool free = _holders.Count == 0;
+        _tile.Child = free ? SettingsPage.Glyph("lap-check", 17, "Brush.Success", stroke: 2.2) : new Path
+        {
+            Data = Icons.Get("lap-lock"), Stroke = new SolidColorBrush(RadialMenu.InUseAmber), StrokeThickness = 1.9, Width = 17, Height = 17, Stretch = Stretch.Uniform,
+            StrokeLineJoin = PenLineJoin.Round, StrokeStartLineCap = PenLineCap.Round, StrokeEndLineCap = PenLineCap.Round,
+        };
+        var wash = free ? (TryFindResource("Brush.Success") as SolidColorBrush)?.Color ?? Colors.SeaGreen : RadialMenu.InUseAmber;
+        _tile.Background = new SolidColorBrush(Color.FromArgb(0x2E, wash.R, wash.G, wash.B));
+        if (free)
         {
             _headline.Text = Lang.T($"{FileName} is free now", $"{FileName} متاح الآن");
             _headline.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Success");
-            _rows.Children.Add(new TextBlock { Text = Lang.T("No program has it open. You can move, rename or delete it.", "لا يوجد برنامج يفتحه. يمكنك نقله أو إعادة تسميته أو حذفه."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), Style = SettingsPage.Res("Lap.Help") });
+            _rows.Children.Add(new TextBlock { Text = Lang.T("No program has it open. You can move, rename or delete it.", "لا يوجد برنامج يفتحه. يمكنك نقله أو إعادة تسميته أو حذفه."), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 4, 0, 0), FontSize = 12.5 }.With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2")));
             if (_paths.FirstOrDefault(File.Exists) is { } first)
-                _footer.Children.Add(SettingsPage.Button(Lang.T("Show in folder", "إظهار في المجلد"), () => Reveal(first), accent: true));
+                _footer.Children.Add(ActionButton("lap-folder", Lang.T("Show in folder", "إظهار في المجلد"), () => Reveal(first), accent: true));
             return;
         }
-        _headline.ClearValue(TextBlock.ForegroundProperty);
+        _headline.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
         _headline.Text = _holders.Count == 1
             ? Lang.T($"{FileName} is open in {_holders[0].Name}", $"{FileName} مفتوح في {_holders[0].Name}")
             : Lang.T($"{FileName} is open in {_holders.Count} programs", $"{FileName} مفتوح في {_holders.Count} برامج");
         foreach (var holder in _holders) _rows.Children.Add(Row(holder));
-        _footer.Children.Add(SettingsPage.Button(Lang.T("Check again", "تحقق مرة أخرى"), () => _ = Recheck(), ghost: true));
+        _footer.Children.Add(ActionButton("lap-refresh", Lang.T("Check again", "تحقق مرة أخرى"), () => _ = Recheck(), ghost: true));
+    }
+
+    /// <summary>A button with its icon, on the glass (accent for the one to press).</summary>
+    private static Button ActionButton(string icon, string label, Action click, bool accent = false, bool ghost = false)
+    {
+        var button = SettingsPage.Button("", click, accent: accent, ghost: ghost);
+        if (!accent && !ghost) button.SetResourceReference(Control.BackgroundProperty, "Brush.Pill");
+        var content = new StackPanel { Orientation = Orientation.Horizontal };
+        content.Children.Add(SettingsPage.Glyph(icon, 13, stroke: 2).With(g => g.VerticalAlignment = VerticalAlignment.Center));
+        content.Children.Add(new TextBlock { Text = label, Margin = new Thickness(6, 0, 0, 0), VerticalAlignment = VerticalAlignment.Center });
+        button.Content = content;
+        button.Height = 30;
+        button.FontSize = 12.5;
+        button.Padding = new Thickness(10, 0, 12, 0);
+        AutomationProperties.SetName(button, label);
+        return button;
     }
 
     private FrameworkElement Row(HolderProcess holder)
@@ -155,44 +190,44 @@ internal sealed class InUseCard : GlassWindow
         bool hasWindow = _windows.TryGetValue(holder.Pid, out var known) ? known : _windows[holder.Pid] = _ops.HasWindow(holder);
         var actions = HolderChoices.For(holder, hasWindow, _closeTried.Contains(holder.Pid));
 
-        var row = new Border { Tag = holder.Pid, Padding = new Thickness(10), Margin = new Thickness(0, 10, 0, 0), CornerRadius = new CornerRadius(8), BorderThickness = new Thickness(1) };
-        row.SetResourceReference(Border.BorderBrushProperty, "Brush.Border");
-        row.SetResourceReference(Border.BackgroundProperty, "Brush.Surface");
+        // A faint wash, not a box: the glass shows through.
+        var row = new Border { Tag = holder.Pid, Padding = new Thickness(12, 11, 12, 11), Margin = new Thickness(0, 10, 0, 0), CornerRadius = new CornerRadius(12) };
+        row.SetResourceReference(Border.BackgroundProperty, "Brush.Line");
         var grid = new Grid();
         grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
         grid.ColumnDefinitions.Add(new ColumnDefinition());
         var icon = holder.ImagePath is { } exe ? _ops.Icon(exe) : null;
         FrameworkElement picture = icon is not null
-            ? new Image { Source = icon, Width = 28, Height = 28 }
-            : new Border { Width = 28, Height = 28, CornerRadius = new CornerRadius(6), Child = new TextBlock { Text = holder.Name[..1].ToUpperInvariant(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Bold } };
-        if (picture is Border letter) letter.SetResourceReference(Border.BackgroundProperty, "Brush.AccentSoft");
-        picture.Margin = new Thickness(0, 0, 10, 0);
+            ? new Image { Source = icon, Width = 30, Height = 30 }
+            : new Border { Width = 30, Height = 30, CornerRadius = new CornerRadius(8), Child = new TextBlock { Text = holder.Name[..1].ToUpperInvariant(), HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Center, FontWeight = FontWeights.Bold } };
+        if (picture is Border letter) letter.SetResourceReference(Border.BackgroundProperty, "Brush.AccentWash");
+        picture.Margin = new Thickness(0, 1, 12, 0);
         picture.VerticalAlignment = VerticalAlignment.Top;
         grid.Children.Add(picture);
 
         var text = new StackPanel();
-        text.Children.Add(new TextBlock { Text = holder.Name, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
-        text.Children.Add(new TextBlock { Text = Note(holder, hasWindow), Style = SettingsPage.Res("Lap.Help"), TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) });
+        text.Children.Add(new TextBlock { Text = holder.Name, FontSize = 13.5, FontWeight = FontWeights.SemiBold, TextTrimming = TextTrimming.CharacterEllipsis });
+        text.Children.Add(new TextBlock { Text = Note(holder, hasWindow), FontSize = 12, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 2, 0, 0) }.With(t => t.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2")));
 
         if (_confirming == holder.Pid)
         {
             text.Children.Add(new TextBlock
             {
                 Text = Lang.T($"Unsaved work in {holder.Name} will be lost.", $"سيضيع العمل غير المحفوظ في {holder.Name}."),
-                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), FontWeight = FontWeights.SemiBold,
+                TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 8, 0, 0), FontWeight = FontWeights.SemiBold, FontSize = 12.5,
             });
-            var confirm = new StackPanel { Orientation = Orientation.Horizontal, Margin = new Thickness(0, 6, 0, 0) };
-            confirm.Children.Add(Named(SettingsPage.Button(Lang.T("End now", "إنهاء الآن"), () => _ = Act(holder, HolderAction.End, confirmed: true), accent: true), "End now"));
-            confirm.Children.Add(Named(SettingsPage.Button(Lang.T("Keep it", "إبقاؤه"), () => { _confirming = null; Build(); }, ghost: true), "Keep it"));
+            var confirm = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            confirm.Children.Add(Named(ActionButton("lap-x", Lang.T("End now", "إنهاء الآن"), () => _ = Act(holder, HolderAction.End, confirmed: true), accent: true), "End now").With(b => b.Margin = new Thickness(0, 0, 6, 0)));
+            confirm.Children.Add(Named(ActionButton("lap-undo", Lang.T("Keep it", "إبقاؤه"), () => { _confirming = null; Build(); }, ghost: true), "Keep it"));
             text.Children.Add(confirm);
         }
         else if (actions.Count > 0)
         {
-            var buttons = new WrapPanel { Margin = new Thickness(0, 8, 0, 0) };
+            var buttons = new WrapPanel { Margin = new Thickness(0, 9, 0, 0) };
             foreach (var action in actions)
             {
-                var (label, name) = Label(action);
-                var button = Named(SettingsPage.Button(label, () => _ = Act(holder, action, confirmed: false), accent: action == HolderAction.Close || (action == HolderAction.End && !hasWindow), ghost: action == HolderAction.Show), name);
+                var (label, name, glyph) = Label(action);
+                var button = Named(ActionButton(glyph, label, () => _ = Act(holder, action, confirmed: false), accent: action == HolderAction.Close || (action == HolderAction.End && !hasWindow)), name);
                 button.Margin = new Thickness(0, 0, 6, 0);
                 buttons.Children.Add(button);
             }
@@ -218,13 +253,13 @@ internal sealed class InUseCard : GlassWindow
         return Lang.T("Close it to free the file. It may ask you to save first.", "أغلقه لتحرير الملف. قد يطلب منك الحفظ أولًا.");
     }
 
-    private static (string Label, string Name) Label(HolderAction action) => action switch
+    private static (string Label, string Name, string Icon) Label(HolderAction action) => action switch
     {
-        HolderAction.Show => (Lang.T("Show it", "إظهاره"), "Show it"),
-        HolderAction.Close => (Lang.T("Close it", "إغلاقه"), "Close it"),
-        HolderAction.End => (Lang.T("End it", "إنهاؤه"), "End it"),
-        HolderAction.RestartExplorer => (Lang.T("Restart Explorer", "إعادة تشغيل المستكشف"), "Restart Explorer"),
-        _ => (Lang.T("Open Services", "فتح الخدمات"), "Open Services"),
+        HolderAction.Show => (Lang.T("Show it", "إظهاره"), "Show it", "lap-window"),
+        HolderAction.Close => (Lang.T("Close it", "إغلاقه"), "Close it", "close"),
+        HolderAction.End => (Lang.T("End it", "إنهاؤه"), "End it", "lap-x"),
+        HolderAction.RestartExplorer => (Lang.T("Restart Explorer", "إعادة تشغيل المستكشف"), "Restart Explorer", "lap-refresh"),
+        _ => (Lang.T("Open Services", "فتح الخدمات"), "Open Services", "lap-system"),
     };
 
     private static Button Named(Button button, string name)

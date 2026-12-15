@@ -23,6 +23,32 @@ The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the p
 
 ## Version 1
 
+### 2026-12-15 — The owner's first try, and the look reworked (Tasks 1.1.4.5, 1.2.4.4)
+
+- **The try:** Who has it? named Word for an open `.doc`, and Show it and Close it worked. The PC card and panel worked, and their figures matched Task Manager.
+- **The owner's notes:**
+  - the card, the panel and Who has it? weren't Imp Lab's frosted glass;
+  - the panel was hard to move;
+  - Close should be an X;
+  - the panel needs search and filters, and three sizes;
+  - a row's buttons should sit on one line;
+  - the In use bubble's amber ring looked "too AI".
+- **Changed:**
+  - `Theme/FrostedWindow.cs`: the Colour window's glass, now shared by the panel and Who has it?.
+  - `Brush.ReadingGlass`: a tint strong enough for small text.
+  - Dock cards: frosted, reading the screen behind each card when it opens.
+  - PC panel: a grip, and a header that drags anywhere. Before, only the header's bare background dragged, which is why moving it was hard.
+  - PC panel: an X, a search box, six filters, three sizes with graphs in the large one, and the buttons on one line with icons.
+  - Who has it?: the file under the title, softer rows, and icon buttons.
+  - The In use bubble: plain glass with an amber dot.
+  - Logic in `Core/Processes/PcView.cs`: filters, search, the compact size and the three-minute history.
+- **Trade-off:** like the dock and the wheel, the panel and Who has it? are left out of screenshots, because that is how their glass reads what is behind them. Phone photos still show them.
+- **Evidence:**
+  - Tests: Core 401 (+4 `PcViewTests`), Windows 213 of 213.
+  - Snapshots of the panel at three sizes, the card, Who has it? and the wheel's bubble, in four looks, checked by eye.
+  - Two Arabic faults found in them and fixed: the meter figures were on the wrong side, and the graphs' time axis was mirrored.
+- **The owner's second try:** "everything works correctly, everything looks nice". Merged into `main` and pushed (not released; 0.13.0 waits on Task 0.2.2.3).
+
 ### 2026-12-15 — The PC panel built (Checkpoint 1.2, Tasks 1.2.1.1 to 1.2.3.5)
 
 - **Built:** on branch `pc/who-has-it`, not committed or installed.

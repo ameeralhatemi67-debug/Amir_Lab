@@ -52,17 +52,10 @@ public partial class HomeWindowTests
         Assert.Equal("", Names(106));
         if (lang == "en") Assert.Equal("Report.docx is open in 6 programs", card.Headline);
 
-        var content = (FrameworkElement)card.Content;
-        card.Content = null;
-        var frame = new Border
-        {
-            Child = content,
-            Background = theme == "dark"
-                ? new LinearGradientBrush(Color.FromRgb(0x10, 0x16, 0x2C), Color.FromRgb(0x24, 0x10, 0x22), 30)
-                : new LinearGradientBrush(Color.FromRgb(0xD6, 0xE0, 0xF6), Color.FromRgb(0xF4, 0xE4, 0xEC), 30),
-        };
-        Layout(frame, 430, 900);
-        Save(snapshots, frame, 430, 900, $"in-use-{theme}-{lang}");
+        const int W = 430 + 2 * (int)Toolbox.Windows.Theme.FrostedWindow.Shadow;
+        var frame = OnDesktop(card, theme, W, 900);
+        Layout(frame, W, 900);
+        Save(snapshots, frame, W, 900, $"in-use-{theme}-{lang}");
 
         // End asks first, and Keep it goes back without ending anything.
         Click(104, "End it");
@@ -71,8 +64,8 @@ public partial class HomeWindowTests
         Assert.Equal("End it", Names(104));
         Assert.Empty(ended);
         Click(104, "End it");
-        Layout(frame, 430, 900);
-        Save(snapshots, frame, 430, 900, $"in-use-confirm-{theme}-{lang}");
+        Layout(frame, W, 900);
+        Save(snapshots, frame, W, 900, $"in-use-confirm-{theme}-{lang}");
         Click(104, "End now");
         Assert.Equal([104], ended);
 
@@ -84,8 +77,8 @@ public partial class HomeWindowTests
         // Once nothing holds the file: free now, with Show in folder.
         card.Reload([]);
         Assert.Contains(lang == "en" ? "free now" : "متاح الآن", card.Headline);
-        Layout(frame, 430, 900);
-        Save(snapshots, frame, 430, 900, $"in-use-free-{theme}-{lang}");
+        Layout(frame, W, 400);
+        Save(snapshots, frame, W, 400, $"in-use-free-{theme}-{lang}");
 
         // After Close was tried, End is offered too.
         card.Reload([InUseHolders()[0]]);

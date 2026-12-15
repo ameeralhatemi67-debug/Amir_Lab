@@ -21,15 +21,13 @@ related:
 
 **Last updated:** 2026-12-15
 
-**State:** approved by the owner on 2026-12-15. Checkpoints 1.1 (Who has it?, commit 72e5402) and 1.2 (the PC panel, not yet committed) are built and tested on branch `pc/who-has-it`, not installed; both wait on the live checks and the owner's try. Earlier (Version 2) follows.
+**State:** approved by the owner on 2026-12-15. Checkpoints 1.1 (Who has it?) and 1.2 (the PC panel) are built, tried and approved by the owner, and merged into `main` (not yet released as 0.13.0). Version 2 (Earlier) is being built.
 
 This file reports the present only. The plan is in [Roadmap.md](Roadmap.md), the history in [progress.md](progress.md).
 
 > [!note] Waiting on the owner
 > - **Task 0.2.2.3:** ship Version 1 as 0.13.0?
-> - **Commit** the PC panel on `pc/who-has-it`?
-> - **Task 1.2.4.3:** try the panel: click the PC tile, pause and resume a Notepad, then End it with unsaved text (it should ask to save first).
-> - **Task 1.1.4.4:** try it: drag a `.docx` that is open in Word with Shift tapped, drop it on the amber In use bubble, and press Close it.
+> - **Still to try, when convenient:** End a Notepad with unsaved text (it should ask to save first), and Efficiency mode against Task Manager (Task 1.2.4.1).
 
 ## Current State
 
@@ -43,6 +41,6 @@ This file reports the present only. The plan is in [Roadmap.md](Roadmap.md), the
 
 ## Next Step
 
-The live checks of Checkpoints 1.1 and 1.2 (Tasks 1.1.4.2 and 1.2.4.1) and the owner's tries, then Version 2 (Earlier).
+Version 2 (Earlier): Checkpoint 2.1, the recorder, then 2.2, the Earlier view. The remaining live checks of Version 1 (Tasks 1.1.4.2 and 1.2.4.1) can be done any time.
 
 Tests on 2026-12-15, with the panel: Core 397, Processing 182, Windows 213 of 213.
