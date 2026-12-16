@@ -21,7 +21,7 @@ related:
 
 **Last updated:** 2026-12-16
 
-**Current version:** Version 1, all built (Checkpoints 1.2 to 1.7), shipped in **Imp Lab 0.11.0** on 2026-12-15 and still in 0.12.0.
+**Current version:** Version 1, all built (Checkpoints 1.2 to 1.7), shipped in **Imp Lab 0.11.0** on 2026-12-15. Send to Second Me shipped in **Imp Lab 0.14.0** on 2026-12-16.
 
 **State:** built and tested, **not yet used by the owner**. Windows were checked off-screen through snapshots, and the file engine on made-up notes. Nothing has touched the owner's real Obsidian files yet.
 
@@ -46,7 +46,8 @@ This file reports the present only. The plan is in [Roadmap.md](Roadmap.md), how
 | Signals, dock glow, glow card, Note tile | Partial | They act on the real screen and input; need a live try. |
 | Windows notifications | Partial | Windows' own toast API; a click works while the app runs. The spike (Task 1.4.5.1) was not reported as its own step. |
 | Manual checks with Obsidian open (logic §12) | Not done | Tasks 1.3.6.2 and 1.4.6.2. |
-| Send to Second Me, sent states, Second Me's nudges (logic §7.1) | Working, not tried live in the window | `SecondMeBridgeTests`; three real notes reached Second Me through the bridge code on 2026-12-16. The vault folder is now set to the Amir Ob vault. |
+| Send to Second Me and the sent states (logic §7.1) | Working, tried live in 0.14.0 | `SecondMeBridgeTests`. On 2026-12-16 the installed 0.14.0 sent one note of each kind from the real Notes window (its buttons pressed through UI Automation, because Claude's own window covered part of it): Second Me read all three within a minute, its Inbox listed them, and the window showed *Filed · second_me*, *Filed* and *On today*. |
+| Second Me's nudges on the dock (logic §7.1) | Partial | A dev build of the same code showed Second Me's notification once at 13:03 ("1 of today's 1 task still open"). After the live notes the count grew to 2, but no second nudge came during the test: Windows reported the session as busy (notification state 2), and Pulse holds every nudge then, Pulse Notes' own included. Needs the owner's normal day. |
 
 ## Next Step
 

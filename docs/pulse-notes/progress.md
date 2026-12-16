@@ -6,7 +6,7 @@ tags:
   - project/pulse-notes
   - document/progress
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 status: active
 aliases:
   - Pulse Notes Progress
@@ -17,11 +17,24 @@ related:
 
 # Pulse Notes Progress
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 This is Pulse Notes' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
 
 ## Version 1
+
+### 2026-12-16 — Send to Second Me shipped in Imp Lab 0.14.0 and tried live
+
+- **Task reference:** Second Me's Task 4.13.3.3, finished at the owner's request ("Finish Imp Lab"). Feature commit `ff85bdb`.
+- **Checked before shipping:** Core tests 440/440; Windows tests 214/215. The one failure, `VideoRecorderTests.Quality_scales_actual_recorded_pixels`, fails the same way on 0.13.0, so it is not from this work. `tools/test-package.ps1` passed on the 0.14.0 zip.
+- **Installed:** 0.14.0 on this PC with `install.ps1 -Quiet -Launch`.
+- **Live test (14:39–14:41):** one note of each kind from the real Notes window, with Second Me running (`launch.py status`: online, reading the inbox):
+  - New feature, project second_me → `2026-12-16 1439.md`, filed under second_me.
+  - New project → `2026-12-16 1440.md`, filed as an idea.
+  - Add to today → `2026-12-16 1440 (2).md` (same minute, so the second name gets " (2)"), on today.
+  - Second Me read all three within a minute (imported 6 in all, none skipped), its Inbox listed them with source *pulse*, and the Notes window's *Sent to Second Me* list showed *Filed · second_me*, *Filed* and *On today*. No `.part` file was left behind.
+- **How the window was driven:** Claude's own window sat over part of the Notes window and is hidden from Claude's screenshots, so mouse clicks there reached Claude instead. The window's buttons were pressed through Windows UI Automation (the same buttons and code, not the mouse).
+- **Nudge:** Second Me's nudge went from 1 to 2 open tasks today, but Pulse showed no new nudge during the test, because Windows reported the session as busy (notification state 2). Pulse holds every nudge while that is so, by design. The first one was shown at 13:03 by the dev build. Seeing it again needs the owner's normal day.
 
 ### 2026-12-16 — Send to Second Me (Second Me's Task 4.13.3.3)
 

@@ -3,7 +3,7 @@
 States: **Working** (implemented and verified, with the evidence named), **Partial** (some of it works; the gaps are listed), **Blocked** (cannot proceed without something), **Future** (not started).
 A capability listed in the seed or the capability map is not working until this table says so.
 
-_Last updated: 16 Dec 2026 — Imp Lab 0.13.0: the PC tools (see "PC tools" below). 0.12.0 (15 Dec) added Imp Majlis Checkpoint 1.7. 0.11.0 (15 Dec) added Pulse Notes; 0.10.0 (3 Dec) the visible rename to Imp Lab, File Holder, Resize v2 and Longshot resolution. Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
+_Last updated: 16 Dec 2026 — Imp Lab 0.14.0: Pulse Notes' Send to Second Me (see "Pulse Notes" below). 0.13.0 (16 Dec) added the PC tools. 0.12.0 (15 Dec) added Imp Majlis Checkpoint 1.7. 0.11.0 (15 Dec) added Pulse Notes; 0.10.0 (3 Dec) the visible rename to Imp Lab, File Holder, Resize v2 and Longshot resolution. Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
 
 This is the **status** file of the three that track Imp Lab: [ROADMAP.md](ROADMAP.md) is the plan, this file is the present, and [PROGRESS.md](PROGRESS.md) is the history, release by release. Imp Majlis, Imp Studio, Pulse Notes and the PC tools each have their own three under `docs/<tool>/`, linked from the roadmap._
 
@@ -145,6 +145,7 @@ Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/R
 | New template from a file | **Working** (live: **Partial**) | `TemplateGuess` tests. Templates made this way open from Notes but get no nudges in v1. |
 | Nudge planner (R1–R14, saved day state) | **Working** | `NudgePlannerTests`. |
 | Signals, dock glow, glow card, Note tile states and card | **Partial** | Built; act on the real screen and input, so they need a live try. |
+| Send to Second Me (0.14.0): Add to today, New project, New feature; the sent states from Second Me's pulse.json; Second Me's nudges | **Working** (nudges: **Partial**) | `SecondMeBridgeTests`; tried live on 16 Dec with the installed 0.14.0 (one note of each kind, filed by Second Me within a minute, states shown in the Notes window). See [pulse-notes/progress.md](pulse-notes/progress.md). |
 | Windows notifications (Open, Snooze 30 min, Not today; Close the day / In 20 min) | **Partial** | Windows' own toast API, no new package; registers `HKCU\Software\Classes\AppUserModelId\ImpLab.PulseNotes`. A click works while the app runs. Falls back to the glow card. Uninstall does not remove the key yet (needs the owner's yes). |
 
 ## Imp Studio (0.8.0)
