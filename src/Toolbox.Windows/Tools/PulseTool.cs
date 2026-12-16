@@ -244,6 +244,7 @@ internal sealed partial class PulseTool : ToolModule
             // Green, and amber only once the processor has stayed over 80% for about five seconds.
             system.SetUsage(_cpu, _busy.Update(_cpu) ? PulseTileView.Amber : PulseTileView.Green);
             system.SetLabel(Lang.T($"CPU {_cpu:0}%", $"المعالج {_cpu:0}%"));
+            system.SetDot(FlagDot());
             // While its card shows: who is busy, every two seconds (nothing is sampled otherwise).
             if (_dock.CardTile == PulseTiles.System && ++_pcCardTicks % 2 == 0) _ = RefreshPcCard();
         }
@@ -508,9 +509,13 @@ internal sealed partial class PulseTool : ToolModule
                 parts.Add(PulseCards.Meter(Lang.T("Memory", "الذاكرة"), new UsageWindow(SystemStatus.Memory(), null), now));
                 if (SystemStatus.Battery() is { } battery)
                     parts.Add(PulseCards.Body(Lang.T($"Battery {battery.Percent}%{(battery.Charging ? " · charging" : "")}", $"البطارية {battery.Percent}%{(battery.Charging ? " · قيد الشحن" : "")}")));
-                parts.AddRange(PcCardParts());
+                var pc = PcCardParts().ToList();
+                parts.AddRange(pc);
                 parts.Add(PulseCards.Note(Lang.T("Click for all apps. Right-click the dock for Task Manager.", "انقر لكل التطبيقات. انقر بزر الماوس الأيمن على الشريط لإدارة المهام.")));
-                return PulseCards.Card([.. parts]);
+                var card = PulseCards.Card([.. parts]);
+                // A flag has buttons: the card can be used.
+                if (_cardHasFlags) DockWindow.MarkInteractive(card);
+                return card;
             }
             default:
                 return PulseCards.Card(PulseCards.Head("lap-plus", Lang.T("Your tiles", "مربعاتك")),

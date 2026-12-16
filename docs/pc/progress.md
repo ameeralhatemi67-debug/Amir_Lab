@@ -17,11 +17,22 @@ related:
 
 # PC Tools Progress
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
 
 ## Version 3
+
+### 2026-12-16 — Flagged built
+
+- The owner said "Yes, start Flagged". Built on `pc/earlier`, not committed.
+- **The graphics card** joins the record: `GpuMeter` reads Windows' GPU engine counters, as Task Manager does; an app's figure is its busiest engine. Older record files still read.
+- **The rules** (`PcFlagger`): an app over half of the processor for 5 minutes, or a whole core for 15; memory over 90% for 2 minutes; an app growing for half an hour; the disk or graphics card over 90% for 5 minutes. Nine moments in ten must pass, with no gap. The same flag carries on within an hour. Imp Lab is never flagged, nor an app the owner chose.
+- **Telling the owner:** a dot on the PC tile, the flags of the last 3 hours on its card (Show, Pause, Don't flag), a note only for memory and leaks and never over a full-screen app, and the PC panel's third tab, Flagged, with See in Earlier.
+- **The log:** `pc-history/flagged.jsonl`, kept a year, tidied daily to one line a flag. Delete in Pulse › PC clears it with the record.
+- Fixed on the way: a flag was dated 10 seconds before its first busy moment; a disk flag listed apps by processor ("Google Chrome 0 MB/s"); the compact panel's three tabs ran into the size buttons.
+- End stays off the card on purpose: one slip of the mouse there would end an app. The panel has End.
+- Tests: Core 424, Windows 214 of 215 (the known screen-recording failure). Run over Earlier's made-up month, the flagger finds exactly the expected flags, plus the Teams call as a whole-core flag.
 
 ### 2026-12-16 — Flagged planned
 

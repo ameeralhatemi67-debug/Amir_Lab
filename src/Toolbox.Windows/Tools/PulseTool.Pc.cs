@@ -16,12 +16,113 @@ namespace Toolbox.Windows.Tools;
 internal sealed partial class PulseTool
 {
     private bool _pcSampling;
+    private bool _flagsHooked;
+    private bool _cardHasFlags;
+    private readonly HashSet<string> _flagsSeen = [];
+
+    /// <summary>How long a flag stays on the PC tile's card after it ends.</summary>
+    internal static readonly TimeSpan FlagShownFor = TimeSpan.FromHours(3);
 
     /// <summary>Records for the Earlier tab while the switch in Pulse › PC is on.</summary>
     private void UpdateRecorder()
     {
-        if (S.RecordPc) PcRecorder.Shared.Start();
-        else PcRecorder.Shared.Stop();
+        var recorder = PcRecorder.Shared;
+        recorder.Flagging = S.FlagPc;
+        recorder.Ignored = name => S.FlagIgnore.Contains(name);
+        PcFlagging.IsIgnored = name => S.FlagIgnore.Contains(name);
+        PcFlagging.SetIgnored = (name, ignored) => Save(p =>
+        {
+            p.FlagIgnore = [.. p.FlagIgnore.Where(n => n != name)];
+            if (ignored) p.FlagIgnore.Add(name);
+        });
+        if (!_flagsHooked)
+        {
+            _flagsHooked = true;
+            recorder.FlagsChanged += changes => Application.Current?.Dispatcher.BeginInvoke(() => OnFlags(changes));
+        }
+        if (S.RecordPc) recorder.Start();
+        else recorder.Stop();
+    }
+
+    /// <summary>A flag began: a note for memory running short or a leak (the switch, and not over a full-screen app).</summary>
+    private void OnFlags(Toolbox.Core.Processes.PcFlagChanges changes)
+    {
+        if (!IsRunning || !S.FlagPc) return;
+        foreach (var flag in changes.Started)
+        {
+            if (!flag.Serious || !S.FlagNotes || _dock?.FullScreenInFront == true) continue;
+            PulseToast.Show(PcFlagWords.Colour(flag), "lap-system", PcFlagWords.Title(flag), PcFlagWords.Detail(flag),
+                Lang.T("Show", "عرض"), ShowFlagged, TopGap());
+        }
+        if (_dock?.CardTile == PulseTiles.System) _dock.RefreshCard();
+    }
+
+    /// <summary>Opens the PC panel on its Flagged tab, beside the PC tile.</summary>
+    private void ShowFlagged()
+    {
+        var placed = TilePlacement(PulseTiles.System);
+        PcPanels.ShowFlagged(placed?.Tile, placed?.Edge ?? "right");
+    }
+
+    /// <summary>The PC tile's dot: while something is flagged, or flagged lately and not yet seen.</summary>
+    private Color? FlagDot()
+    {
+        if (!S.FlagPc || !PcRecorder.Shared.Running) return null;
+        var lately = PcRecorder.Shared.Lately(TimeSpan.FromMinutes(30)).Where(f => f.Ongoing || !_flagsSeen.Contains(f.Id)).ToList();
+        if (lately.Count == 0) return null;
+        return lately.Any(f => f.Serious) ? PulseTileView.Red : PulseTileView.Amber;
+    }
+
+    /// <summary>The flags of the last three hours on the PC tile's card, with what can be done about each.</summary>
+    private List<UIElement> FlagParts()
+    {
+        var parts = new List<UIElement>();
+        if (!S.FlagPc || !PcRecorder.Shared.Running) return parts;
+        var flags = PcRecorder.Shared.Lately(FlagShownFor).Take(2).ToList();
+        foreach (var f in flags) _flagsSeen.Add(f.Id);
+        var now = DateTime.UtcNow;
+        var reading = PcMonitor.Shared.Current;
+        foreach (var flag in flags)
+        {
+            var group = flag.App is { } name ? reading.Apps.FirstOrDefault(a => a.Name == name) : null;
+            parts.Add(FlagBlock(flag, now, group, PcOps.Real, ShowFlagged));
+        }
+        return parts;
+    }
+
+    /// <summary>A flag on the card: what happened, and Show, Pause (while an app is still at it) and Don't flag.</summary>
+    internal static FrameworkElement FlagBlock(Toolbox.Core.Processes.PcFlag flag, DateTime nowUtc, Toolbox.Core.Processes.AppGroup? group, PcOps ops, Action show)
+    {
+        var buttons = new List<Button> { PcFlagWords.Action("lap-system", Lang.T("Show", "عرض"), show) };
+        if (flag.Ongoing && group is not null && flag.Kind is not (Toolbox.Core.Processes.PcFlagKind.Memory or Toolbox.Core.Processes.PcFlagKind.Disk))
+        {
+            var state = ops.State(group);
+            if (state is { IsWindows: false, IsCritical: false, IsImpLab: false, IsExplorer: false, IsPaused: false })
+            {
+                Button? pause = null;
+                pause = PcFlagWords.Action("pause", Lang.T("Pause", "إيقاف مؤقت"), () =>
+                {
+                    int done = ops.Pause(group);
+                    pause!.Content = new TextBlock { Text = done > 0 ? Lang.T("Paused", "أُوقف مؤقتًا") : Lang.T("Couldn't pause", "تعذّر الإيقاف") };
+                    pause.IsEnabled = false;
+                });
+                buttons.Add(pause);
+            }
+        }
+        if (flag.App is { } app && flag.Kind is not (Toolbox.Core.Processes.PcFlagKind.Memory or Toolbox.Core.Processes.PcFlagKind.Disk))
+        {
+            Button? ignore = null;
+            ignore = PcFlagWords.Action("lap-x", Lang.T("Don't flag", "لا ترصده"), () =>
+            {
+                PcFlagging.SetIgnored?.Invoke(app, true);
+                ignore!.Content = new TextBlock { Text = Lang.T("Won't flag it", "لن يُرصد") };
+                ignore.IsEnabled = false;
+            });
+            buttons.Add(ignore);
+        }
+        var block = PcFlagWords.Block(flag, nowUtc, buttons, showApps: false);
+        block.Margin = new Thickness(0, 12, 0, 0);
+        return block;
     }
 
     private async Task RefreshPcCard()
@@ -45,7 +146,10 @@ internal sealed partial class PulseTool
         var reading = PcMonitor.Shared.Current;
         // Opened after a while: take a first sample now, so the next one (in two seconds) has numbers.
         if (PcMonitor.Shared.Age > TimeSpan.FromSeconds(4) && PcPanels.Open is null) _ = RefreshPcCard();
-        return Busiest(reading, ProcessControl.Paused.All.Select(p => p.Name).Distinct().ToList(), PcRecorder.Shared.Recent);
+        var flags = FlagParts();
+        _cardHasFlags = flags.Count > 0;
+        // A flag says more than the busy stretch: show the stretch only when nothing is flagged.
+        return Busiest(reading, ProcessControl.Paused.All.Select(p => p.Name).Distinct().ToList(), flags.Count > 0 ? null : PcRecorder.Shared.Recent).Concat(flags);
     }
 
     /// <summary>"Busiest now" with up to three apps and a small bar each, and any app Imp Lab has paused.</summary>

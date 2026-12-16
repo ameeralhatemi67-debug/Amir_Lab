@@ -45,6 +45,15 @@ public sealed class PulseSettings
     /// <summary>Keeps a small record of the PC's busiest apps every ten seconds, for the PC panel's Earlier tab.</summary>
     public bool RecordPc { get; set; } = true;
 
+    /// <summary>Flags apps that do too much (Pulse › PC), kept a year.</summary>
+    public bool FlagPc { get; set; } = true;
+
+    /// <summary>A note when memory runs short or an app keeps growing (not in full screen).</summary>
+    public bool FlagNotes { get; set; } = true;
+
+    /// <summary>Apps the owner chose not to flag.</summary>
+    public List<string> FlagIgnore { get; set; } = [];
+
     /// <summary>A note when a Claude Code task that took over a minute finishes.</summary>
     public bool NotifyFinished { get; set; } = true;
 

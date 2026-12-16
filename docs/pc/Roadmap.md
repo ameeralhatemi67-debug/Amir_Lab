@@ -211,36 +211,45 @@ Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier
 
 ## Version 3 — Flagged: Pulse tells you when something is doing too much
 
-Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says when an app is doing too much, or when something in a stretch of time made the processor, memory, disk or graphics spike. It gives the details and keeps a log of these moments for longer than a month. It grows out of the Gentle alerts idea below. **Planned, waiting on the owner's approval.**
+Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says when an app is doing too much, or when something in a stretch of time made the processor, memory, disk or graphics spike. It gives the details and keeps a log of these moments for longer than a month. It grows out of the Gentle alerts idea below. **Approved 2026-12-16 ("Yes, start Flagged") and built on `pc/earlier` the same day; not committed yet, waiting on the owner's try.**
 
 ### Checkpoint 3.1: What gets flagged
 
 **Exit:** with a made-up record, each kind of moment is flagged once, with the app behind it, and nothing is flagged on a calm day.
 
-- [ ] **Task 3.1.1.1:** Rules over the recorder's moments, checked each minute:
+- [x] **Task 3.1.1.1:** Rules over the recorder's moments, checked each minute:
   - an app keeping the processor over 50% of the PC for 5 minutes or more, or one core's worth in the background for 15 minutes;
   - memory over 90% for 2 minutes, naming the biggest app;
   - an app whose memory keeps growing for 30 minutes (a leak);
   - the disk busy over 90% for 5 minutes;
   - the graphics card busy over 90% for 5 minutes (new: the recorder starts measuring the GPU).
-- [ ] **Task 3.1.1.2:** The GPU, per app and in total, from Windows' GPU counters (the ones Task Manager uses), added to the record.
-- [ ] **Task 3.1.1.3:** No repeats: the same app and kind is flagged again only after an hour, and never for Imp Lab's own short work.
+  - Done: `PcFlagger` in `Toolbox.Core/Processes/PcFlags.cs`. It reads every 10-second moment as it is recorded. "For 5 minutes" means 9 moments in 10 over those minutes with no gap; a leak means each 5 minutes bigger than the last for half an hour, and up by half or 500 MB. A flag is dated from its first busy moment.
+- [x] **Task 3.1.1.2:** The GPU, per app and in total, from Windows' GPU counters (the ones Task Manager uses), added to the record.
+  - Done: `GpuMeter` in `Interop/ProcessSampler.cs` reads `\GPU Engine(*)\Utilization Percentage`. Like Task Manager, an app's figure is its busiest engine. The record adds `g<tenths>` and a fifth app field, so older files still read. On the owner's PC the tick is 9.7 ms with it.
+- [x] **Task 3.1.1.3:** No repeats: the same app and kind is flagged again only after an hour, and never for Imp Lab's own short work.
+  - Done: the same kind for the same app within an hour carries on the same flag; Imp Lab is never flagged; the whole-core flag is skipped for an app already flagged for the processor. The "Don't flag this app" list is kept in Pulse settings (`FlagIgnore`).
 
 ### Checkpoint 3.2: Telling the owner
 
 **Exit:** a busy Chrome turns the PC tile amber with a small flag; its card says what and since when, with Show and Pause; the owner can say "don't flag this app".
 
-- [ ] **Task 3.2.1.1:** In Pulse: the PC tile shows a flag, and its card says what happened ("Google Chrome has kept the processor over 50% for 12 minutes"), with Show in the panel, Pause or End, and Don't flag this app.
-- [ ] **Task 3.2.1.2:** A Windows notification only for the serious kinds (memory running out, a leak), with a switch in Pulse › PC; off during full-screen apps.
-- [ ] **Task 3.2.1.3:** A Flagged list in the PC panel (beside Now and Earlier): newest first, each opening Earlier at that moment.
+- [x] **Task 3.2.1.1:** In Pulse: the PC tile shows a flag, and its card says what happened ("Google Chrome has kept the processor over 50% for 12 minutes"), with Show in the panel, Pause or End, and Don't flag this app.
+  - Done: a dot on the PC tile (red for memory, amber otherwise) while a flag goes on or until its card is seen. The card shows the flags of the last 3 hours with Show, Pause (while the app is still at it) and Don't flag. End was left out of the card, where one slip of the mouse would end an app: the panel has it.
+- [x] **Task 3.2.1.2:** A Windows notification only for the serious kinds (memory running out, a leak), with a switch in Pulse › PC; off during full-screen apps.
+  - Done: `PulseToast` for memory running short and leaks, switch "Tell me when memory runs short", skipped while a full-screen app is in front.
+- [x] **Task 3.2.1.3:** A Flagged list in the PC panel (beside Now and Earlier): newest first, each opening Earlier at that moment.
+  - Done: the panel's third tab, by day, with the busiest apps at the worst moment; See in Earlier opens the right range (today, 7 days or 30) at the flag.
 
 ### Checkpoint 3.3: The log
 
 **Exit:** flagged moments from a year ago are still listed; the whole log stays under about 1 MB.
 
-- [ ] **Task 3.3.1.1:** `pc-history/flagged.jsonl`: each flagged moment with its kind, start, end, peak, the apps behind it and their numbers. Kept for a year (a few hundred bytes each). Names and numbers only, like the record.
-- [ ] **Task 3.3.1.2:** Delete and the folder in Pulse › PC cover it too.
+- [x] **Task 3.3.1.1:** `pc-history/flagged.jsonl`: each flagged moment with its kind, start, end, peak, the apps behind it and their numbers. Kept for a year (a few hundred bytes each). Names and numbers only, like the record.
+  - Done: `PcFlagLog`. One line when a flag begins, every 5 minutes while it goes on, and when it ends; the last line of an id wins. Tidied once a day to one line a flag, dropping those over a year old.
+- [x] **Task 3.3.1.2:** Delete and the folder in Pulse › PC cover it too.
+  - Done: Delete clears the record and the flags; the folder is the same.
 - [ ] **Task 3.3.1.3:** Window tests in the four looks; the owner's try.
+  - Tests done: 11 Core tests for the rules and the log, and the window test runs the flagger over Earlier's made-up month (exactly the 7 expected flags, plus the Teams call as a whole-core flag) in the four looks and three sizes. The owner's try is still to come.
 
 ## Version 4 — Later (not scheduled)
 

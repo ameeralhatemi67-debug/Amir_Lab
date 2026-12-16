@@ -83,7 +83,7 @@ internal sealed record PcOps(
 /// Drag the header (anywhere but its buttons) to move it.
 /// </summary>
 /// <summary>The PC panel's two tabs: the apps now, and what the recorder kept.</summary>
-public enum PcTab { Now, Earlier }
+public enum PcTab { Now, Earlier, Flagged }
 
 internal sealed class PcPanel : FrostedWindow
 {
@@ -110,6 +110,8 @@ internal sealed class PcPanel : FrostedWindow
     private readonly Dictionary<PcPanelSize, RadioButton> _sizeButtons = [];
     private readonly Dictionary<PcTab, RadioButton> _tabButtons = [];
     private readonly PcEarlierView _earlier;
+    private readonly PcFlaggedView _flagged;
+    private readonly TextBlock _title = new() { Text = Lang.T("PC", "الحاسوب"), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
     private readonly Grid _nowView = new();
     private PcTab _tab = PcTab.Now;
     private readonly PcHistory _history = new();
@@ -156,7 +158,7 @@ internal sealed class PcPanel : FrostedWindow
 
     /// <param name="history">The record for the Earlier tab (by default the recorder's).</param>
     /// <param name="now">The clock for the Earlier tab (tests set it).</param>
-    public PcPanel(PcOps? ops = null, bool live = true, PcHistoryStore? history = null, Func<DateTime>? now = null)
+    public PcPanel(PcOps? ops = null, bool live = true, PcHistoryStore? history = null, Func<DateTime>? now = null, PcFlagLog? flags = null)
     {
         _ops = ops ?? PcOps.Real;
         _live = live;
@@ -172,6 +174,18 @@ internal sealed class PcPanel : FrostedWindow
         _footer = BuildFooter();
         _charts = BuildCharts();
         _earlier = new PcEarlierView(history ?? (live ? PcRecorder.Shared.Store : null), now, live ? () => PcRecorder.Shared.Running : null) { Live = live, Visibility = Visibility.Collapsed };
+        _flagged = new PcFlaggedView(flags ?? (live ? PcRecorder.Shared.Flags : null), now, live ? () => PcRecorder.Shared.Running && PcRecorder.Shared.Flagging : null)
+        {
+            Visibility = Visibility.Collapsed,
+            Margin = new Thickness(0, 4, 0, 0),
+            SeeInEarlier = flag =>
+            {
+                ShowTab(PcTab.Earlier);
+                _earlier.ShowAround(flag.PeakAt, sync: !_live);
+            },
+            IsIgnored = name => PcFlagging.IsIgnored(name),
+            SetIgnored = (name, ignored) => PcFlagging.SetIgnored?.Invoke(name, ignored),
+        };
         Body = Build();
         SetSize(LastSize);
         ShowTab(LastTab);
@@ -256,6 +270,14 @@ internal sealed class PcPanel : FrostedWindow
         _footer.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         _charts.Visibility = size == PcPanelSize.Large ? Visibility.Visible : Visibility.Collapsed;
         _earlier.SetWide(!compact);
+        // Compact: the three tabs need the title's room (the tile's icon still says what this is).
+        _title.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
+        foreach (var tab in _tabButtons.Values) tab.Padding = compact ? new Thickness(7, 0, 7, 0) : new Thickness(10, 0, 10, 0);
+        if (_flagged.Compact != compact)
+        {
+            _flagged.Compact = compact;
+            if (_tab == PcTab.Flagged) _flagged.Load();
+        }
         _chartsColumn.Width = size == PcPanelSize.Large ? new GridLength(Dimensions(PcPanelSize.Large).Width - Dimensions(PcPanelSize.Standard).Width) : new GridLength(0);
         UpdateColumns();
         Show(Current);
@@ -283,6 +305,8 @@ internal sealed class PcPanel : FrostedWindow
 
     internal PcEarlierView Earlier => _earlier;
 
+    internal PcFlaggedView Flagged => _flagged;
+
     /// <summary>Shows the apps now, or Earlier (read from the record when it opens).</summary>
     internal void ShowTab(PcTab tab)
     {
@@ -291,7 +315,9 @@ internal sealed class PcPanel : FrostedWindow
         if (_tabButtons.TryGetValue(tab, out var b) && b.IsChecked != true) b.IsChecked = true;
         _nowView.Visibility = tab == PcTab.Now ? Visibility.Visible : Visibility.Collapsed;
         _earlier.Visibility = tab == PcTab.Earlier ? Visibility.Visible : Visibility.Collapsed;
+        _flagged.Visibility = tab == PcTab.Flagged ? Visibility.Visible : Visibility.Collapsed;
         if (tab == PcTab.Earlier) _earlier.ShowRange(PcEarlierView.LastRange, sync: !_live);
+        if (tab == PcTab.Flagged) _flagged.Load();
     }
 
     protected override void OnEscape()
@@ -335,12 +361,12 @@ internal sealed class PcPanel : FrostedWindow
         tile.SetResourceReference(Border.BackgroundProperty, "Brush.AccentWash");
         DockPanel.SetDock(tile, Dock.Left);
         bar.Children.Add(tile);
-        var title = new TextBlock { Text = Lang.T("PC", "الحاسوب"), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        var title = _title;
         DockPanel.SetDock(title, Dock.Left);
         bar.Children.Add(title);
-        var tabs = Segments([PcTab.Now, PcTab.Earlier], _tabButtons, LastTab, ShowTab,
-            t => new TextBlock { Text = t == PcTab.Now ? Lang.T("Now", "الآن") : Lang.T("Earlier", "سابقًا") },
-            t => t == PcTab.Earlier ? Lang.T("What was busy earlier", "ما كان مشغولًا سابقًا") : null,
+        var tabs = Segments([PcTab.Now, PcTab.Earlier, PcTab.Flagged], _tabButtons, LastTab, ShowTab,
+            t => new TextBlock { Text = t switch { PcTab.Now => Lang.T("Now", "الآن"), PcTab.Earlier => Lang.T("Earlier", "سابقًا"), _ => Lang.T("Flagged", "المرصود") } },
+            t => t switch { PcTab.Earlier => Lang.T("What was busy earlier", "ما كان مشغولًا سابقًا"), PcTab.Flagged => Lang.T("What did too much, kept a year", "ما أفرط في الاستهلاك، يُحفظ سنة"), _ => null },
             height: 28, padding: new Thickness(10, 0, 10, 0));
         tabs.HorizontalAlignment = HorizontalAlignment.Left;
         bar.Children.Add(tabs);
@@ -358,6 +384,7 @@ internal sealed class PcPanel : FrostedWindow
         var content = new Grid();
         content.Children.Add(_nowView);
         content.Children.Add(_earlier);
+        content.Children.Add(_flagged);
         body.Children.Add(content);
         return body;
     }
@@ -1115,6 +1142,19 @@ internal static class PcPanels
         if (_spot is { } spot) panel.PlaceAt(spot.Left, spot.Top);
         panel.Show();
         Shell.Foreground.Activate(panel);
+    }
+
+    /// <summary>Opens the panel on its Flagged tab (or switches the open one to it).</summary>
+    public static void ShowFlagged(PixelRect? tile, string edge)
+    {
+        PcPanel.LastTab = PcTab.Flagged;
+        if (_open is { } open)
+        {
+            open.ShowTab(PcTab.Flagged);
+            Shell.Foreground.Activate(open);
+            return;
+        }
+        Toggle(tile, edge);
     }
 
     public static void CloseOpen() => _open?.Close();

@@ -259,8 +259,24 @@ internal sealed partial class PulseTool
             forget.Content = Lang.T("Deleted", "حُذف");
             forget.IsEnabled = false;
         };
+        page.Toggle(Lang.T("Flag apps that do too much", "رصد التطبيقات التي تُفرط"), s0.FlagPc, on => Edit(p => p.FlagPc = on),
+            Lang.T("An app over half of the processor for 5 minutes (or a whole core for 15), memory over 90%, an app whose memory keeps growing, or the disk or graphics card over 90% for 5 minutes. A dot on the PC tile, and the PC panel's Flagged tab; kept for a year. Needs the record above.",
+                "تطبيق يتجاوز نصف المعالج 5 دقائق (أو نواة كاملة 15 دقيقة)، أو ذاكرة فوق 90%، أو تطبيق تكبر ذاكرته باستمرار، أو قرص أو بطاقة رسوميات فوق 90% لمدة 5 دقائق. نقطة على مربع الحاسوب، وتبويب «المرصود» في لوحة الحاسوب؛ ويُحفظ سنة. يتطلب السجل أعلاه."));
+        page.Toggle(Lang.T("Tell me when memory runs short", "أخبرني حين توشك الذاكرة أن تنفد"), s0.FlagNotes, on => Edit(p => p.FlagNotes = on),
+            Lang.T("A note for memory running short and for an app that keeps growing. Not while a full-screen app is in front.", "إشعار عند نفاد الذاكرة وعند تطبيق تكبر ذاكرته باستمرار. لا يظهر أثناء تطبيق بملء الشاشة."));
+        if (s0.FlagIgnore.Count > 0)
+        {
+            var again = SettingsPage.Button(Lang.T("Flag them again", "ارصدها مجددًا"), () => { });
+            again.Click += (_, _) =>
+            {
+                Edit(p => p.FlagIgnore = []);
+                again.Content = Lang.T("Done", "تم");
+                again.IsEnabled = false;
+            };
+            page.Row(Lang.T("Not flagged", "لا تُرصد"), again, string.Join(Lang.T(", ", "، "), s0.FlagIgnore));
+        }
         page.Row(Lang.T("What was remembered", "ما جرى تذكّره"), forget,
-            Lang.T("Deletes the record now. Recording carries on while the switch is on.", "يحذف السجل الآن. ويستمر التسجيل ما دام المفتاح مشغّلًا."));
+            Lang.T("Deletes the record and the flags now. Recording carries on while the switch is on.", "يحذف السجل وما رُصد الآن. ويستمر التسجيل ما دام المفتاح مشغّلًا."));
         var open = SettingsPage.Button(Lang.T("Open folder", "فتح المجلد"), () =>
         {
             System.IO.Directory.CreateDirectory(PcRecorder.Shared.Store.Folder);

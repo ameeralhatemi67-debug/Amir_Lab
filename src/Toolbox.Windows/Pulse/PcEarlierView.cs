@@ -56,6 +56,7 @@ internal sealed class PcEarlierView : Grid
     private (DateTime From, DateTime To, int Count) _window;
     private int _slice = -1;
     private PcStretch? _pickedStretch;
+    private DateTime? _showAt;
     private int _loads;
     private bool _wide = true;
 
@@ -172,8 +173,35 @@ internal sealed class PcEarlierView : Grid
 
     internal void ClickStretch(int index) => PickStretch(_stretches[index]);
 
+    /// <summary>
+    /// Opens the range that holds a moment (today, the last 7 days or 30) and picks it: the busy
+    /// stretch around it if there is one. The Flagged tab's "See in Earlier".
+    /// </summary>
+    internal void ShowAround(DateTime atUtc, bool sync = false)
+    {
+        var today = _now().ToLocalTime().Date;
+        var day = atUtc.ToLocalTime().Date;
+        var range = day == today ? PcRange.Today : day > today.AddDays(-7) ? PcRange.Week : PcRange.Month;
+        ShowRange(range, sync);
+        _showAt = atUtc;
+        if (sync) ApplyShowAt(); // otherwise when the record has been read
+    }
+
+    private void ApplyShowAt()
+    {
+        if (_showAt is not { } at || _window.Count == 0 || _empty.Visibility == Visibility.Visible) return;
+        _showAt = null;
+        if (_stretches.FirstOrDefault(s => at >= s.Start - TimeSpan.FromMinutes(1) && at <= s.End + TimeSpan.FromMinutes(1)) is { } stretch) PickStretch(stretch);
+        else
+        {
+            var span = (_window.To - _window.From).Ticks / (double)_window.Count;
+            PickSlice((int)Math.Clamp((at - _window.From).Ticks / span, 0, _window.Count - 1));
+        }
+    }
+
     internal void ShowRange(PcRange range, bool sync = false)
     {
+        _showAt = null;
         _range = range;
         LastRange = range;
         if (_rangeButtons.TryGetValue(range, out var b) && b.IsChecked != true) b.IsChecked = true;
@@ -283,6 +311,7 @@ internal sealed class PcEarlierView : Grid
         else if (_slice >= 0) PickSlice(_slice);
         else if (_stretches.Count > 0) PickStretch(_stretches[0]);
         else PickSlice(LastSliceWithData(slices));
+        ApplyShowAt();
     }
 
     private void ShowEmpty(string title, string text)

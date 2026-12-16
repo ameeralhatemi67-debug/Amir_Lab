@@ -106,6 +106,7 @@ public partial class HomeWindowTests
                 RenderInUseCard(snapshots, theme, lang);
                 RenderPcPanel(snapshots, theme, lang);
                 RenderPcEarlier(snapshots, theme, lang);
+                RenderPcFlagged(snapshots, theme, lang);
                 RenderHolder(snapshots, theme, lang);
                 RenderNotes(snapshots, theme, lang);
                 CheckQualityOfLife(snapshots, theme, lang, registry);

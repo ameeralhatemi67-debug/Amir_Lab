@@ -154,3 +154,98 @@ internal sealed class DiskMeter : IDisposable
         _query = IntPtr.Zero;
     }
 }
+
+/// <summary>
+/// How busy the graphics card is, in total and for each process, from Windows' "GPU Engine"
+/// counters (the ones Task Manager reads). Like Task Manager, a process's figure is its busiest
+/// engine (3D, video decode, copy…), and the card's is the busiest engine across all processes.
+/// Null until it has two readings, or on a PC without the counters.
+/// </summary>
+internal sealed class GpuMeter : IDisposable
+{
+    private const uint PdhFmtDouble = 0x00000200;
+    private const uint PdhFmtNoCap100 = 0x00008000;
+    private const uint PdhMoreData = 0x800007D2;
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhOpenQuery(string? source, IntPtr user, out IntPtr query);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhAddEnglishCounter(IntPtr query, string path, IntPtr user, out IntPtr counter);
+
+    [DllImport("pdh.dll")]
+    private static extern uint PdhCollectQueryData(IntPtr query);
+
+    [DllImport("pdh.dll", CharSet = CharSet.Unicode)]
+    private static extern uint PdhGetFormattedCounterArray(IntPtr counter, uint format, ref uint bufferSize, out uint itemCount, IntPtr buffer);
+
+    [DllImport("pdh.dll")]
+    private static extern uint PdhCloseQuery(IntPtr query);
+
+    private IntPtr _query;
+    private IntPtr _counter;
+
+    public GpuMeter()
+    {
+        try
+        {
+            if (PdhOpenQuery(null, IntPtr.Zero, out _query) != 0) { _query = IntPtr.Zero; return; }
+            if (PdhAddEnglishCounter(_query, @"\GPU Engine(*)\Utilization Percentage", IntPtr.Zero, out _counter) != 0) { Dispose(); return; }
+            PdhCollectQueryData(_query);
+        }
+        catch (DllNotFoundException) { _query = IntPtr.Zero; }
+    }
+
+    /// <summary>The card's busiest engine, and each process's (by PID), since the last reading.</summary>
+    public (double Total, IReadOnlyDictionary<int, double> ByPid)? Read()
+    {
+        if (_query == IntPtr.Zero || PdhCollectQueryData(_query) != 0) return null;
+        uint size = 0;
+        uint status = PdhGetFormattedCounterArray(_counter, PdhFmtDouble | PdhFmtNoCap100, ref size, out uint count, IntPtr.Zero);
+        if (status != PdhMoreData || size == 0) return status == 0 ? (0, new Dictionary<int, double>()) : null;
+        var buffer = Marshal.AllocHGlobal((int)size);
+        try
+        {
+            if (PdhGetFormattedCounterArray(_counter, PdhFmtDouble | PdhFmtNoCap100, ref size, out count, buffer) != 0) return null;
+            var engines = new Dictionary<string, double>(StringComparer.Ordinal);
+            var perPid = new Dictionary<(int, string), double>();
+            int item = IntPtr.Size + 16; // name pointer, then { status, padding, double }
+            for (int i = 0; i < count; i++)
+            {
+                var at = buffer + i * item;
+                var name = Marshal.PtrToStringUni(Marshal.ReadIntPtr(at));
+                uint cstatus = (uint)Marshal.ReadInt32(at + IntPtr.Size);
+                double value = BitConverter.Int64BitsToDouble(Marshal.ReadInt64(at + IntPtr.Size + 8));
+                if (name is null || cstatus > 1 || value <= 0) continue;
+                if (Parse(name) is not { } parsed) continue;
+                engines[parsed.Engine] = engines.GetValueOrDefault(parsed.Engine) + value;
+                perPid[(parsed.Pid, parsed.Engine)] = perPid.GetValueOrDefault((parsed.Pid, parsed.Engine)) + value;
+            }
+            var byPid = new Dictionary<int, double>();
+            foreach (var ((pid, _), value) in perPid) byPid[pid] = Math.Min(100, Math.Max(byPid.GetValueOrDefault(pid), value));
+            return (Math.Min(100, engines.Count == 0 ? 0 : engines.Values.Max()), byPid);
+        }
+        finally
+        {
+            Marshal.FreeHGlobal(buffer);
+        }
+    }
+
+    /// <summary>"pid_1234_luid_0x0_0xD1B2_phys_0_eng_3_engtype_3D" → PID 1234, engine "0x0_0xD1B2_phys_0_eng_3".</summary>
+    internal static (int Pid, string Engine)? Parse(string instance)
+    {
+        if (!instance.StartsWith("pid_", StringComparison.Ordinal)) return null;
+        int end = instance.IndexOf('_', 4);
+        if (end < 0 || !int.TryParse(instance.AsSpan(4, end - 4), out int pid)) return null;
+        int luid = instance.IndexOf("luid_", end, StringComparison.Ordinal);
+        int type = instance.IndexOf("_engtype_", end, StringComparison.Ordinal);
+        if (luid < 0) return null;
+        return (pid, type > luid ? instance[(luid + 5)..type] : instance[(luid + 5)..]);
+    }
+
+    public void Dispose()
+    {
+        if (_query != IntPtr.Zero) PdhCloseQuery(_query);
+        _query = IntPtr.Zero;
+    }
+}

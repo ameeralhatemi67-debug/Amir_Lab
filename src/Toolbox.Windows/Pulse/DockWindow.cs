@@ -827,6 +827,9 @@ internal sealed partial class DockWindow : Window
     [LibraryImport("user32.dll", EntryPoint = "GetClassNameW", StringMarshalling = StringMarshalling.Utf16)]
     private static partial int GetClassName(IntPtr hwnd, [Out] char[] name, int max);
 
+    /// <summary>A full-screen app is in front on the dock's screen (notes wait).</summary>
+    internal bool FullScreenInFront => _hwnd != IntPtr.Zero && FullScreenAppIn(_monitor);
+
     /// <summary>True when the window in front covers the whole of that screen (a game, a video, a presentation).</summary>
     private static bool FullScreenAppIn(MonitorArea monitor)
     {

@@ -221,7 +221,7 @@ public partial class HomeWindowTests
         var median = took[took.Count / 2];
         // Every ten seconds: 20 ms is 0.2% of one core, the recorder's budget.
         Assert.True(median < 20, $"a tick takes {median:0.0} ms (median of {string.Join(", ", took.Select(t => t.ToString("0.0")))})");
-        Console.WriteLine($"PcRecorder tick median {median:0.0} ms");
+        Console.WriteLine($"PcRecorder tick median {median:0.0} ms, graphics card {(moments[^1].Gpu is { } g ? $"{g:0.0}%" : "not measured")}");
         Directory.Delete(folder, true);
     }
 }

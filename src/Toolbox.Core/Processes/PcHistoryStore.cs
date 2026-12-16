@@ -5,10 +5,18 @@ using System.Text;
 namespace Toolbox.Core.Processes;
 
 /// <summary>One app at one moment: its name and numbers, nothing else (no window title, command line or file).</summary>
-public sealed record PcAppSample(string Name, double Cpu, long Memory, double Disk);
+public sealed record PcAppSample(string Name, double Cpu, long Memory, double Disk)
+{
+    /// <summary>Percent of the graphics card (its busiest engine), 0 when not measured.</summary>
+    public double Gpu { get; init; }
+}
 
 /// <summary>The PC at one moment: processor, memory and disk (percent busy; null when not measured), and its busiest apps.</summary>
-public sealed record PcSample(DateTime At, double Cpu, double Memory, double? Disk, IReadOnlyList<PcAppSample> Apps);
+public sealed record PcSample(DateTime At, double Cpu, double Memory, double? Disk, IReadOnlyList<PcAppSample> Apps)
+{
+    /// <summary>Percent busy of the graphics card (its busiest engine), null when not measured.</summary>
+    public double? Gpu { get; init; }
+}
 
 /// <summary>
 /// The PC's recent past: one line every ten seconds, one file per day in Imp Lab's data folder,
@@ -16,9 +24,10 @@ public sealed record PcSample(DateTime At, double Cpu, double Memory, double? Di
 /// </summary>
 /// <remarks>
 /// A day file is plain text. "n 3 Google Chrome" gives a name its number, once per file; then
-/// "s 52230 234 812 15 3:231:2150:0 7:12:610:40" is a moment: seconds since the day began (local
-/// time), processor, memory and disk in tenths of a percent ("-" for no disk reading), then each
-/// app as number:processor tenths:memory MB:disk KB/s. Lines that can't be read are skipped.
+/// "s 52230 234 812 15 g40 3:231:2150:0 7:12:610:40:35" is a moment: seconds since the day began
+/// (local time), processor, memory and disk in tenths of a percent ("-" for no disk reading), the
+/// graphics card ("g", when measured), then each app as number:processor tenths:memory MB:disk
+/// KB/s, and its graphics tenths when it used any. Lines that can't be read are skipped.
 /// </remarks>
 public sealed class PcHistoryStore
 {
@@ -41,10 +50,10 @@ public sealed class PcHistoryStore
     public string Folder => _folder;
 
     /// <summary>
-    /// The apps worth keeping from a moment: the five busiest by processor, the three biggest by memory
-    /// and the three busiest on the disk (apps doing nothing on a measure don't count for it).
+    /// The apps worth keeping from a moment: the five busiest by processor, the three biggest by memory,
+    /// the three busiest on the disk and on the graphics card (apps doing nothing on a measure don't count for it).
     /// </summary>
-    public static IReadOnlyList<PcAppSample> Pick(IEnumerable<AppGroup> apps)
+    public static IReadOnlyList<PcAppSample> Pick(IEnumerable<AppGroup> apps, Func<AppGroup, double>? gpuOf = null)
     {
         var list = apps.ToList();
         var keep = new List<AppGroup>();
@@ -52,7 +61,8 @@ public sealed class PcHistoryStore
         Add(list.Where(a => a.Cpu >= 0.1).OrderByDescending(a => a.Cpu).Take(5));
         Add(list.OrderByDescending(a => a.Memory).Take(3));
         Add(list.Where(a => a.Disk >= 1024).OrderByDescending(a => a.Disk).Take(3));
-        return keep.Select(a => new PcAppSample(a.Name, a.Cpu, a.Memory, a.Disk)).ToList();
+        if (gpuOf is not null) Add(list.Where(a => gpuOf(a) >= 1).OrderByDescending(gpuOf).Take(3));
+        return keep.Select(a => new PcAppSample(a.Name, a.Cpu, a.Memory, a.Disk) { Gpu = gpuOf?.Invoke(a) ?? 0 }).ToList();
     }
 
     /// <summary>Writes one moment to its day's file (a new day packs the days before and drops old ones).</summary>
@@ -73,9 +83,13 @@ public sealed class PcHistoryStore
             line.Append("s ").Append((int)(local - local.Date).TotalSeconds)
                 .Append(' ').Append(Tenths(sample.Cpu)).Append(' ').Append(Tenths(sample.Memory))
                 .Append(' ').Append(sample.Disk is { } d ? Tenths(d).ToString(CultureInfo.InvariantCulture) : "-");
+            if (sample.Gpu is { } g) line.Append(" g").Append(Tenths(g));
             foreach (var app in sample.Apps)
+            {
                 line.Append(' ').Append(_ids[app.Name]).Append(':').Append(Tenths(app.Cpu)).Append(':')
                     .Append(Math.Max(0, app.Memory >> 20)).Append(':').Append((long)Math.Max(0, app.Disk / 1024));
+                if (Tenths(app.Gpu) > 0) line.Append(':').Append(Tenths(app.Gpu));
+            }
             line.Append('\n');
             File.AppendAllText(FileFor(local.Date), line.ToString(), Encoding.UTF8);
         }
@@ -171,14 +185,16 @@ public sealed class PcHistoryStore
             var f = line.Split(' ', StringSplitOptions.RemoveEmptyEntries);
             if (f.Length < 5 || !Int(f[1], out var seconds) || !Int(f[2], out var cpu) || !Int(f[3], out var memory)) continue;
             double? disk = Int(f[4], out var dk) ? dk / 10.0 : null;
+            double? gpu = null;
             var apps = new List<PcAppSample>();
             for (int i = 5; i < f.Length; i++)
             {
+                if (f[i].StartsWith('g') && Int(f[i][1..], out var gt)) { gpu = gt / 10.0; continue; }
                 var a = f[i].Split(':');
-                if (a.Length == 4 && Int(a[0], out var id) && names.TryGetValue(id, out var name) && Int(a[1], out var ac) && long.TryParse(a[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var mb) && long.TryParse(a[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var kb))
-                    apps.Add(new PcAppSample(name, ac / 10.0, mb << 20, kb * 1024.0));
+                if (a.Length is 4 or 5 && Int(a[0], out var id) && names.TryGetValue(id, out var name) && Int(a[1], out var ac) && long.TryParse(a[2], NumberStyles.Integer, CultureInfo.InvariantCulture, out var mb) && long.TryParse(a[3], NumberStyles.Integer, CultureInfo.InvariantCulture, out var kb))
+                    apps.Add(new PcAppSample(name, ac / 10.0, mb << 20, kb * 1024.0) { Gpu = a.Length == 5 && Int(a[4], out var ag) ? ag / 10.0 : 0 });
             }
-            yield return new PcSample(DateTime.SpecifyKind(day.AddSeconds(seconds), DateTimeKind.Local).ToUniversalTime(), cpu / 10.0, memory / 10.0, disk, apps);
+            yield return new PcSample(DateTime.SpecifyKind(day.AddSeconds(seconds), DateTimeKind.Local).ToUniversalTime(), cpu / 10.0, memory / 10.0, disk, apps) { Gpu = gpu };
         }
 
         static bool Int(string s, out int value) => int.TryParse(s, NumberStyles.Integer, CultureInfo.InvariantCulture, out value);
