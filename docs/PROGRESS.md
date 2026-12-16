@@ -19,9 +19,9 @@ _Started 15 Dec 2026, at the owner's request that everything be planned and reco
 
 ## Releases
 
-### 0.14.0 — 16 Dec 2026
+### 0.14.0 — 16 Dec 2026 (`0dcc6bb`, tag `v0.14.0`)
 
-Pulse Notes: Send to Second Me (Second Me's Task 4.13.3.3). A free note goes to Second Me as Add to today, New project or New feature; the Notes window shows what Second Me did with each, and Second Me's own nudges reach the dock. Installed on this PC and tried live; the GitHub release waits on the owner's yes. [pulse-notes/progress.md](pulse-notes/progress.md).
+Pulse Notes: Send to Second Me (Second Me's Task 4.13.3.3). A free note goes to Second Me as Add to today, New project or New feature; the Notes window shows what Second Me did with each, and Second Me's own nudges reach the dock. Installed on this PC and tried live. Latest GitHub release. [pulse-notes/progress.md](pulse-notes/progress.md).
 
 ### 0.13.0 — 16 Dec 2026 (tag `v0.13.0`)
 
