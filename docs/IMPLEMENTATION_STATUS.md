@@ -3,7 +3,7 @@
 States: **Working** (implemented and verified, with the evidence named), **Partial** (some of it works; the gaps are listed), **Blocked** (cannot proceed without something), **Future** (not started).
 A capability listed in the seed or the capability map is not working until this table says so.
 
-_Last updated: 15 Dec 2026 — Imp Lab 0.12.0: Imp Majlis Checkpoint 1.7, every turn on the record (see "Imp Majlis 1.7" below). 0.11.0 (15 Dec) added Pulse Notes; 0.10.0 (3 Dec) the visible rename to Imp Lab, File Holder, Resize v2 and Longshot resolution. Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
+_Last updated: 16 Dec 2026 — Imp Lab 0.13.0: the PC tools (see "PC tools" below). 0.12.0 (15 Dec) added Imp Majlis Checkpoint 1.7. 0.11.0 (15 Dec) added Pulse Notes; 0.10.0 (3 Dec) the visible rename to Imp Lab, File Holder, Resize v2 and Longshot resolution. Earlier sections keep their original dates and the name Amir Lap they were written under. M8 measurements: [PERFORMANCE.md](PERFORMANCE.md) (not yet re-measured for the shell)._
 
 This is the **status** file of the three that track Imp Lab: [ROADMAP.md](ROADMAP.md) is the plan, this file is the present, and [PROGRESS.md](PROGRESS.md) is the history, release by release. Imp Majlis, Imp Studio, Pulse Notes and the PC tools each have their own three under `docs/<tool>/`, linked from the roadmap._
 
@@ -158,16 +158,16 @@ Built by Claude on branch `pulse-notes/v1` from [docs/pulse-notes](pulse-notes/R
 | The dock card that can be used (stays under the pointer, sliders work), wheel over the Sound tile | **Partial** | Built; needs a live try with the real mouse. |
 | Switching the main output | **Partial** | Available on this PC (`ftb sound`); not switched in a test, so the owner's setup stays as it is. |
 
-## PC tools (in progress, 15 Dec 2026)
+## PC tools (Imp Lab 0.13.0, 16 Dec 2026)
 
-Planned in [pc/Roadmap.md](pc/Roadmap.md) and designed on the canvas. Who has it? and the PC panel are built on branch `pc/who-has-it` (not in a release); Earlier is not built yet.
+Planned in [pc/Roadmap.md](pc/Roadmap.md) and designed on the canvas. Who has it?, the PC panel, Earlier and Flagged are released in 0.13.0; the owner tried each.
 
 | Capability | State | Evidence / notes |
 |---|---|---|
 | Who has it? (an In use bubble on the wheel names the program holding a file; close, show or end it) | **Built, not tried live** | `FileLocksTests` (real Restart Manager: this process found, then free; a reused PID refused), `HolderChoicesTests`, `JobRunnerTests` (a locked input fails as in use), and the window run (the card in four looks, the bubble on every ring). Live checks with Word, Explorer and a service are still open. |
 | The PC panel (busiest apps on the PC tile's card; a panel of apps by CPU, memory or disk with End, Pause and Efficiency mode) | **Built, not tried live** | `ProcessSamplerTests` (the reading matches .NET's view of the test process; pause, resume, efficiency mode and end on a child process; critical processes and Imp Lab refused; a reading at most about 6 ms), `PcPanelLogicTests`, `PcViewTests` (filters, search, compact size, history), and the window run (the panel at three sizes and the card in four looks). Frosted glass, search, filters and graphs added after the owner's first try. Live checks with Notepad still open. |
-| Earlier: what slowed my PC (the PC panel's Earlier tab; a record every ten seconds, 31 days kept) | **Built, tried by the owner** | `PcHistoryStoreTests` (day files, packing, a month kept, thinned reading for long ranges, a broken line, busy stretches, gaps, about 1 MB a day), and the window run (Earlier over a made-up month in four looks, at three sizes; nothing recorded; recording off; a recorder tick under 20 ms). |
-| Flagged: Pulse says when something does too much (tile dot, card, a note for memory, the Flagged tab; kept a year; the graphics card in the record) | **Built, not tried live** | `PcFlagsTests` (a calm hour, each rule once, short spikes, repeats within the hour, Imp Lab and chosen apps left alone, a gap starts over, the year-long log, the graphics card in the record), and the window run (the flagger over Earlier's made-up month, the Flagged tab and the card in four looks, See in Earlier, Don't flag, Pause; a tick 9.7 ms with the graphics card). |
+| Earlier: what slowed my PC (the PC panel's Earlier tab; a record every ten seconds, 31 days kept) | **Released (0.13.0), tried by the owner** | `PcHistoryStoreTests` (day files, packing, a month kept, thinned reading for long ranges, a broken line, busy stretches, gaps, about 1 MB a day), and the window run (Earlier over a made-up month in four looks, at three sizes; nothing recorded; recording off; a recorder tick under 20 ms). |
+| Flagged: Pulse says when something does too much (tile dot, card, a note for memory, the Flagged tab; kept a year; the graphics card in the record) | **Released (0.13.0), tried by the owner** | `PcFlagsTests` (a calm hour, each rule once, short spikes, repeats within the hour, Imp Lab and chosen apps left alone, a gap starts over, the year-long log, the graphics card in the record), and the window run (the flagger over Earlier's made-up month, the Flagged tab and the card in four looks, See in Earlier, Don't flag, Pause; a tick 9.7 ms with the graphics card). |
 
 ## Imp Lab 0.10.0 (3 Dec 2026)
 

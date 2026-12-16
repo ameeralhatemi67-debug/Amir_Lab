@@ -23,6 +23,10 @@ The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the p
 
 ## Version 3
 
+### 2026-12-16 — Released in Imp Lab 0.13.0
+
+- The owner tried Flagged ("everything works") and asked to merge to `main` and release 0.13.0. `pc/earlier` was merged into `main`, and 0.13.0 ships Who has it?, the PC panel, Earlier and Flagged.
+
 ### 2026-12-16 — Flagged built
 
 - The owner said "Yes, start Flagged". Built on `pc/earlier`, not committed.

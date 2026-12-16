@@ -90,7 +90,8 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 - [x] **Task 0.2.2.1:** A click on the PC tile opens the new PC panel instead of Task Manager; Task Manager moves to a button in the panel and to the tile's right-click menu. Decided 2026-12-15: yes (the owner, on a voice call: "if we're building the new task manager that we offer, then yeah").
 - [x] **Task 0.2.2.2:** The owner approves this roadmap as a whole. Approved 2026-12-15 on a voice call: "implement number one, two and three… one at a time", in the order Who has it?, the PC panel, Earlier.
-- [ ] **Task 0.2.2.3:** The release number. Proposal: Version 1 ships as 0.13.0, the next free Imp Lab number. Needed before Task 1.3.1.3.
+- [x] **Task 0.2.2.3:** The release number. Proposal: Version 1 ships as 0.13.0, the next free Imp Lab number. Needed before Task 1.3.1.3.
+  - Done 2026-12-16: Versions 1, 2 and 3 shipped together as 0.13.0, on the owner's "merge to main and release 0.13.0".
 
 ---
 
@@ -179,7 +180,8 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 - [ ] **Task 1.3.1.1:** Docs: `IMPLEMENTATION_STATUS.md`, `DECISIONS.md`, `PROGRESS.md`, the README's table, and this file's ticks.
 - [ ] **Task 1.3.1.2:** All test projects pass; `tools/test-package.ps1` passes on the zip.
-- [ ] **Task 1.3.1.3:** Version, merge, tag, GitHub release, install (each with the owner's yes).
+- [x] **Task 1.3.1.3:** Version, merge, tag, GitHub release, install (each with the owner's yes).
+  - Done 2026-12-16: tag `v0.13.0`, GitHub release marked Latest, so the website's download link serves it.
 
 ---
 
@@ -211,7 +213,7 @@ Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier
 
 ## Version 3 — Flagged: Pulse tells you when something is doing too much
 
-Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says when an app is doing too much, or when something in a stretch of time made the processor, memory, disk or graphics spike. It gives the details and keeps a log of these moments for longer than a month. It grows out of the Gentle alerts idea below. **Approved 2026-12-16 ("Yes, start Flagged") and built on `pc/earlier` the same day; not committed yet, waiting on the owner's try.**
+Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says when an app is doing too much, or when something in a stretch of time made the processor, memory, disk or graphics spike. It gives the details and keeps a log of these moments for longer than a month. It grows out of the Gentle alerts idea below. **Approved 2026-12-16 ("Yes, start Flagged"), built, tried by the owner ("everything works") and released in 0.13.0 the same day.**
 
 ### Checkpoint 3.1: What gets flagged
 
@@ -248,8 +250,8 @@ Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says wh
   - Done: `PcFlagLog`. One line when a flag begins, every 5 minutes while it goes on, and when it ends; the last line of an id wins. Tidied once a day to one line a flag, dropping those over a year old.
 - [x] **Task 3.3.1.2:** Delete and the folder in Pulse › PC cover it too.
   - Done: Delete clears the record and the flags; the folder is the same.
-- [ ] **Task 3.3.1.3:** Window tests in the four looks; the owner's try.
-  - Tests done: 11 Core tests for the rules and the log, and the window test runs the flagger over Earlier's made-up month (exactly the 7 expected flags, plus the Teams call as a whole-core flag) in the four looks and three sizes. The owner's try is still to come.
+- [x] **Task 3.3.1.3:** Window tests in the four looks; the owner's try.
+  - Tests done: 11 Core tests for the rules and the log, and the window test runs the flagger over Earlier's made-up month (exactly the 7 expected flags, plus the Teams call as a whole-core flag) in the four looks and three sizes. The owner tried it on 2026-12-16: "everything works".
 
 ## Version 4 — Later (not scheduled)
 

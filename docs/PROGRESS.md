@@ -8,7 +8,7 @@ _Started 15 Dec 2026, at the owner's request that everything be planned and reco
 
 ## Planned, not built
 
-- **16 Dec 2026 — Flagged built, not committed.** Pulse now flags an app doing too much (processor, memory growing, disk, graphics card) with a dot on the PC tile, details on its card, a note when memory runs short and a Flagged tab kept for a year; the graphics card joins the record. Waiting on the owner's try. [pc/progress.md](pc/progress.md).
+- **16 Dec 2026 — Flagged built and tried.** Pulse now flags an app doing too much (processor, memory growing, disk, graphics card) with a dot on the PC tile, details on its card, a note when memory runs short and a Flagged tab kept for a year; the graphics card joins the record. Released in 0.13.0. [pc/progress.md](pc/progress.md).
 - **16 Dec 2026 — Earlier tried by the owner; 30 days added; Flagged planned.** Earlier now keeps a month and shows 30 days. Next, Version 3 of the PC tools, Flagged: Pulse says when something is doing too much, and keeps a longer log. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — Earlier: what slowed my PC, built, not released.** The PC panel's new Earlier tab shows the last hour, today or 7 days from a small record kept every ten seconds (app names and numbers only, about 1 MB a day), marks busy stretches and lists the apps busy at any moment. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — The PC tools reworked after the owner's first try.** The PC card, the PC panel and Who has it? are now Imp Lab's frosted glass; the panel gained a grip, an X, search, six filters and three sizes (compact, standard, and large with graphs of the last three minutes); the In use bubble lost its glowing ring. [pc/progress.md](pc/progress.md).
@@ -18,6 +18,10 @@ _Started 15 Dec 2026, at the owner's request that everything be planned and reco
 - **15 Dec 2026 — Three files for every part.** Every tool with a plan of its own now has a Roadmap, Status and progress file; this file was added for the app as a whole.
 
 ## Releases
+
+### 0.13.0 — 16 Dec 2026 (tag `v0.13.0`)
+
+The PC tools: Who has it? (the program holding a file), the PC panel (apps by processor, memory or disk, with End, Pause and Efficiency mode), Earlier (what slowed the PC, up to 30 days) and Flagged (Pulse says when an app does too much, kept a year). Latest GitHub release. [pc/progress.md](pc/progress.md).
 
 ### 0.12.0 — 15 Dec 2026 (`adfbe2e`, tag `v0.12.0`)
 
