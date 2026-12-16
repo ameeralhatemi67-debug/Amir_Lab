@@ -20,9 +20,12 @@ internal sealed class NotesWindow : NotesPanel
     private string _freeId = FreeNotes.NewId();
     private string _freeText = "";
     private bool _sending;
-    private bool _toFolder = true;
+    private string _mode = "folder";
     private string _fileName = "";
     private string? _target;
+    private string _project = "";
+    private StackPanel? _sentBox;
+    private Button? _sendButton;
 
     public NotesWindow(NotesService notes) : base(notes, 520)
     {
@@ -163,6 +166,77 @@ internal sealed class NotesWindow : NotesPanel
             free.Children.Add(buttons);
         }
         body.Children.Add(Card(free));
+
+        // ---- sent to Second Me ----
+        _sentBox = new StackPanel();
+        FillSent(_sentBox);
+        body.Children.Add(_sentBox);
+    }
+
+    /// <summary>Second Me's pulse.json changed: only the sent list is drawn again, so typing isn't disturbed.</summary>
+    public void RefreshSecondMe()
+    {
+        if (_sentBox is null) return;
+        FillSent(_sentBox);
+    }
+
+    private void FillSent(StackPanel box)
+    {
+        box.Children.Clear();
+        var sent = Notes.SentToSecondMe.Recent(Notes.Now);
+        if (sent.Count == 0) return;
+        var state = Notes.SecondMe;
+        var open = Chip(Lang.T("Open Second Me", "فتح Second Me"), () => Notes.OpenSecondMe("inbox"));
+        box.Children.Add(Section(Lang.T("Sent to Second Me", "أُرسلت إلى Second Me"), open));
+        var list = new StackPanel();
+        foreach (var n in sent.Take(8))
+        {
+            var row = new DockPanel { Margin = new Thickness(10, 7, 10, 7) };
+            var (label, tip) = StateWords(state.Note(n.File), n);
+            var badge = SettingsPage.Badge(label).With(b => { b.Height = 20; b.Margin = new Thickness(8, 0, 0, 0); b.VerticalAlignment = VerticalAlignment.Center; b.ToolTip = tip; });
+            DockPanel.SetDock(badge, Dock.Right);
+            row.Children.Add(badge);
+            var words = new StackPanel();
+            words.Children.Add(Text(n.Preview, 13).With(t => t.TextTrimming = TextTrimming.CharacterEllipsis));
+            words.Children.Add(Muted(KindWords(n) + " · " + n.Sent.ToString("d/M HH:mm", System.Globalization.CultureInfo.InvariantCulture), 11.5).With(t => { t.TextTrimming = TextTrimming.CharacterEllipsis; t.Margin = new Thickness(0, 2, 0, 0); t.ToolTip = n.File; }));
+            row.Children.Add(words);
+            System.Windows.Automation.AutomationProperties.SetName(row, n.Preview + ", " + label);
+            list.Children.Add(row);
+        }
+        box.Children.Add(Card(list));
+    }
+
+    private static string KindWords(SecondMeSent n) => SecondMeBridge.Parse(n.Kind) switch
+    {
+        SecondMeKind.Today => Lang.T("Add to today", "إلى اليوم"),
+        SecondMeKind.Project => Lang.T("New project", "مشروع جديد"),
+        _ => Lang.T("New feature · ", "ميزة جديدة · ") + n.Project,
+    };
+
+    /// <summary>The badge for a sent note: Second Me's state, or "Sent" until Second Me has read it.</summary>
+    private static (string Label, string Tip) StateWords(SecondMeNoteState? st, SecondMeSent n)
+    {
+        if (st is null)
+            return (Lang.T("Sent", "أُرسلت"), Lang.T("Second Me reads new notes within a minute while it runs.", "يقرأ Second Me الملاحظات الجديدة خلال دقيقة أثناء عمله."));
+        string label = st.State switch
+        {
+            "to sort" => Lang.T("To sort", "للفرز"),
+            "filed" => st.Where is { Length: > 0 } w ? Lang.T("Filed · ", "حُفظت · ") + w : Lang.T("Filed", "حُفظت"),
+            "on today" => Lang.T("On today", "في اليوم"),
+            "done" => Lang.T("Done", "أُنجزت"),
+            "removed" => Lang.T("Removed from today", "أُزيلت من اليوم"),
+            "cleared" => Lang.T("Cleared", "أُزيلت"),
+            _ => st.State,
+        };
+        string tip = st.State switch
+        {
+            "to sort" => SecondMeBridge.Parse(n.Kind) == SecondMeKind.Feature
+                ? Lang.T("Second Me doesn't know this project. It waits on its Inbox page to be sorted.", "لا يعرف Second Me هذا المشروع. تنتظر في صفحة الوارد لفرزها.")
+                : Lang.T("It waits on Second Me's Inbox page to be sorted.", "تنتظر في صفحة الوارد في Second Me لفرزها."),
+            "on today" or "done" or "removed" when st.Day is { Length: > 0 } d => Lang.T("Today's list of ", "قائمة يوم ") + d,
+            _ => st.Place is { Length: > 0 } p ? p : "",
+        };
+        return (label, tip);
     }
 
     private FrameworkElement NoteRow(string name, string detail, string state, params (string Label, Action Click, bool Accent)[] actions)
@@ -189,8 +263,13 @@ internal sealed class NotesWindow : NotesPanel
     {
         var s = Notes.Settings;
         var panel = new StackPanel { Margin = new Thickness(0, 10, 0, 0) };
-        panel.Children.Add(SettingsPage.Choice(["folder", "note"], _toFolder ? "folder" : "note", v => { _toFolder = v == "folder"; _target = null; Render(); },
-            v => v == "folder" ? Lang.T("New file in a folder", "ملف جديد في مجلد") : Lang.T("Add to a note", "إضافة إلى ملاحظة")).With(c => c.HorizontalAlignment = HorizontalAlignment.Left));
+        panel.Children.Add(SettingsPage.Choice(["folder", "note", "secondme"], _mode, v => { _mode = v; _target = null; Render(); },
+            v => v switch
+            {
+                "folder" => Lang.T("New file in a folder", "ملف جديد في مجلد"),
+                "note" => Lang.T("Add to a note", "إضافة إلى ملاحظة"),
+                _ => "Second Me",
+            }).With(c => c.HorizontalAlignment = HorizontalAlignment.Left));
         var places = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         string Short(string path) => s.VaultFolder is { Length: > 0 } v && path.StartsWith(v, StringComparison.OrdinalIgnoreCase) ? Path.GetRelativePath(v, path) is "." ? Path.GetFileName(v.TrimEnd('\\')) : Path.GetRelativePath(v, path) : path;
         void Place(string target, string label)
@@ -200,7 +279,11 @@ internal sealed class NotesWindow : NotesPanel
             if (_target == target) chip.SetResourceReference(BackgroundProperty, "Brush.AccentSoft");
             places.Children.Add(chip);
         }
-        if (_toFolder)
+        if (_mode == "secondme")
+        {
+            SecondMePlaces(panel, places, Place);
+        }
+        else if (_mode == "folder")
         {
             var name = SettingsPage.TextBox(_fileName);
             name.Height = 32;
@@ -231,11 +314,15 @@ internal sealed class NotesWindow : NotesPanel
             if (_target is { } t && t.StartsWith("note:", StringComparison.Ordinal) && !notes.Contains(t[5..], StringComparer.OrdinalIgnoreCase)) Place(t, Path.GetFileNameWithoutExtension(t[5..]));
             panel.Children.Add(Muted(Lang.T("It goes at the top of the note, under today's date.", "تُضاف أعلى الملاحظة تحت تاريخ اليوم."), 11.5).With(m => m.Margin = new Thickness(2, 8, 0, 0)));
         }
-        panel.Children.Add(places);
-        panel.Children.Add(Muted(Lang.T("The last three places you used stay one click away.", "آخر ثلاثة أماكن استخدمتها تبقى على بُعد نقرة."), 11).With(m => m.Margin = new Thickness(2, 2, 0, 0)));
+        if (_mode != "secondme")
+        {
+            panel.Children.Add(places);
+            panel.Children.Add(Muted(Lang.T("The last three places you used stay one click away.", "آخر ثلاثة أماكن استخدمتها تبقى على بُعد نقرة."), 11).With(m => m.Margin = new Thickness(2, 2, 0, 0)));
+        }
         var buttons = new WrapPanel { Margin = new Thickness(0, 10, 0, 0) };
         var send = SettingsPage.Button(Lang.T("Send", "إرسال"), Send, accent: true);
-        send.IsEnabled = _target is not null;
+        send.IsEnabled = _mode == "secondme" ? CanSendToSecondMe() : _target is not null;
+        _sendButton = send;
         buttons.Children.Add(send.With(b => b.Margin = new Thickness(0, 0, 8, 0)));
         buttons.Children.Add(SettingsPage.Button(Lang.T("Back", "رجوع"), () => { _sending = false; Render(); }, ghost: true));
         panel.Children.Add(buttons);
@@ -244,6 +331,11 @@ internal sealed class NotesWindow : NotesPanel
 
     private void Send()
     {
+        if (_mode == "secondme")
+        {
+            SendToSecondMe();
+            return;
+        }
         if (_target is not { } target || _freeText.Trim().Length == 0) return;
         try
         {
@@ -273,5 +365,91 @@ internal sealed class NotesWindow : NotesPanel
         {
             ShowNotice(Lang.T("Couldn't send it: ", "تعذّر إرسالها: ") + ex.Message);
         }
+    }
+
+    // ---- send to Second Me ---------------------------------------------------------------------
+
+    private SecondMeKind? SecondMeChoice => _target is { } t && t.StartsWith("secondme:", StringComparison.Ordinal) ? SecondMeBridge.Parse(t[9..]) : null;
+
+    private bool CanSendToSecondMe() =>
+        Notes.SecondMeProblem is null && SecondMeChoice is { } k && (k != SecondMeKind.Feature || SecondMeBridge.CleanProject(_project).Length > 0);
+
+    private void SecondMePlaces(StackPanel panel, WrapPanel places, Action<string, string> place)
+    {
+        if (Notes.SecondMeProblem is { } problem)
+        {
+            panel.Children.Add(Muted(problem switch
+            {
+                "no-vault" => Lang.T("Set your notes folder first (Imp Lab › Pulse › Notes). It must be the vault Second Me reads.", "حدّد مجلد ملاحظاتك أولًا (إمب لاب › نبض › الملاحظات). يجب أن يكون الخزنة التي يقرؤها Second Me."),
+                "no-second-me" => Lang.T("This notes folder has no \"Second Me\" folder, so Second Me doesn't read it. Set pulse_notes.vault_folder in Second Me's config.yaml to this folder.", "لا يحوي مجلد الملاحظات هذا مجلد \"Second Me\"، فلا يقرؤه Second Me. اضبط pulse_notes.vault_folder في config.yaml الخاص بـ Second Me على هذا المجلد."),
+                _ => Lang.T("Second Me's folder in this vault is a link to somewhere else, so Second Me won't use it.", "مجلد Second Me في هذه الخزنة رابط لمكان آخر، فلن يستخدمه Second Me."),
+            }, 12).With(m => { m.TextWrapping = TextWrapping.Wrap; m.Margin = new Thickness(2, 10, 0, 0); }));
+            return;
+        }
+        place("secondme:today", Lang.T("Add to today", "إلى اليوم"));
+        place("secondme:project", Lang.T("New project", "مشروع جديد"));
+        place("secondme:feature", Lang.T("New feature", "ميزة جديدة"));
+        panel.Children.Add(places);
+        var kind = SecondMeChoice;
+        string about = kind switch
+        {
+            SecondMeKind.Today => Lang.T("It goes on Second Me's Today list.", "تُضاف إلى قائمة اليوم في Second Me."),
+            SecondMeKind.Project => Lang.T("Second Me keeps it as a new project idea.", "يحفظها Second Me فكرةَ مشروع جديد."),
+            SecondMeKind.Feature => Lang.T("Filed under this project (its name or id). A name Second Me doesn't know waits on its Inbox page to be sorted.", "تُحفظ تحت هذا المشروع (اسمه أو معرّفه). الاسم الذي لا يعرفه Second Me ينتظر في صفحة الوارد لفرزه."),
+            _ => Lang.T("Second Me reads it within a minute and files it.", "يقرؤها Second Me خلال دقيقة ويحفظها."),
+        };
+        if (kind == SecondMeKind.Feature)
+        {
+            var name = SettingsPage.TextBox(_project);
+            name.Height = 32;
+            System.Windows.Automation.AutomationProperties.SetName(name, Lang.T("Project", "المشروع"));
+            name.ToolTip = Lang.T("The project's name or id in Second Me", "اسم المشروع أو معرّفه في Second Me");
+            name.TextChanged += (_, _) => { _project = name.Text; if (_sendButton is not null) _sendButton.IsEnabled = CanSendToSecondMe(); };
+            name.Loaded += (_, _) => { if (_project.Length == 0) name.Focus(); };
+            panel.Children.Add(name.With(n => n.Margin = new Thickness(0, 10, 0, 0)));
+            var known = Notes.SecondMe.Projects.Select(p => p.Name)
+                .Concat(Notes.SentToSecondMe.Projects())
+                .Concat(Notes.SecondMe.FiledUnder())
+                .Distinct(StringComparer.OrdinalIgnoreCase).Take(8).ToList();
+            if (known.Count > 0)
+            {
+                var chips = new WrapPanel { Margin = new Thickness(0, 6, 0, 0) };
+                foreach (var p in known) chips.Children.Add(Chip(p, () => { _project = p; Render(); }).With(c => { if (string.Equals(p, _project, StringComparison.OrdinalIgnoreCase)) c.SetResourceReference(BackgroundProperty, "Brush.AccentSoft"); }));
+                panel.Children.Add(chips);
+            }
+        }
+        panel.Children.Add(Muted(about, 11.5).With(m => { m.TextWrapping = TextWrapping.Wrap; m.Margin = new Thickness(2, 8, 0, 0); }));
+        if (_freeText.Trim().Length > SecondMeBridge.KeptChars)
+            panel.Children.Add(Muted(Lang.T($"Second Me keeps the first {SecondMeBridge.KeptChars:N0} characters of a note.", $"يحتفظ Second Me بأول {SecondMeBridge.KeptChars:N0} حرف من الملاحظة."), 11.5, "Brush.Warning").With(m => { m.TextWrapping = TextWrapping.Wrap; m.Margin = new Thickness(2, 4, 0, 0); }));
+    }
+
+    private void SendToSecondMe()
+    {
+        if (SecondMeChoice is not { } kind || _freeText.Trim().Length == 0) return;
+        SecondMeSendResult result;
+        try { result = Notes.SendToSecondMe(kind, _freeText, _project); }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            ShowNotice(Lang.T("Couldn't send it: ", "تعذّر إرسالها: ") + ex.Message);
+            return;
+        }
+        if (!result.Ok)
+        {
+            ShowNotice(result.Error switch
+            {
+                "too-large" => Lang.T("The note is larger than 64 KB, which Second Me doesn't read. Make it shorter.", "الملاحظة أكبر من ٦٤ ك.ب، ولا يقرؤها Second Me. اختصرها."),
+                "no-project" => Lang.T("Write the project's name first.", "اكتب اسم المشروع أولًا."),
+                "no-vault" or "no-second-me" or "link" => Lang.T("Second Me can't read this notes folder.", "لا يستطيع Second Me قراءة مجلد الملاحظات هذا."),
+                _ => Lang.T("Couldn't send it. Try again.", "تعذّر إرسالها. حاول مرة أخرى."),
+            });
+            return;
+        }
+        Notes.Inbox.Remove(_freeId);
+        _freeId = FreeNotes.NewId();
+        _freeText = "";
+        _sending = false;
+        _target = null;
+        _project = kind == SecondMeKind.Feature ? _project : "";
+        ShowNotice(Lang.T("Sent to Second Me. It reads it within a minute.", "أُرسلت إلى Second Me. يقرؤها خلال دقيقة."));
     }
 }

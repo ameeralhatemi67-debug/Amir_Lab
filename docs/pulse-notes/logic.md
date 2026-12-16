@@ -481,6 +481,16 @@ The window opens straight on today (there is no carry-over step). It has two par
   1. "Pick the folder where your notes live" opens a folder picker. Pulse reads `%APPDATA%\obsidian\obsidian.json` and offers the known vaults first.
   2. Pulse offers the files: the tasks file, then the log and the normal note, each with its neutral default name or an existing file the user picks. The owner picks their existing files here.
 
+### 7.1 Send to Second Me (Second Me's Task 4.13.3.3)
+
+Second Me's side of the contract is `second_me/docs/Pulse_Notes_Bridge.md`; Pulse builds against it and never changes it. Files only, inside the notes vault:
+
+- **Pulse writes** one Markdown file per note into `<vault>\Second Me\inbox\` (making `inbox` if it is missing, never `Second Me` itself: without that folder Second Me isn't reading this vault, and Send to says so). **Pulse only reads** `<vault>\Second Me\pulse.json` and never changes, moves or deletes anything else there.
+- **Send to › Second Me** has three choices: *Add to today* (`send_to: today`), *New project* (`send_to: project`) and *New feature* (`send_to: feature` plus `project: <name or id>`; a name Second Me doesn't know waits on its Inbox page to be sorted). The project box offers names from pulse.json's optional `projects` list, the projects used before, and the projects Second Me filed notes under.
+- **The file:** front matter, then the note; UTF-8 without BOM, `\n` line breaks, at most 64 KB. Named `yyyy-MM-dd HHmm.md`, then `yyyy-MM-dd HHmm (2).md`… A name is skipped when it is in the inbox (in any case), in the sent list, or in pulse.json's `notes`, since Second Me reads each name once, ever. It is written under `.<name>.<random>.part` (a dot name, so Obsidian hides it, not ending in `.md`, so Second Me ignores it) and then renamed without overwriting. It is never written again.
+- **States:** the sent notes are remembered in app data (`pulse\notes\second-me-sent.json`: file name, kind, project, first line, time; 30 days). The Notes window's *Sent to Second Me* list shows each with pulse.json's state (to sort, filed · where, on today, done, removed from today, cleared) or *Sent* until Second Me has read it. pulse.json is read again whenever its time or size changes; only that list is redrawn, so typing isn't disturbed. The Note tile's card adds a Second Me row (n to sort / n sent).
+- **Nudges:** `SecondMeNudgePlanner` (Core) passes on pulse.json's `nudges` the way §8 nudges: inside the work day, outside quiet time, while the user is here, at a pause, never while busy, a notification first and the glow card next. One at a time: it holds while Pulse Notes' card is up or nudged in the last two minutes. Snooze (30 min) and Not today are kept per nudge id (`second-me-nudges.json` in app data). An id comes back when its snooze ends, or when its count grew and the repeat time passed; it goes when Second Me drops it. *Open* opens Second Me (`pulse.notes.secondMeUrl`, `?tab=inbox` or `?tab=today`); `pulse.notes.secondMeNudges` turns them off.
+
 ---
 
 ## 8. Nudges

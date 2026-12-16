@@ -23,6 +23,13 @@ This is Pulse Notes' past, newest first. The plan is in [Roadmap.md](Roadmap.md)
 
 ## Version 1
 
+### 2026-12-16 — Send to Second Me (Second Me's Task 4.13.3.3)
+
+- **Task reference:** connect Pulse Notes to Second Me through files, built in Imp Lab only (logic §7.1).
+- **Built:** `SecondMe.cs` in Core (the file, safe naming and writing, reading pulse.json, the sent list, the nudge planner) and, in Windows, Send to › Second Me with its three choices, the *Sent to Second Me* list, a Second Me row on the Note card, and Second Me's nudges (`PulseTool.SecondMe.cs`).
+- **Checked:** `SecondMeBridgeTests` (12). On the real setup, with the owner's yes, `pulse.notes.vaultFolder` was set to the Amir Ob vault and one note of each kind went through the bridge code: Second Me read all three within a minute and pulse.json gave *on today*, *filed* (idea) and *filed · second_me*.
+- **Not done:** sending from the Notes window itself in the running app (the installed Imp Lab is 0.13.0, without this).
+
 ### 2026-12-15 — Status and progress files added
 
 - **Task reference:** the owner asked that every part of Imp Lab have a roadmap, a status and a progress file, so nothing is built or lost without being written down first.

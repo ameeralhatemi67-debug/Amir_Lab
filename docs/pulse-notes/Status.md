@@ -6,7 +6,7 @@ tags:
   - project/pulse-notes
   - document/status
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-16
 status: active
 current_version: "1"
 aliases:
@@ -19,7 +19,7 @@ related:
 
 # Pulse Notes Status
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-16
 
 **Current version:** Version 1, all built (Checkpoints 1.2 to 1.7), shipped in **Imp Lab 0.11.0** on 2026-12-15 and still in 0.12.0.
 
@@ -46,6 +46,7 @@ This file reports the present only. The plan is in [Roadmap.md](Roadmap.md), how
 | Signals, dock glow, glow card, Note tile | Partial | They act on the real screen and input; need a live try. |
 | Windows notifications | Partial | Windows' own toast API; a click works while the app runs. The spike (Task 1.4.5.1) was not reported as its own step. |
 | Manual checks with Obsidian open (logic §12) | Not done | Tasks 1.3.6.2 and 1.4.6.2. |
+| Send to Second Me, sent states, Second Me's nudges (logic §7.1) | Working, not tried live in the window | `SecondMeBridgeTests`; three real notes reached Second Me through the bridge code on 2026-12-16. The vault folder is now set to the Amir Ob vault. |
 
 ## Next Step
 

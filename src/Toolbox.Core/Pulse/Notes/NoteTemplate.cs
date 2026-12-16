@@ -168,6 +168,12 @@ public sealed class PulseNotesSettings
 
     public NudgeRule Nudge { get; set; } = new();
 
+    /// <summary>Second Me's address, for "Open Second Me" (the bridge itself is files only).</summary>
+    public string SecondMeUrl { get; set; } = "http://127.0.0.1:8000";
+
+    /// <summary>Pass on the nudges Second Me writes to pulse.json.</summary>
+    public bool SecondMeNudges { get; set; } = true;
+
     /// <summary>The old Quick note (note.txt) was moved into the free notes inbox.</summary>
     public bool QuickNoteMoved { get; set; }
 

@@ -57,6 +57,7 @@ internal sealed partial class PulseTool
         _planner = new NudgePlanner(() => _host.Settings.Current.Pulse.Notes.Nudge, LoadNudgeDay());
         _planner.Changed += SaveNudgeDay;
         _toasts.Clicked += (argument, _) => ToolboxHost.OnUi(() => OnToastClicked(argument));
+        StartSecondMe();
         _nudgeTimer.Tick += (_, _) => NudgeTick();
         _nudgeTimer.Start();
         OnNotesChanged();
@@ -69,6 +70,7 @@ internal sealed partial class PulseTool
         _noteWindows.Clear();
         _nudgeCard?.Close();
         _nudgeCard = null;
+        StopSecondMe();
         _signals?.Dispose();
         _signals = null;
         if (_notes is not null)
@@ -279,6 +281,12 @@ internal sealed partial class PulseTool
         }
         int waiting = _notes.Inbox.Count;
         rows.Children.Add(CardRow(Lang.T("Free note", "ملاحظة حرة"), waiting > 0 ? Lang.T($"{waiting} waiting", $"{waiting} تنتظر") : Lang.T("Write one", "اكتب واحدة"), null, () => OpenNotesWindow(focusFree: true)));
+        var sent = _notes.SentToSecondMe.Recent(DateTime.Now);
+        if (sent.Count > 0)
+        {
+            int toSort = sent.Count(n => _notes.SecondMe.Note(n.File)?.State == "to sort");
+            rows.Children.Add(CardRow("Second Me", toSort > 0 ? Lang.T($"{toSort} to sort", $"{toSort} للفرز") : Lang.T($"{sent.Count} sent", $"{sent.Count} أُرسلت"), toSort > 0 ? PulseTileView.Amber : null, () => OpenNotesWindow()));
+        }
         var card = PulseCards.Card(PulseCards.Head("lap-note", Lang.T("Notes", "الملاحظات"), NoteDays.Short(_notes.Today)), rows,
             PulseCards.Note(Lang.T("Click a line to open it, or the tile for what's due.", "انقر سطرًا لفتحه، أو المربع لما حان وقته.")));
         DockWindow.MarkInteractive(card);
@@ -340,6 +348,7 @@ internal sealed partial class PulseTool
         foreach (var a in actions) Do(a);
         KeepCardInStep();
         UpdateNotesTile();
+        SecondMeTick();
     }
 
     private void Do(NudgeAction a)
@@ -408,6 +417,11 @@ internal sealed partial class PulseTool
 
     private void OnToastClicked(string argument)
     {
+        if (argument.StartsWith("sm-", StringComparison.Ordinal))
+        {
+            OnSecondMeToastClicked(argument);
+            return;
+        }
         if (_planner is null) return;
         var now = DateTime.Now;
         var shown = _planner.State.Shown.Where(id => id != NudgeParts.Close).ToList();
@@ -434,6 +448,12 @@ internal sealed partial class PulseTool
     private void ShowNudgeCard(string title, string body, IReadOnlyList<string> parts)
     {
         ClearNudgeCard();
+        if (_smCard is not null)
+        {
+            // Pulse Notes' own nudge comes first; Second Me's comes back after it.
+            _smPlanner?.Forget(_smCardIds);
+            ClearSecondMeCard();
+        }
         _cardParts = parts;
         _cardHiddenAway = false;
         _dock?.SetGlow(true);
@@ -448,7 +468,7 @@ internal sealed partial class PulseTool
 
     private void ClearNudgeCard()
     {
-        _dock?.SetGlow(false);
+        _dock?.SetGlow(_smCard is not null);
         _cardParts = [];
         _cardHiddenAway = false;
         var card = _nudgeCard;

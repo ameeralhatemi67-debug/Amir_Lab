@@ -52,6 +52,77 @@ internal sealed class NotesService : IDisposable
 
     public FreeNotes Inbox { get; } = new(FreeNotes.DefaultFolder);
 
+    // ---- Second Me -----------------------------------------------------------------------------
+
+    private (DateTime Written, long Length, string Path) _secondMeStamp;
+
+    /// <summary>The notes sent to Second Me (app data), to show their state.</summary>
+    public SecondMeSentLog SentToSecondMe { get; } = new(SecondMeSentLog.DefaultPath);
+
+    /// <summary>Second Me's pulse.json as last read (empty until there is one).</summary>
+    public SecondMeState SecondMe { get; private set; } = SecondMeState.Empty;
+
+    /// <summary>Why notes can't go to Second Me now, or null.</summary>
+    public string? SecondMeProblem => SecondMeBridge.Problem(Settings.VaultFolder);
+
+    /// <summary>Reads pulse.json again when it changed (it is replaced through a rename). True when it did.</summary>
+    public bool RefreshSecondMe()
+    {
+        var path = SecondMeBridge.StatePathOf(Settings.VaultFolder) ?? "";
+        try
+        {
+            var info = path.Length > 0 ? new FileInfo(path) : null;
+            if (info is null || !info.Exists)
+            {
+                bool had = _secondMeStamp.Path is { Length: > 0 } || SecondMe.NoteCount > 0 || SecondMe.Nudges.Count > 0;
+                _secondMeStamp = default;
+                SecondMe = SecondMeState.Empty;
+                return had;
+            }
+            var stamp = (info.LastWriteTimeUtc, info.Length, path);
+            if (stamp == _secondMeStamp) return false;
+            if (info.Length > 4 * 1024 * 1024) return false;
+            var state = SecondMeState.Parse(File.ReadAllText(path, System.Text.Encoding.UTF8));
+            if (state is null) return false; // not JSON: keep what we had, try at the next change
+            _secondMeStamp = stamp;
+            SecondMe = state;
+            return true;
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            return false; // being replaced right now: the next tick reads it
+        }
+    }
+
+    /// <summary>Sends a free note to Second Me's inbox and remembers it here.</summary>
+    public SecondMeSendResult SendToSecondMe(SecondMeKind kind, string text, string? project)
+    {
+        var now = Now;
+        var result = SecondMeBridge.Send(Settings.VaultFolder, kind, text, project, now,
+            name => SentToSecondMe.Has(name) || SecondMe.Note(name) is not null);
+        if (result.File is { } file)
+        {
+            try
+            {
+                SentToSecondMe.Add(new SecondMeSent { File = file, Kind = SecondMeBridge.Value(kind), Project = kind == SecondMeKind.Feature ? SecondMeBridge.CleanProject(project) : null, Preview = SecondMeBridge.Preview(text), Sent = now }, now);
+            }
+            catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+            {
+                Log.Warn($"Pulse Notes sent {file} to Second Me but could not remember it: {ex.Message}");
+            }
+        }
+        else Log.Warn($"Pulse Notes could not send a note to Second Me: {result.Error}");
+        return result;
+    }
+
+    /// <summary>Opens Second Me in the browser, on a tab (today, inbox) when given.</summary>
+    public void OpenSecondMe(string? tab = null)
+    {
+        var url = Settings.SecondMeUrl is { Length: > 0 } u ? u.TrimEnd('/') : "http://127.0.0.1:8000";
+        if (!url.StartsWith("http://", StringComparison.OrdinalIgnoreCase) && !url.StartsWith("https://", StringComparison.OrdinalIgnoreCase)) return;
+        PulseLaunch.Open(tab is { Length: > 0 } ? url + "/?tab=" + Uri.EscapeDataString(tab) : url);
+    }
+
     /// <summary>A note file changed (written by Pulse, or by Obsidian as seen by the watcher).</summary>
     public event Action? Changed;
 
