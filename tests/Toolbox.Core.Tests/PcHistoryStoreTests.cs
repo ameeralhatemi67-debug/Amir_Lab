@@ -66,7 +66,7 @@ public sealed class PcHistoryStoreTests : IDisposable
     [Fact]
     public void A_new_day_packs_the_days_before_and_drops_those_past_seven()
     {
-        var store = new PcHistoryStore(_folder);
+        var store = new PcHistoryStore(_folder, keepDays: 7);
         for (int day = -9; day <= 0; day++) store.Append(Sample(At(day, 12, 0), 30 + day, apps: Chrome(10)));
 
         var names = Directory.GetFiles(_folder).Select(Path.GetFileName).Order().ToList();
@@ -81,6 +81,33 @@ public sealed class PcHistoryStoreTests : IDisposable
         Assert.Equal(7, week.Count);
         Assert.Equal(24, week[0].Cpu, 1);
         Assert.Equal("Google Chrome", week[0].Apps[0].Name);
+    }
+
+    [Fact]
+    public void A_month_is_kept_by_default()
+    {
+        var store = new PcHistoryStore(_folder);
+        for (int day = -40; day <= 0; day++) store.Append(Sample(At(day, 12, 0), 10, apps: Chrome(5)));
+        Assert.Equal(31, store.Days().Count);
+        Assert.Equal(new DateTime(2026, 11, 15), store.Days()[^1]);
+    }
+
+    [Fact]
+    public void A_long_range_is_thinned_but_its_stretches_come_from_every_moment()
+    {
+        var store = new PcHistoryStore(_folder);
+        var start = At(0, 9, 0);
+        for (int i = 0; i < 360; i++) // an hour; 09:20–09:22 busy for two minutes
+        {
+            double cpu = i is >= 120 and < 132 ? 90 : 10 + i % 7;
+            store.Append(Sample(start.AddSeconds(i * 10), cpu, apps: Chrome(cpu - 5)));
+        }
+        var (samples, stretches) = store.ReadThinned(start, start.AddHours(1), TimeSpan.FromMinutes(5));
+        Assert.Equal(12, samples.Count);              // one moment for each five minutes
+        Assert.Equal(90, samples[4].Cpu);             // the busiest of 09:20–09:25
+        var stretch = Assert.Single(stretches);
+        Assert.Equal(start.AddMinutes(20), stretch.Start);
+        Assert.Equal(TimeSpan.FromMinutes(2), stretch.Length);
     }
 
     [Fact]

@@ -8,6 +8,7 @@ _Started 15 Dec 2026, at the owner's request that everything be planned and reco
 
 ## Planned, not built
 
+- **16 Dec 2026 — Earlier tried by the owner; 30 days added; Flagged planned.** Earlier now keeps a month and shows 30 days. Next, Version 3 of the PC tools, Flagged: Pulse says when something is doing too much, and keeps a longer log. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — Earlier: what slowed my PC, built, not released.** The PC panel's new Earlier tab shows the last hour, today or 7 days from a small record kept every ten seconds (app names and numbers only, about 1 MB a day), marks busy stretches and lists the apps busy at any moment. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — The PC tools reworked after the owner's first try.** The PC card, the PC panel and Who has it? are now Imp Lab's frosted glass; the panel gained a grip, an X, search, six filters and three sizes (compact, standard, and large with graphs of the last three minutes); the In use bubble lost its glowing ring. [pc/progress.md](pc/progress.md).
 - **15 Dec 2026 — The PC panel built, not released.** A click on the PC tile opens a panel of apps (not processes) by processor, memory or disk, with End, Pause, Efficiency mode and Open file location; the tile turns amber only after five busy seconds and its card names the busiest apps. On branch `pc/who-has-it`. [pc/progress.md](pc/progress.md).

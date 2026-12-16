@@ -46,12 +46,14 @@ People open Task Manager to answer one question: "what is slowing my PC, or hold
 flowchart LR
     V0[Version 0: Research and design] --> V1[Version 1: Who has it? and the PC panel]
     V1 --> V2[Version 2: Earlier, what slowed my PC]
-    V2 --> V3[Version 3: Later]
+    V2 --> V3[Version 3: Flagged]
+    V3 --> V4[Version 4: Later]
 ```
 
 - **Version 1** ships as one Imp Lab release (proposal: **0.13.0**). Checkpoint 1.1 can ship alone if the panel takes longer.
 - **Version 2** is the first PC feature that records while the panel is closed, so it comes only after Version 1 is measured.
-- **Version 3** holds the rest of the Argus ideas until the owner picks them.
+- **Version 3**, Flagged, asked for on 2026-12-16: Pulse says when something is doing too much, and keeps a log of it.
+- **Version 4** holds the rest of the Argus ideas until the owner picks them.
 
 ## Operating Rules
 
@@ -183,7 +185,7 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 ## Version 2 — Earlier: what slowed my PC?
 
-Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier`; waiting on the owner's try.
+Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier`. The owner tried it on 2026-12-16 ("everything works") and asked for a month: added as **30 days**, with the record kept for 31 days.
 
 ### Checkpoint 2.1: The recorder
 
@@ -202,15 +204,48 @@ Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier
 - [x] **Task 2.2.1.1:** Ranges Last hour, Today and 7 days; a chart of processor and memory; clicking a moment lists the five busiest apps then. *Done: `Pulse/PcEarlierView.cs`, a Now | Earlier switch in the panel's header. Click or drag on the chart; a click on a slice picks its busiest moment. Today starts at the first hour recorded. It follows the panel's three sizes (one column in compact).*
 - [x] **Task 2.2.1.2:** "Worth knowing": busy stretches, amber for the processor, red for memory, grey for the disk; clicking one moves the chart to it. *Done: each says when, how long and which app ("Google Chrome kept the processor over 80% for 30 minutes."); the newest is picked when the tab opens.*
 - [x] **Task 2.2.1.3:** The PC tile's hover card mentions a recent busy stretch. *Done: the latest of the last three hours, under Busiest now.*
-- [/] **Task 2.2.1.4:** Window tests in the four looks; the owner's try. *2026-12-15: tests done over a made-up week (Today, the last hour and 7 days, at three sizes, the card, nothing recorded, recording off), in four looks. The Arabic time spans read left to right. The owner's try is next.*
+- [x] **Task 2.2.1.4:** Window tests in the four looks; the owner's try. *Tried 2026-12-16: "everything works".*
+- [x] **Task 2.2.1.5:** The owner's note: a month. *Done 2026-12-16: a 30 days range (the record is kept 31 days). A week or a month is read day by day: the stretches from every moment, the chart from the busiest moment of each minute (7 days) or five minutes (30 days), so a month is never all in memory. Days older than a week are named by date ("1/12, 10:00"). Pulse › PC shows where the record is kept, with Open folder.* *2026-12-15: tests done over a made-up week (Today, the last hour and 7 days, at three sizes, the card, nothing recorded, recording off), in four looks. The Arabic time spans read left to right. The owner's try is next.*
 
 ---
 
-## Version 3 — Later (not scheduled)
+## Version 3 — Flagged: Pulse tells you when something is doing too much
+
+Asked for by the owner on 2026-12-16, after trying Earlier: Pulse itself says when an app is doing too much, or when something in a stretch of time made the processor, memory, disk or graphics spike. It gives the details and keeps a log of these moments for longer than a month. It grows out of the Gentle alerts idea below. **Planned, waiting on the owner's approval.**
+
+### Checkpoint 3.1: What gets flagged
+
+**Exit:** with a made-up record, each kind of moment is flagged once, with the app behind it, and nothing is flagged on a calm day.
+
+- [ ] **Task 3.1.1.1:** Rules over the recorder's moments, checked each minute:
+  - an app keeping the processor over 50% of the PC for 5 minutes or more, or one core's worth in the background for 15 minutes;
+  - memory over 90% for 2 minutes, naming the biggest app;
+  - an app whose memory keeps growing for 30 minutes (a leak);
+  - the disk busy over 90% for 5 minutes;
+  - the graphics card busy over 90% for 5 minutes (new: the recorder starts measuring the GPU).
+- [ ] **Task 3.1.1.2:** The GPU, per app and in total, from Windows' GPU counters (the ones Task Manager uses), added to the record.
+- [ ] **Task 3.1.1.3:** No repeats: the same app and kind is flagged again only after an hour, and never for Imp Lab's own short work.
+
+### Checkpoint 3.2: Telling the owner
+
+**Exit:** a busy Chrome turns the PC tile amber with a small flag; its card says what and since when, with Show and Pause; the owner can say "don't flag this app".
+
+- [ ] **Task 3.2.1.1:** In Pulse: the PC tile shows a flag, and its card says what happened ("Google Chrome has kept the processor over 50% for 12 minutes"), with Show in the panel, Pause or End, and Don't flag this app.
+- [ ] **Task 3.2.1.2:** A Windows notification only for the serious kinds (memory running out, a leak), with a switch in Pulse › PC; off during full-screen apps.
+- [ ] **Task 3.2.1.3:** A Flagged list in the PC panel (beside Now and Earlier): newest first, each opening Earlier at that moment.
+
+### Checkpoint 3.3: The log
+
+**Exit:** flagged moments from a year ago are still listed; the whole log stays under about 1 MB.
+
+- [ ] **Task 3.3.1.1:** `pc-history/flagged.jsonl`: each flagged moment with its kind, start, end, peak, the apps behind it and their numbers. Kept for a year (a few hundred bytes each). Names and numbers only, like the record.
+- [ ] **Task 3.3.1.2:** Delete and the folder in Pulse › PC cover it too.
+- [ ] **Task 3.3.1.3:** Window tests in the four looks; the owner's try.
+
+## Version 4 — Later (not scheduled)
 
 The owner picks from these; each gets checkpoints when it is chosen.
 
 - **Who has it? from Explorer:** a right-click entry for files and folders (a folder checks the files inside it, capped), registered the way Add to Holder is.
-- **Gentle alerts:** a quiet note when an app's memory keeps growing for a long time, or it keeps the processor busy in the background.
 - **PC tools for the agents:** read-only `ftb` and MCP tools so Claude and Codex in a chat can see the busiest apps and who holds a file. Never End or Pause.
 - **Per-program rules:** for example, always run an app in Efficiency mode, or pause it while a game is in front.

@@ -12,7 +12,7 @@ public sealed record PcSample(DateTime At, double Cpu, double Memory, double? Di
 
 /// <summary>
 /// The PC's recent past: one line every ten seconds, one file per day in Imp Lab's data folder,
-/// seven days kept. Days before today are compressed. App names and numbers only.
+/// a month (31 days) kept. Days before today are compressed. App names and numbers only.
 /// </summary>
 /// <remarks>
 /// A day file is plain text. "n 3 Google Chrome" gives a name its number, once per file; then
@@ -22,7 +22,7 @@ public sealed record PcSample(DateTime At, double Cpu, double Memory, double? Di
 /// </remarks>
 public sealed class PcHistoryStore
 {
-    public const int KeepDays = 7;
+    public const int KeepDays = 31;
     private const string Plain = ".pclog";
     private const string Packed = ".pclog.gz";
 
@@ -96,6 +96,41 @@ public sealed class PcHistoryStore
                 if (s.At >= fromUtc && s.At <= toUtc) result.Add(s);
         }
         return result;
+    }
+
+    /// <summary>
+    /// A long range (7 or 30 days) without holding every moment: each day is read in full to find
+    /// its busy stretches, then only the busiest moment of every <paramref name="every"/> is kept.
+    /// </summary>
+    public (IReadOnlyList<PcSample> Samples, IReadOnlyList<PcStretch> Stretches) ReadThinned(DateTime fromUtc, DateTime toUtc, TimeSpan every)
+    {
+        var samples = new List<PcSample>();
+        var stretches = new List<PcStretch>();
+        var first = fromUtc.ToLocalTime().Date;
+        var last = toUtc.ToLocalTime().Date;
+        for (var day = first; day <= last; day = day.AddDays(1))
+        {
+            string? text;
+            lock (_gate) text = ReadDay(day);
+            if (text is null) continue;
+            var whole = Parse(day, text).Where(s => s.At >= fromUtc && s.At <= toUtc).ToList();
+            stretches.AddRange(PcTimeline.Stretches(whole));
+            PcSample? best = null;
+            long bucket = long.MinValue;
+            foreach (var s in whole)
+            {
+                long b = s.At.Ticks / every.Ticks;
+                if (b != bucket)
+                {
+                    if (best is not null) samples.Add(best);
+                    best = null;
+                    bucket = b;
+                }
+                if (best is null || s.Cpu > best.Cpu) best = s;
+            }
+            if (best is not null) samples.Add(best);
+        }
+        return (samples, stretches.OrderByDescending(s => s.Start).ToList());
     }
 
     /// <summary>The days kept, newest first.</summary>

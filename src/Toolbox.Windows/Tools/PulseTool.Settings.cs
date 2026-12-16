@@ -250,8 +250,8 @@ internal sealed partial class PulseTool
         page.Section(Lang.T("PC", "الحاسوب"));
         page.Card();
         page.Toggle(Lang.T("Remember what was busy", "تذكّر ما كان مشغولًا"), s0.RecordPc, on => Edit(p => p.RecordPc = on),
-            Lang.T("For the PC panel's Earlier tab: every 10 seconds, the busiest apps' names and numbers, never window titles or files. About 1 MB a day, kept on this PC for 7 days.",
-                "لتبويب «سابقًا» في لوحة الحاسوب: كل 10 ثوانٍ، أسماء التطبيقات الأكثر انشغالًا وأرقامها، دون عناوين النوافذ أو الملفات. نحو 1 ميغابايت يوميًا، تُحفظ على هذا الحاسوب 7 أيام."));
+            Lang.T("For the PC panel's Earlier tab: every 10 seconds, the busiest apps' names and numbers, never window titles or files. About 1 MB a day, packed smaller after; kept on this PC for 30 days.",
+                "لتبويب «سابقًا» في لوحة الحاسوب: كل 10 ثوانٍ، أسماء التطبيقات الأكثر انشغالًا وأرقامها، دون عناوين النوافذ أو الملفات. نحو 1 ميغابايت يوميًا، تُضغط بعد ذلك؛ وتُحفظ على هذا الحاسوب 30 يومًا."));
         var forget = SettingsPage.Button(Lang.T("Delete", "حذف"), () => { });
         forget.Click += (_, _) =>
         {
@@ -261,6 +261,12 @@ internal sealed partial class PulseTool
         };
         page.Row(Lang.T("What was remembered", "ما جرى تذكّره"), forget,
             Lang.T("Deletes the record now. Recording carries on while the switch is on.", "يحذف السجل الآن. ويستمر التسجيل ما دام المفتاح مشغّلًا."));
+        var open = SettingsPage.Button(Lang.T("Open folder", "فتح المجلد"), () =>
+        {
+            System.IO.Directory.CreateDirectory(PcRecorder.Shared.Store.Folder);
+            ShellActions.Open(PcRecorder.Shared.Store.Folder);
+        });
+        page.Row(Lang.T("Where it is kept", "مكان حفظه"), open, PcRecorder.Shared.Store.Folder);
 
         // ---- warnings ----
         page.Section(Lang.T("Warnings", "التنبيهات"));

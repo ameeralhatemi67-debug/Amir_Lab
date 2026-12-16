@@ -53,6 +53,11 @@ public partial class HomeWindowTests
             store.Append(new PcSample(local.ToUniversalTime(), cpu, memory, disk, apps));
         }
 
+        // Two weeks ago, Tuesday 1 December: Windows Update kept the disk busy at ten.
+        var december1 = today.AddDays(-14);
+        for (var t = december1.AddHours(9); t < december1.AddHours(12); t = t.AddSeconds(30))
+            Moment(t, (int)(t - december1).TotalSeconds, t >= december1.AddHours(10) && t < december1.AddHours(10.25) ? "update" : null);
+
         // The six days before: office hours every 30 seconds, and Saturday's backup at night.
         for (int day = -6; day <= -1; day++)
         {
@@ -155,6 +160,13 @@ public partial class HomeWindowTests
             var (lw, lh) = PcPanel.Dimensions(PcPanelSize.Large);
             Layout(frame, (int)(lw + Pad), (int)(lh + Pad));
             Save(snapshots, frame, (int)(lw + Pad), (int)(lh + Pad), $"pc-earlier-week-{theme}-{lang}");
+
+            // Thirty days: 1 December's update joins them, by its date.
+            view.ShowRange(PcRange.Month, sync: true);
+            Assert.Equal(7, view.Stretches.Count);
+            if (lang == "en") Assert.Equal("1/12, 10:00 The disk was busy for 15 minutes, mostly Windows Update.", view.EventTexts[^1]);
+            Layout(frame, (int)(lw + Pad), (int)(lh + Pad));
+            Save(snapshots, frame, (int)(lw + Pad), (int)(lh + Pad), $"pc-earlier-month-{theme}-{lang}");
 
             // Back to Now: the list again.
             panel.ShowTab(PcTab.Now);

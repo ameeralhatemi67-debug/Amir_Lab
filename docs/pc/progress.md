@@ -21,7 +21,31 @@ related:
 
 The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
 
+## Version 3
+
+### 2026-12-16 — Flagged planned
+
+- The owner asked for **Flagged**: Pulse says when an app is doing too much, or when something in a stretch of time made the processor, GPU or other parts spike. It gives the details and logs these moments for longer than a month.
+- Planned in [Roadmap.md](Roadmap.md) as Version 3, in three checkpoints: what gets flagged (with the GPU added to the record), telling the owner in Pulse, and a log kept for a year.
+- It replaces the Gentle alerts idea. The other Argus ideas move to Version 4.
+- Waiting on the owner's approval.
+
 ## Version 2
+
+### 2026-12-16 — The owner's try, and 30 days
+
+- **The try:** "everything works". The owner asked for a month, and where the record is kept.
+- **Changed:**
+  - The record is kept 31 days, and Earlier has a **30 days** range.
+  - A week or a month is read day by day: stretches come from every moment, and the chart from the busiest moment of each minute or five minutes. A month is never all in memory (`PcHistoryStore.ReadThinned`).
+  - Days older than a week are named by date.
+  - Pulse › PC shows where the record is kept (`%LOCALAPPDATA%\AmirLap\pc-history`), with Open folder.
+- **Fixed:**
+  - Arabic times inside a sentence read backwards ("14:40–14:10"); they now read "من 14:10 إلى 14:40".
+  - In the compact size the chart's key now hides, so the four ranges fit.
+- **Evidence:**
+  - Core 413 (+2: a month kept, thinned reading).
+  - Windows 213 of 214. `VideoRecorderTests.Quality_scales_actual_recorded_pixels` fails with a COMException from Windows' screen capture; it passed every run the night before, and nothing here touches recording.
 
 ### 2026-12-15 — Earlier built (Checkpoints 2.1 and 2.2)
 

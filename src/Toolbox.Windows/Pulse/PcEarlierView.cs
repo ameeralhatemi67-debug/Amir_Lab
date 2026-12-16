@@ -13,7 +13,7 @@ using Toolbox.Windows.Theme;
 
 namespace Toolbox.Windows.Pulse;
 
-public enum PcRange { Hour, Today, Week }
+public enum PcRange { Hour, Today, Week, Month }
 
 /// <summary>
 /// The PC panel's Earlier tab: what the recorder kept (<see cref="PcRecorder"/>) as a chart of the
@@ -48,6 +48,7 @@ internal sealed class PcEarlierView : Grid
     private readonly Border _empty = new() { Visibility = Visibility.Collapsed, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(24) };
     private readonly TextBlock _emptyTitle = new() { FontSize = 14, FontWeight = FontWeights.SemiBold, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap };
     private readonly TextBlock _emptyText = new() { FontSize = 12.5, TextAlignment = TextAlignment.Center, TextWrapping = TextWrapping.Wrap, Margin = new Thickness(0, 6, 0, 0), LineHeight = 18 };
+    private readonly StackPanel _key = new() { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
     private readonly DispatcherTimer _refresh = new() { Interval = TimeSpan.FromSeconds(30) };
     private PcRange _range = LastRange;
     private IReadOnlyList<PcSample> _samples = [];
@@ -68,12 +69,12 @@ internal sealed class PcEarlierView : Grid
 
         // The ranges, and the chart's key.
         var top = new DockPanel { Margin = new Thickness(0, 0, 0, 10) };
-        var key = new StackPanel { Orientation = Orientation.Horizontal, VerticalAlignment = VerticalAlignment.Center };
+        var key = _key;
         key.Children.Add(Key(CpuBlue, Lang.T("Processor", "المعالج"), dashed: false));
         key.Children.Add(Key(MemoryGrey, Lang.T("Memory", "الذاكرة"), dashed: true));
         DockPanel.SetDock(key, Dock.Right);
         top.Children.Add(key);
-        top.Children.Add(PcPanel.Segments([PcRange.Hour, PcRange.Today, PcRange.Week], _rangeButtons, _range, r => ShowRange(r),
+        top.Children.Add(PcPanel.Segments([PcRange.Hour, PcRange.Today, PcRange.Week, PcRange.Month], _rangeButtons, _range, r => ShowRange(r),
             r => new TextBlock { Text = RangeName(r) }, _ => null, height: 30, padding: new Thickness(11, 0, 11, 0)).With(b => b.HorizontalAlignment = HorizontalAlignment.Left));
         DockPanel.SetDock(top, Dock.Top);
         main.Children.Add(top);
@@ -93,7 +94,7 @@ internal sealed class PcEarlierView : Grid
         // The footer.
         var foot = new TextBlock
         {
-            Text = Lang.T("Kept on this PC for 7 days: app names and numbers only. Switch it off in Pulse › PC.", "تُحفظ على هذا الحاسوب 7 أيام: أسماء التطبيقات وأرقامها فقط. أوقفها من Pulse › الحاسوب."),
+            Text = Lang.T("Kept on this PC for 30 days: app names and numbers only. Switch it off in Pulse › PC.", "تُحفظ على هذا الحاسوب 30 يومًا: أسماء التطبيقات وأرقامها فقط. أوقفها من Pulse › الحاسوب."),
             FontSize = 11.5, TextTrimming = TextTrimming.CharacterEllipsis, Margin = new Thickness(2, 10, 2, 0),
         };
         foot.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text3");
@@ -136,7 +137,7 @@ internal sealed class PcEarlierView : Grid
         Children.Add(_empty);
 
         SetWide(true);
-        _refresh.Tick += (_, _) => { if (IsVisible && _range != PcRange.Week) Load(sync: false); };
+        _refresh.Tick += (_, _) => { if (IsVisible && _range < PcRange.Week) Load(sync: false); };
         IsVisibleChanged += (_, _) => { if (IsVisible && _store is not null && Live) _refresh.Start(); else _refresh.Stop(); };
         Unloaded += (_, _) => _refresh.Stop();
     }
@@ -185,6 +186,7 @@ internal sealed class PcEarlierView : Grid
     internal void SetWide(bool wide)
     {
         _wide = wide;
+        _key.Visibility = wide ? Visibility.Visible : Visibility.Collapsed; // the four ranges need the room
         _split.ColumnDefinitions.Clear();
         _split.RowDefinitions.Clear();
         if (wide)
@@ -222,22 +224,34 @@ internal sealed class PcEarlierView : Grid
                     "شغّل «تذكّر ما كان مشغولًا» من Pulse › الحاسوب، وسيدوّن Imp Lab التطبيقات الأكثر انشغالًا كل 10 ثوانٍ."));
             return;
         }
-        if (sync) Apply(range, window, _store.Read(window.From, window.To));
+        var store = _store;
+        // A week or a month is read day by day and thinned (the busiest moment of each minute, or
+        // each five), so a month never holds a quarter of a million moments.
+        (IReadOnlyList<PcSample>, IReadOnlyList<PcStretch>?) Read() => range switch
+        {
+            PcRange.Week => store.ReadThinned(window.From, window.To, TimeSpan.FromMinutes(1)),
+            PcRange.Month => store.ReadThinned(window.From, window.To, TimeSpan.FromMinutes(5)),
+            _ => (store.Read(window.From, window.To), null),
+        };
+        if (sync)
+        {
+            var (samples, stretches) = Read();
+            Apply(range, window, samples, stretches);
+        }
         else
         {
-            var store = _store;
-            Task.Run(() => store.Read(window.From, window.To)).ContinueWith(t =>
+            Task.Run(Read).ContinueWith(t =>
             {
-                if (t.IsCompletedSuccessfully && _range == range) Apply(range, window, t.Result);
+                if (t.IsCompletedSuccessfully && _range == range) Apply(range, window, t.Result.Item1, t.Result.Item2);
             }, TaskScheduler.FromCurrentSynchronizationContext());
         }
     }
 
-    private void Apply(PcRange range, (DateTime From, DateTime To, int Count) window, IReadOnlyList<PcSample> samples)
+    private void Apply(PcRange range, (DateTime From, DateTime To, int Count) window, IReadOnlyList<PcSample> samples, IReadOnlyList<PcStretch>? stretches)
     {
         _loads++;
         _samples = samples;
-        _stretches = PcTimeline.Stretches(samples);
+        _stretches = stretches ?? PcTimeline.Stretches(samples);
         if (samples.Count == 0)
         {
             ShowEmpty(Lang.T("Nothing recorded yet", "لم يُسجَّل شيء بعد"),
@@ -291,6 +305,7 @@ internal sealed class PcEarlierView : Grid
         {
             PcRange.Hour => (nowUtc.AddHours(-1), nowUtc, 120),
             PcRange.Week => (local.Date.AddDays(-6).ToUniversalTime(), nowUtc, 168),
+            PcRange.Month => (local.Date.AddDays(-29).ToUniversalTime(), nowUtc, 180),
             _ => (local.Date.ToUniversalTime(), Max(nowUtc, local.Date.AddHours(1).ToUniversalTime()), 144),
         };
 
@@ -455,7 +470,15 @@ internal sealed class PcEarlierView : Grid
         _axis.Children.Clear();
         _axis.ColumnDefinitions.Clear();
         var labels = new List<string>();
-        if (range == PcRange.Week)
+        if (range == PcRange.Month)
+        {
+            for (int k = 0; k < 5; k++)
+            {
+                var at = window.From + (window.To - window.From) * (k / 4.0);
+                labels.Add(k == 4 ? Lang.T("Today", "اليوم") : ShortDate(at.ToLocalTime()));
+            }
+        }
+        else if (range == PcRange.Week)
         {
             var first = window.From.ToLocalTime().Date;
             for (int d = 0; d < 7; d++) labels.Add(d == 6 ? Lang.T("Today", "اليوم") : DayName(first.AddDays(d).DayOfWeek, short_: true));
@@ -503,6 +526,7 @@ internal sealed class PcEarlierView : Grid
     {
         PcRange.Hour => Lang.T("Last hour", "آخر ساعة"),
         PcRange.Week => Lang.T("7 days", "7 أيام"),
+        PcRange.Month => Lang.T("30 days", "30 يومًا"),
         _ => Lang.T("Today", "اليوم"),
     };
 
@@ -544,26 +568,30 @@ internal sealed class PcEarlierView : Grid
             minutes switch { 1 => "دقيقة واحدة", 2 => "دقيقتين", <= 10 => $"{minutes} دقائق", _ => $"{minutes} دقيقة" });
     }
 
-    /// <summary>When a stretch was: "14:10–14:40" today, "Thu, 13:30" on another day.</summary>
+    /// <summary>When a stretch was: "14:10–14:40" today, "Thu, 13:30" this week, "2/12, 13:30" before.</summary>
     internal static string Span(PcStretch s, PcRange range, DateTime nowUtc)
     {
         var start = s.Start.ToLocalTime();
         var today = nowUtc.ToLocalTime().Date;
-        if (start.Date == today && range != PcRange.Week) return Ltr(Clock(s.Start) + "–" + Clock(s.End));
-        var day = start.Date == today ? Lang.T("Today", "اليوم") : start.Date == today.AddDays(-1) ? Lang.T("Yesterday", "أمس") : DayName(start.DayOfWeek, short_: false);
+        // In Arabic "من 14:10 إلى 14:40": a dash between two times reads backwards inside Arabic text.
+        if (start.Date == today && range < PcRange.Week) return Lang.T(Clock(s.Start) + "–" + Clock(s.End), "من " + Clock(s.Start) + " إلى " + Clock(s.End));
+        var day = start.Date == today ? Lang.T("Today", "اليوم")
+            : start.Date == today.AddDays(-1) ? Lang.T("Yesterday", "أمس")
+            : start.Date > today.AddDays(-7) ? DayName(start.DayOfWeek, short_: false)
+            : ShortDate(start);
         return day + Lang.T(", ", "، ") + Clock(s.Start);
     }
 
-    /// <summary>A moment on the chart: "14:23", or "Thu 14:23" in the 7 days.</summary>
+    /// <summary>A moment on the chart: "14:23", "Thu 14:23" in the 7 days, "2/12 14:23" in the 30.</summary>
     internal static string When(DateTime at, PcRange range, DateTime nowUtc)
     {
         var local = at.ToLocalTime();
-        if (range != PcRange.Week || local.Date == nowUtc.ToLocalTime().Date) return Clock(at);
-        return DayName(local.DayOfWeek, short_: true) + " " + Clock(at);
+        if (range < PcRange.Week || local.Date == nowUtc.ToLocalTime().Date) return Clock(at);
+        return (range == PcRange.Month ? ShortDate(local) : DayName(local.DayOfWeek, short_: true)) + " " + Clock(at);
     }
 
-    /// <summary>Keeps "14:10–14:40" and "59%" reading left to right inside Arabic text.</summary>
-    private static string Ltr(string text) => Lang.Flow == FlowDirection.RightToLeft ? "\u202A" + text + "\u202C" : text;
+    /// <summary>"2/12": the day, then the month, as most of the world and the Arab world write it.</summary>
+    private static string ShortDate(DateTime local) => local.ToString("d/M", CultureInfo.InvariantCulture);
 
     private static string Clock(DateTime utc) => utc.ToLocalTime().ToString("HH:mm", CultureInfo.InvariantCulture);
 
