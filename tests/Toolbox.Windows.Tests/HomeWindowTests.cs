@@ -105,6 +105,7 @@ public partial class HomeWindowTests
                 RenderQuickResize(snapshots, theme, lang);
                 RenderInUseCard(snapshots, theme, lang);
                 RenderPcPanel(snapshots, theme, lang);
+                RenderPcEarlier(snapshots, theme, lang);
                 RenderHolder(snapshots, theme, lang);
                 RenderNotes(snapshots, theme, lang);
                 CheckQualityOfLife(snapshots, theme, lang, registry);

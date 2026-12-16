@@ -183,26 +183,26 @@ The same rules as Imp Majlis ([majlis/Roadmap.md](../majlis/Roadmap.md), Operati
 
 ## Version 2 — Earlier: what slowed my PC?
 
-Designed on the canvas (board PcEarlier); planned here in outline, to be split into tasks when Version 1 is done.
+Designed on the canvas (board PcEarlier). Built 2026-12-15 on branch `pc/earlier`; waiting on the owner's try.
 
 ### Checkpoint 2.1: The recorder
 
 **Exit:** a week of recording costs under 0.2% of one core and about 1 MB a day, keeps 7 days, and holds app names and numbers only.
 
-- [ ] **Task 2.1.1.1:** Reuse `ProcessSampler`: every 10 seconds, totals plus the top 5 apps by CPU, memory and disk, into one compact file per day in Imp Lab's data folder; 7 days kept.
-- [ ] **Task 2.1.1.2:** App names and numbers only: no window titles, command lines or file names.
-- [ ] **Task 2.1.1.3:** A switch in Pulse › PC to turn it off.
-- [ ] **Task 2.1.1.4:** Busy stretches found when a day file is written: processor over 80% or memory over 90% for at least a minute; short spikes ignored.
-- [ ] **Task 2.1.1.5:** Bench over a day: under 0.2% of one core.
+- [x] **Task 2.1.1.1:** Reuse `ProcessSampler`: every 10 seconds, totals plus the top 5 apps by CPU, memory and disk, into one compact file per day in Imp Lab's data folder; 7 days kept. *Done 2026-12-15: `Pulse/PcRecorder.cs` (its own `PcMonitor` on a thread-pool timer) and `Core/Processes/PcHistoryStore.cs`. It keeps the five busiest apps by processor, the three biggest by memory and the three busiest on the disk, in `pc-history/2026-12-15.pclog`, one line a moment. Earlier days are packed (`.gz`).*
+- [x] **Task 2.1.1.2:** App names and numbers only: no window titles, command lines or file names. *Done: a line holds an app's number, processor, memory and disk; each name is written once per file.*
+- [x] **Task 2.1.1.3:** A switch in Pulse › PC to turn it off. *Done: "Remember what was busy" (on by default), and Delete for what was remembered.*
+- [x] **Task 2.1.1.4:** Busy stretches found when a day file is written: processor over 80% or memory over 90% for at least a minute; short spikes ignored. *Done with two changes: stretches are found when the record is read (the Earlier tab; the card every two minutes over the last three hours), as that is cheap and needs no second file; and the disk over 90% counts too, as the design shows. A gap in the record (sleep, Imp Lab closed) ends a stretch. `PcTimeline` in the same file.*
+- [/] **Task 2.1.1.5:** Bench over a day: under 0.2% of one core. *2026-12-15: a moment takes under 20 ms on this PC (the window test `A_recorder_tick_writes_a_moment_and_stays_cheap`), so under 0.2% of one core every ten seconds. A made-up day of eight apps a moment is 1.1 MB, packed 0.4 MB. A day on the installed build is still to measure.*
 
 ### Checkpoint 2.2: The Earlier tab
 
 **Exit:** the owner opens Earlier, picks Today, clicks the worst moment and sees which apps were busy then.
 
-- [ ] **Task 2.2.1.1:** Ranges Last hour, Today and 7 days; a chart of processor and memory; clicking a moment lists the five busiest apps then.
-- [ ] **Task 2.2.1.2:** "Worth knowing": busy stretches, amber for the processor, red for memory, grey for the disk; clicking one moves the chart to it.
-- [ ] **Task 2.2.1.3:** The PC tile's hover card mentions a recent busy stretch.
-- [ ] **Task 2.2.1.4:** Window tests in the four looks; the owner's try.
+- [x] **Task 2.2.1.1:** Ranges Last hour, Today and 7 days; a chart of processor and memory; clicking a moment lists the five busiest apps then. *Done: `Pulse/PcEarlierView.cs`, a Now | Earlier switch in the panel's header. Click or drag on the chart; a click on a slice picks its busiest moment. Today starts at the first hour recorded. It follows the panel's three sizes (one column in compact).*
+- [x] **Task 2.2.1.2:** "Worth knowing": busy stretches, amber for the processor, red for memory, grey for the disk; clicking one moves the chart to it. *Done: each says when, how long and which app ("Google Chrome kept the processor over 80% for 30 minutes."); the newest is picked when the tab opens.*
+- [x] **Task 2.2.1.3:** The PC tile's hover card mentions a recent busy stretch. *Done: the latest of the last three hours, under Busiest now.*
+- [/] **Task 2.2.1.4:** Window tests in the four looks; the owner's try. *2026-12-15: tests done over a made-up week (Today, the last hour and 7 days, at three sizes, the card, nothing recorded, recording off), in four looks. The Arabic time spans read left to right. The owner's try is next.*
 
 ---
 

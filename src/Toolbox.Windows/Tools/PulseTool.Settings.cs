@@ -246,6 +246,22 @@ internal sealed partial class PulseTool
             (found ? Lang.T("Found on this PC. ", "موجود على هذا الحاسوب. ") : Lang.T("No Codex sessions on this PC yet. ", "لا توجد جلسات Codex على هذا الحاسوب بعد. "))
             + Lang.T("Read from Codex's own session files; nothing is changed.", "تُقرأ من ملفات جلسات Codex نفسه؛ ولا يتغيّر شيء."));
 
+        // ---- PC ----
+        page.Section(Lang.T("PC", "الحاسوب"));
+        page.Card();
+        page.Toggle(Lang.T("Remember what was busy", "تذكّر ما كان مشغولًا"), s0.RecordPc, on => Edit(p => p.RecordPc = on),
+            Lang.T("For the PC panel's Earlier tab: every 10 seconds, the busiest apps' names and numbers, never window titles or files. About 1 MB a day, kept on this PC for 7 days.",
+                "لتبويب «سابقًا» في لوحة الحاسوب: كل 10 ثوانٍ، أسماء التطبيقات الأكثر انشغالًا وأرقامها، دون عناوين النوافذ أو الملفات. نحو 1 ميغابايت يوميًا، تُحفظ على هذا الحاسوب 7 أيام."));
+        var forget = SettingsPage.Button(Lang.T("Delete", "حذف"), () => { });
+        forget.Click += (_, _) =>
+        {
+            PcRecorder.Shared.Clear();
+            forget.Content = Lang.T("Deleted", "حُذف");
+            forget.IsEnabled = false;
+        };
+        page.Row(Lang.T("What was remembered", "ما جرى تذكّره"), forget,
+            Lang.T("Deletes the record now. Recording carries on while the switch is on.", "يحذف السجل الآن. ويستمر التسجيل ما دام المفتاح مشغّلًا."));
+
         // ---- warnings ----
         page.Section(Lang.T("Warnings", "التنبيهات"));
         page.Card();

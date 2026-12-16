@@ -82,8 +82,14 @@ internal sealed record PcOps(
 /// adds graphs of the last three minutes, for the PC and for the app picked.
 /// Drag the header (anywhere but its buttons) to move it.
 /// </summary>
+/// <summary>The PC panel's two tabs: the apps now, and what the recorder kept.</summary>
+public enum PcTab { Now, Earlier }
+
 internal sealed class PcPanel : FrostedWindow
 {
+    /// <summary>The tab shown last, kept while Imp Lab runs.</summary>
+    internal static PcTab LastTab = PcTab.Now;
+
     /// <summary>How long after a polite close End now is offered (tests set it to zero).</summary>
     internal static TimeSpan EndGrace = TimeSpan.FromSeconds(3);
 
@@ -102,6 +108,10 @@ internal sealed class PcPanel : FrostedWindow
     private readonly Dictionary<PcFilter, RadioButton> _filterButtons = [];
     private readonly Dictionary<AppSort, RadioButton> _sortButtons = [];
     private readonly Dictionary<PcPanelSize, RadioButton> _sizeButtons = [];
+    private readonly Dictionary<PcTab, RadioButton> _tabButtons = [];
+    private readonly PcEarlierView _earlier;
+    private readonly Grid _nowView = new();
+    private PcTab _tab = PcTab.Now;
     private readonly PcHistory _history = new();
     private readonly StackPanel _list = new();
     private readonly Border _listHost = new() { Background = Brushes.Transparent };
@@ -144,7 +154,9 @@ internal sealed class PcPanel : FrostedWindow
     private string _edge = "right";
     private (int Left, int Top)? _spot;
 
-    public PcPanel(PcOps? ops = null, bool live = true)
+    /// <param name="history">The record for the Earlier tab (by default the recorder's).</param>
+    /// <param name="now">The clock for the Earlier tab (tests set it).</param>
+    public PcPanel(PcOps? ops = null, bool live = true, PcHistoryStore? history = null, Func<DateTime>? now = null)
     {
         _ops = ops ?? PcOps.Real;
         _live = live;
@@ -159,8 +171,10 @@ internal sealed class PcPanel : FrostedWindow
         _filters = BuildFilters();
         _footer = BuildFooter();
         _charts = BuildCharts();
+        _earlier = new PcEarlierView(history ?? (live ? PcRecorder.Shared.Store : null), now, live ? () => PcRecorder.Shared.Running : null) { Live = live, Visibility = Visibility.Collapsed };
         Body = Build();
         SetSize(LastSize);
+        ShowTab(LastTab);
 
         _timer.Tick += (_, _) => _ = Tick();
         Loaded += (_, _) =>
@@ -241,6 +255,7 @@ internal sealed class PcPanel : FrostedWindow
         _filters.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         _footer.Visibility = compact ? Visibility.Collapsed : Visibility.Visible;
         _charts.Visibility = size == PcPanelSize.Large ? Visibility.Visible : Visibility.Collapsed;
+        _earlier.SetWide(!compact);
         _chartsColumn.Width = size == PcPanelSize.Large ? new GridLength(Dimensions(PcPanelSize.Large).Width - Dimensions(PcPanelSize.Standard).Width) : new GridLength(0);
         UpdateColumns();
         Show(Current);
@@ -263,6 +278,21 @@ internal sealed class PcPanel : FrostedWindow
     }
 
     internal PcReading Current { get; private set; } = PcReading.Empty;
+
+    internal PcTab Tab => _tab;
+
+    internal PcEarlierView Earlier => _earlier;
+
+    /// <summary>Shows the apps now, or Earlier (read from the record when it opens).</summary>
+    internal void ShowTab(PcTab tab)
+    {
+        _tab = tab;
+        LastTab = tab;
+        if (_tabButtons.TryGetValue(tab, out var b) && b.IsChecked != true) b.IsChecked = true;
+        _nowView.Visibility = tab == PcTab.Now ? Visibility.Visible : Visibility.Collapsed;
+        _earlier.Visibility = tab == PcTab.Earlier ? Visibility.Visible : Visibility.Collapsed;
+        if (tab == PcTab.Earlier) _earlier.ShowRange(PcEarlierView.LastRange, sync: !_live);
+    }
 
     protected override void OnEscape()
     {
@@ -305,19 +335,29 @@ internal sealed class PcPanel : FrostedWindow
         tile.SetResourceReference(Border.BackgroundProperty, "Brush.AccentWash");
         DockPanel.SetDock(tile, Dock.Left);
         bar.Children.Add(tile);
-        bar.Children.Add(new TextBlock { Text = Lang.T("PC", "الحاسوب"), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center });
+        var title = new TextBlock { Text = Lang.T("PC", "الحاسوب"), FontSize = 15, FontWeight = FontWeights.SemiBold, VerticalAlignment = VerticalAlignment.Center, Margin = new Thickness(0, 0, 12, 0) };
+        DockPanel.SetDock(title, Dock.Left);
+        bar.Children.Add(title);
+        var tabs = Segments([PcTab.Now, PcTab.Earlier], _tabButtons, LastTab, ShowTab,
+            t => new TextBlock { Text = t == PcTab.Now ? Lang.T("Now", "الآن") : Lang.T("Earlier", "سابقًا") },
+            t => t == PcTab.Earlier ? Lang.T("What was busy earlier", "ما كان مشغولًا سابقًا") : null,
+            height: 28, padding: new Thickness(10, 0, 10, 0));
+        tabs.HorizontalAlignment = HorizontalAlignment.Left;
+        bar.Children.Add(tabs);
         head.Children.Add(bar);
         MakeDragHandle(head);
         DockPanel.SetDock(head, Dock.Top);
         body.Children.Add(head);
 
-        // The list, and beside it in the large size the graphs.
-        var content = new Grid();
-        content.ColumnDefinitions.Add(new ColumnDefinition());
-        content.ColumnDefinitions.Add(_chartsColumn);
-        content.Children.Add(BuildMain());
+        // Now: the list, and beside it in the large size the graphs. Earlier: what the recorder kept.
+        _nowView.ColumnDefinitions.Add(new ColumnDefinition());
+        _nowView.ColumnDefinitions.Add(_chartsColumn);
+        _nowView.Children.Add(BuildMain());
         Grid.SetColumn(_charts, 1);
-        content.Children.Add(_charts);
+        _nowView.Children.Add(_charts);
+        var content = new Grid();
+        content.Children.Add(_nowView);
+        content.Children.Add(_earlier);
         body.Children.Add(content);
         return body;
     }
@@ -511,7 +551,7 @@ internal sealed class PcPanel : FrostedWindow
     }
 
     /// <summary>A row of segment buttons (one checked), in a bar or, for the filters, on their own.</summary>
-    private static Border Segments<T>(T[] options, Dictionary<T, RadioButton> buttons, T current, Action<T> changed,
+    internal static Border Segments<T>(T[] options, Dictionary<T, RadioButton> buttons, T current, Action<T> changed,
         Func<T, object> content, Func<T, string?> tip, double height, Thickness padding, double fontSize = 12.5, bool bar = true) where T : notnull
     {
         var stack = new StackPanel { Orientation = Orientation.Horizontal };

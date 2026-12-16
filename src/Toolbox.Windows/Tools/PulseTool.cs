@@ -92,6 +92,7 @@ internal sealed partial class PulseTool : ToolModule
         _clock.Start();
         StartHolder();
         StartNotes();
+        UpdateRecorder();
 
         // Imp Lab was moved or reinstalled elsewhere: point Claude Code at this copy.
         try
@@ -117,6 +118,7 @@ internal sealed partial class PulseTool : ToolModule
         _dock?.Close();
         _dock = null;
         StopHolder();
+        PcRecorder.Shared.Stop();
         PcPanels.CloseOpen();
         // With Pulse off there is no panel to resume them from: never leave a program frozen.
         Interop.ProcessControl.ResumeSaved();
@@ -155,6 +157,7 @@ internal sealed partial class PulseTool : ToolModule
             _dock?.Rebuild();
         }
         _monitor?.Refresh();
+        UpdateRecorder();
         OnNotesSettingsChanged();
         // The history size or saved colours may have changed on the settings page (later, so a
         // click in the colour window that saved them has finished first).

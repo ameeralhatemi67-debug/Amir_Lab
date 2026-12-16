@@ -21,6 +21,22 @@ related:
 
 The PC tools' past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
 
+## Version 2
+
+### 2026-12-15 — Earlier built (Checkpoints 2.1 and 2.2)
+
+- **The recorder:** `Pulse/PcRecorder.cs` takes a moment every ten seconds while Pulse runs. Its `PcMonitor` waits up to 35 seconds between samples, because the panel's 10-second limit would have refused every one. It keeps the busiest apps by processor, memory and disk.
+- **The store:** `Core/Processes/PcHistoryStore.cs` writes one plain-text file a day in `pc-history`, packs earlier days and keeps seven. It holds names and numbers only.
+- **Busy stretches** (`PcTimeline`) are found when the record is read, not when a day is written. They are: processor over 80%, memory over 90%, or the disk over 90%, for a minute or more. A gap in the record ends a stretch.
+- **The Earlier tab:** a Now | Earlier switch in the panel's header. It has Last hour, Today and 7 days; a chart with the stretches marked; the busiest apps at the moment picked; and Worth knowing.
+- **The PC card** names a busy stretch of the last three hours.
+- **Settings:** Pulse › PC has "Remember what was busy" and Delete.
+- **Evidence:**
+  - Tests: Core 411 (+10 `PcHistoryStoreTests`), Windows 214 of 214 (Earlier over a made-up week in four looks, and a recorder tick under 20 ms).
+  - The snapshots were checked by eye. One Arabic fault was found and fixed: the time spans read backwards.
+  - One run of the snapshot test failed once and passed on every rerun; the cause was not found.
+- **Not yet:** the owner's try, and a day's bench on the installed build.
+
 ## Version 1
 
 ### 2026-12-15 — The owner's first try, and the look reworked (Tasks 1.1.4.5, 1.2.4.4)

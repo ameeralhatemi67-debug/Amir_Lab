@@ -42,6 +42,9 @@ public sealed class PulseSettings
     /// <summary>Share used (percent) at which a quiet warning appears; 0 turns warnings off.</summary>
     public int WarnAt { get; set; } = 80;
 
+    /// <summary>Keeps a small record of the PC's busiest apps every ten seconds, for the PC panel's Earlier tab.</summary>
+    public bool RecordPc { get; set; } = true;
+
     /// <summary>A note when a Claude Code task that took over a minute finishes.</summary>
     public bool NotifyFinished { get; set; } = true;
 

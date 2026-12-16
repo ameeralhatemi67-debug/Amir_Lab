@@ -17,6 +17,13 @@ internal sealed partial class PulseTool
 {
     private bool _pcSampling;
 
+    /// <summary>Records for the Earlier tab while the switch in Pulse › PC is on.</summary>
+    private void UpdateRecorder()
+    {
+        if (S.RecordPc) PcRecorder.Shared.Start();
+        else PcRecorder.Shared.Stop();
+    }
+
     private async Task RefreshPcCard()
     {
         if (_pcSampling) return;
@@ -38,11 +45,11 @@ internal sealed partial class PulseTool
         var reading = PcMonitor.Shared.Current;
         // Opened after a while: take a first sample now, so the next one (in two seconds) has numbers.
         if (PcMonitor.Shared.Age > TimeSpan.FromSeconds(4) && PcPanels.Open is null) _ = RefreshPcCard();
-        return Busiest(reading, ProcessControl.Paused.All.Select(p => p.Name).Distinct().ToList());
+        return Busiest(reading, ProcessControl.Paused.All.Select(p => p.Name).Distinct().ToList(), PcRecorder.Shared.Recent);
     }
 
     /// <summary>"Busiest now" with up to three apps and a small bar each, and any app Imp Lab has paused.</summary>
-    internal static IEnumerable<UIElement> Busiest(PcReading reading, IReadOnlyList<string> paused)
+    internal static IEnumerable<UIElement> Busiest(PcReading reading, IReadOnlyList<string> paused, Toolbox.Core.Processes.PcStretch? recent = null, DateTime? nowUtc = null)
     {
         var title = new TextBlock { Text = Lang.T("Busiest now", "الأكثر انشغالًا الآن"), FontSize = 12, FontWeight = FontWeights.SemiBold, Margin = new Thickness(0, 12, 0, 2) };
         title.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text");
@@ -81,5 +88,26 @@ internal sealed partial class PulseTool
         }
         if (paused.Count > 0)
             yield return PulseCards.Status(PulseTileView.Amber, Lang.T($"Paused: {string.Join(", ", paused)}", $"متوقف مؤقتًا: {string.Join("، ", paused)}"));
+        if (recent is not null) yield return Recent(recent, nowUtc ?? DateTime.UtcNow);
+    }
+
+    /// <summary>"Earlier today, 14:10–14:40: Google Chrome kept the processor over 80%…", from the recorder.</summary>
+    private static UIElement Recent(Toolbox.Core.Processes.PcStretch stretch, DateTime nowUtc)
+    {
+        var box = new Border { CornerRadius = new CornerRadius(10), Padding = new Thickness(10, 7, 10, 8), Margin = new Thickness(0, 12, 0, 0) };
+        box.SetResourceReference(Border.BackgroundProperty, "Brush.Line");
+        var grid = new Grid();
+        grid.ColumnDefinitions.Add(new ColumnDefinition { Width = GridLength.Auto });
+        grid.ColumnDefinitions.Add(new ColumnDefinition());
+        grid.Children.Add(new System.Windows.Shapes.Ellipse { Width = 8, Height = 8, Fill = new SolidColorBrush(PcEarlierView.KindColour(stretch.Kind)), Margin = new Thickness(0, 5, 8, 0), VerticalAlignment = VerticalAlignment.Top });
+        var text = new TextBlock { FontSize = 12, TextWrapping = TextWrapping.Wrap, LineHeight = 17 };
+        text.SetResourceReference(TextBlock.ForegroundProperty, "Brush.Text2");
+        var when = stretch.End > nowUtc.AddMinutes(-1) ? Lang.T("Busy now", "مشغول الآن") : Lang.T("Earlier today", "في وقت سابق اليوم");
+        text.Inlines.Add(new System.Windows.Documents.Run(when + Lang.T(", ", "، ") + PcEarlierView.Span(stretch, PcRange.Today, nowUtc) + Lang.T(": ", ": ")) { FontWeight = FontWeights.SemiBold }.With(r => r.SetResourceReference(System.Windows.Documents.TextElement.ForegroundProperty, "Brush.Text")));
+        text.Inlines.Add(new System.Windows.Documents.Run(PcEarlierView.What(stretch)));
+        Grid.SetColumn(text, 1);
+        grid.Children.Add(text);
+        box.Child = grid;
+        return box;
     }
 }

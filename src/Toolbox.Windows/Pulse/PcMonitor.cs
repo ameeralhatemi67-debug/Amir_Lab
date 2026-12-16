@@ -34,8 +34,13 @@ internal sealed class PcMonitor
     private readonly ConcurrentDictionary<(int, DateTime), string?> _paths = new();
     private readonly ConcurrentDictionary<string, string> _names = new(StringComparer.OrdinalIgnoreCase);
     private readonly string _windowsFolder = Environment.GetFolderPath(Environment.SpecialFolder.Windows);
+    private readonly TimeSpan _restartAfter;
     private ProcessSnapshot? _last;
     private DiskMeter? _disk;
+
+    /// <param name="restartAfter">A previous sample older than this says little about now: start again.
+    /// Ten seconds for the panel's once-a-second readings; longer for the recorder's every ten seconds.</param>
+    public PcMonitor(TimeSpan? restartAfter = null) => _restartAfter = restartAfter ?? TimeSpan.FromSeconds(10);
 
     public PcReading Current { get; private set; } = PcReading.Empty;
 
@@ -65,7 +70,7 @@ internal sealed class PcMonitor
             var before = _last;
             _last = now;
             // A reading older than a few seconds says little about "now": start again from this one.
-            if (before is null || now.TakenUtc - before.TakenUtc > TimeSpan.FromSeconds(10) || now.Processes.Count == 0)
+            if (before is null || now.TakenUtc - before.TakenUtc > _restartAfter || now.Processes.Count == 0)
             {
                 Remember(now);
                 return Current = new PcReading(now.TakenUtc, 0, SystemStatus.Memory(), _disk?.Read(), Group(ProcessMath.Between(now, now, 1)), false);
