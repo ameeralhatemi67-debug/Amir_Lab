@@ -7,10 +7,10 @@ tags:
   - document/roadmap
   - status/active
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-18
 status: active
 active_version: "1"
-active_checkpoint: "1.2"
+active_checkpoint: "1.5"
 aliases:
   - Imp Studio Roadmap
 related:
@@ -21,11 +21,11 @@ related:
 
 # Imp Studio Roadmap
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-18
 
-**Active version:** Version 1 (The mixer, no driver). Checkpoint 1.1 shipped as Amir Lap 0.8.0 on 2026-11-15; Checkpoint 1.2 is next and not started.
+**Active version:** Version 1 (The mixer, no driver). Checkpoint 1.1 shipped as Amir Lap 0.8.0 on 2026-11-15. Checkpoint 1.5 (louder than 100%) is the next work, by the owner's plan of 17 Dec 2026; it was added after 1.1 to 1.4 so nothing is renumbered, and it is worked first. Checkpoints 1.2 to 1.4 follow ("better sound management"), then maybe effects (Version 3). Not started.
 
-**Planning state:** the owner's plan of 14–15 Nov 2026 ("four phases"), recorded in `docs/DECISIONS.md` (Imp Studio, 15 Nov) and written here as versions, checkpoints and tasks on 2026-12-15. The later checkpoints are outlines; each is split into tasks when it becomes the active one.
+**Planning state:** the owner's plan of 17 Dec 2026 (stage 4, "Finish Imp Studio", in the "Road to selling" table of [../ROADMAP.md](../ROADMAP.md)) puts sound louder than 100% first. Before that, the owner's plan of 14–15 Nov 2026 ("four phases"), recorded in `docs/DECISIONS.md` (Imp Studio, 15 Nov) and written here as versions, checkpoints and tasks on 2026-12-15. The later checkpoints are outlines; each is split into tasks when it becomes the active one.
 
 > [!abstract] Project Map
 > - **Present state:** [Status.md](Status.md)
@@ -87,6 +87,22 @@ Windows' Core Audio API only, the same one Windows' own mixer uses. Four release
 
 - [ ] **Task 1.4.1.1:** Mic in use, focus timer, late night, loud jumps, and who made that sound. To be split into tasks when this checkpoint starts.
 - [ ] **Task 1.4.1.2:** The owner's try.
+
+### Checkpoint 1.5: Louder than 100% (the owner's plan of 17 Dec 2026; worked first)
+
+**Why:** Windows' own volume for a program stops at 100%, so a quiet call or video cannot be made louder, only lower. The owner wants Imp Studio to really amplify, not only turn down, and to stand beside File Toolbox, Longshot and Pulse as a tool worth having.
+
+**Exit (outline):** one app's sound can be set above 100% and stays clean (no harsh clipping, no jump in loudness), and a call's sound does not come back into the microphone as an echo.
+
+**Open question (the trial answers it):** going above 100% means the sound passes through us and is processed, which Windows' mixer alone (Version 1's "no driver" rule) may not allow. The trial decides which method fits, and whether Version 1's "no driver" rule holds for this checkpoint or the work belongs with Version 3 or 4.
+
+- [ ] **Task 1.5.1.1:** A short trial to pick the method: try the candidate ways to amplify one app's sound on the owner's PC (FxSound is installed there for comparison) and record what each costs (delay, quality, drivers, whether other apps are affected). The method is chosen from the trial, not before. To be split into tasks when this checkpoint starts.
+- [ ] **Task 1.5.1.2:** Above 100% for one app, using the chosen method, with the level remembered like the others (`SoundMemory`).
+- [ ] **Task 1.5.1.3:** A limiter, so louder never means harsh or clipped.
+- [ ] **Task 1.5.1.4:** No echo: a call's sound, once amplified, must not come back into the microphone.
+- [ ] **Task 1.5.1.5:** The owner's try, with a real call and a real game.
+
+After 1.5, "better sound management" is Checkpoints 1.2 to 1.4 (rules, profiles and auto-duck; an output per app; helpers), then maybe effects (Version 3, after its test).
 
 ---
 

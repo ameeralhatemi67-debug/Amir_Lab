@@ -6,7 +6,7 @@ tags:
   - project/imp-studio
   - document/progress
 created: 2026-12-15
-updated: 2026-12-15
+updated: 2026-12-18
 status: active
 aliases:
   - Imp Studio Progress
@@ -17,11 +17,16 @@ related:
 
 # Imp Studio Progress
 
-**Last updated:** 2026-12-15
+**Last updated:** 2026-12-18
 
 Imp Studio's past, newest first. The plan is in [Roadmap.md](Roadmap.md), the present in [Status.md](Status.md).
 
 ## Version 1
+
+### 2026-12-18 — Plan updated: louder than 100% comes first
+
+- **Task reference:** the owner's plan of 17 Dec 2026 (stage 4 of the "Road to selling" table in `docs/ROADMAP.md`).
+- **Done:** Checkpoint 1.5 (louder than 100%, with a limiter and no echo from a call back into the mic) added to the Roadmap as the next work, with a trial first to pick the method; Status points to it. Checkpoints 1.2 to 1.4 keep their numbers and follow it. Nothing in the code changed.
 
 ### 2026-12-15 — Roadmap, Status and Progress written
 

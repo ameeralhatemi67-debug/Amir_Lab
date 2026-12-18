@@ -70,6 +70,22 @@ Ideas kept for later, from the 0.10.0 work (owner to choose):
 - **File Toolbox:** write HEIC (today HEIC is read, and Resize saves it as JPG).
 - **Imp Lab, step 2:** rename the program file (`AmirLap.exe`), the install and data folders, the Run value, the mutex and pipe, `AMIRLAP_*` variables and registry keys, with a one-time move of the user's data and re-pointing of Explorer, Send to and start-with-Windows entries. It needs its own install test.
 
+## Road to selling (owner's plan, 17 Dec 2026)
+
+The owner's goal for 2027 is that Imp Lab becomes software someone outside their circle pays for. The owner set these stages in the 17 Dec planning session. The same steps are the goal "Imp Lab becomes software you can sell" in Second Me. Each stage is an outcome; the tasks that reach it go in this file or in the tool's own roadmap before any code is written.
+
+| Stage | Outcome | State |
+|---|---|---|
+| 1. Finish File Toolbox | Everything planned for the tool is built, checked live and documented. "Finished" is defined in this file first. | Not started |
+| 2. Finish Longshot | The same for Longshot. | Not started |
+| 3. Finish Pulse | The same for Pulse (dock, Notes, File Holder, PC tools). | Not started |
+| 4. Finish Imp Studio | The same, per [imp-studio/Roadmap.md](imp-studio/Roadmap.md). The first work, from 17 Dec: sound louder than 100% (a short trial to pick the method first, a limiter, and no echo from a call back into the mic), then better sound management, then maybe effects. | Next (week of 20 Dec) |
+| 5. Finish Imp Majlis | The agents' chat room as the fifth tool, per [majlis/Roadmap.md](majlis/Roadmap.md). | Not started (final check on `majlis/final-check`, not merged) |
+| 6. Design pass | One simple design pass so the five tools look like one product. | Not started |
+| 7. Publish for reviews | A public build that people outside the owner's circle can install, with a landing page (download and what's new). Before it goes out, three things Claude suggested on 17 Dec: finish **Imp Lab, step 2** (the rename of `AmirLap.exe` and its folders, above); **code signing** (see After M8), so SmartScreen doesn't warn; and a way for testers to send feedback and crash reports. | Not started |
+| 8. Version 1.0 | Built from the testers' reviews, audits and tweaks. | Not started |
+| 9. Sell | Decide what is free and what is paid, take payments, the first paying user. Until this stage the "Commercial release" boundary below stands. | Not started |
+
 ## Planned improvements preserved from the seed (§8)
 
 - Saved multi-step actions (recipes): define, inspect, name, save, edit, duplicate, reuse. Deterministic, no LLM. → M6
